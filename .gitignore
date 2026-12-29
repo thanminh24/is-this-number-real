@@ -1,0 +1,21 @@
+# Keys
+.env
+.env.*
+!.env.example
+
+# Environments and caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Data and results stay out of git
+data/
+runs/*
+!runs/.gitkeep
+
+# Web build
+web/node_modules/
+web/dist/
+*.tsbuildinfo
