@@ -1,6 +1,6 @@
 """The two kinds of final answer, and the checks before one is accepted."""
 
-from app.core.run import Run
+from app.core.run import Run, TaskRun
 from app.core.tools import Tool, ToolError
 
 VERDICTS = ("business", "data", "normal", "not_enough_evidence")
@@ -39,7 +39,7 @@ CLAIMS = {
 }
 
 
-def check_claims(claims: object, run: Run) -> None:
+def check_claims(claims: object, run: Run | TaskRun) -> None:
     """Every claim must name evidence that a real call produced."""
     if not isinstance(claims, list) or not claims:
         raise ToolError("Give at least one claim, as a list.")
@@ -51,7 +51,10 @@ def check_claims(claims: object, run: Run) -> None:
             raise ToolError(f"No evidence for: {claim['text']}")
         unknown = [str(item) for item in numbers if item not in run.evidence]
         if unknown:
-            raise ToolError(f"No such evidence: {', '.join(unknown)}")
+            raise ToolError(
+                f"No such evidence: {', '.join(unknown)}. Use a tool first,"
+                " and name the number of its result."
+            )
 
 
 def check_verdict(verdict: str, cause: str) -> None:
@@ -96,7 +99,7 @@ def answer_tool(run: Run) -> Tool:
     return Tool("submit_answer", "Give the answer.", properties, submit)
 
 
-def findings_tool(run: Run) -> Tool:
+def findings_tool(run: TaskRun) -> Tool:
     def submit(arguments: dict) -> str:
         check_claims(arguments["findings"], run)
         return "Accepted"

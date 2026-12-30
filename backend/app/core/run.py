@@ -88,3 +88,22 @@ class Run:
             "events": self.events,
             "evidence": [asdict(item) for item in self.evidence.values()],
         }
+
+
+class TaskRun:
+    """One specialist's part of a run. It holds only its own evidence."""
+
+    def __init__(self, run: Run) -> None:
+        self.run = run
+        self.evidence: dict[str, Evidence] = {}
+        self.ask_model = run.ask_model
+        self.record = run.record
+
+    @property
+    def share_used(self) -> float:
+        return self.run.share_used
+
+    def keep(self, agent: str, tool: str, request: dict, result: str) -> str:
+        number = self.run.keep(agent, tool, request, result)
+        self.evidence[number] = self.run.evidence[number]
+        return number

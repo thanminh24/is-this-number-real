@@ -16,6 +16,10 @@ from app.company.database import Database
 COUNT = {"query": 'SELECT count(*) AS rides FROM "Rides"'}
 FACT = {"text": "There are 120 rides.", "evidence": ["E1"]}
 FINDINGS = {"findings": [FACT], "not_found": "Why."}
+SECOND_FINDINGS = {
+    "findings": [FACT | {"evidence": ["E2"]}],
+    "not_found": "Why.",
+}
 REPORT = {
     "verdict": "not_enough_evidence",
     "cause": "unknown",
@@ -58,3 +62,24 @@ def test_the_lead_sees_findings_but_not_the_data(sources: Sources) -> None:
     heard = model.requests[3][0][-1]["content"]
     assert heard == "- There are 120 rides. (E1)\nNot found: Why."
     assert run.evidence["E1"].agent == "data_analyst"
+
+
+def test_a_specialist_cannot_cite_evidence_it_did_not_gather(
+    sources: Sources,
+) -> None:
+    ask = ("ask_data_analyst", {"task": "Count the rides."})
+    model = ScriptedModel(
+        reply_with(ask),
+        reply_with(("query_data", COUNT)),
+        reply_with(("report_findings", FINDINGS)),
+        reply_with(ask),
+        reply_with(("report_findings", FINDINGS)),
+        reply_with(("query_data", COUNT)),
+        reply_with(("report_findings", SECOND_FINDINGS)),
+        reply_with(("submit_report", REPORT)),
+    )
+    run = Run(model)
+    explain_change("Why?", sources, run)
+    refusal = model.requests[5][0][-1]["content"]
+    assert "No such evidence: E1" in refusal
+    assert sorted(run.evidence) == ["E1", "E2"]

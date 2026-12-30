@@ -3,7 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
-from app.core.run import Run
+from app.core.run import Run, TaskRun
 from app.core.tools import Tool, ToolError
 from app.core.model_client import ModelReply, ToolCall
 
@@ -31,7 +31,7 @@ class Agent:
     stops_at: float = 0.85
 
 
-def run_agent(agent: Agent, task: str, run: Run) -> dict:
+def run_agent(agent: Agent, task: str, run: Run | TaskRun) -> dict:
     """Return the arguments of the first accepted finish call."""
     messages = [
         {"role": "system", "content": agent.instructions},
@@ -52,7 +52,10 @@ def run_agent(agent: Agent, task: str, run: Run) -> dict:
 
 
 def take_step(
-    agent: Agent, messages: list[dict], run: Run, tools: tuple[Tool, ...]
+    agent: Agent,
+    messages: list[dict],
+    run: Run | TaskRun,
+    tools: tuple[Tool, ...],
 ) -> dict | None:
     """Ask once and run every requested call. Return the final answer."""
     offered = {tool.name: tool for tool in (*tools, agent.finish)}
@@ -79,7 +82,7 @@ def take_step(
 
 
 def run_call(
-    agent: Agent, call: ToolCall, tool: Tool | None, run: Run
+    agent: Agent, call: ToolCall, tool: Tool | None, run: Run | TaskRun
 ) -> tuple[str, dict | None]:
     """Return the text for the model, and the arguments if the call worked."""
     shared = {"call_id": call.call_id, "tool": call.name}

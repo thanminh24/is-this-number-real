@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from app.core.briefing import SHARED_RULES
 from app.core.loop import Agent, AgentError, run_agent
 from app.core.reports import findings_tool
-from app.core.run import Run
+from app.core.run import Run, TaskRun
 from app.core.tools import Tool, ToolError
 
 SPECIALIST_STOPS_AT = 0.7
@@ -32,19 +32,22 @@ def ask_tool(person: Specialist, background: str, run: Run) -> Tool:
     instructions = "\n\n".join(
         (SPECIALIST.format(role=person.role) + SHARED_RULES, background)
     )
-    agent = Agent(
-        person.name,
-        instructions,
-        person.tools,
-        findings_tool(run),
-        SPECIALIST_STOPS_AT,
-    )
 
     def ask(arguments: dict) -> str:
+        """Start fresh for each task, so old evidence cannot be reused."""
+        task_run = TaskRun(run)
+        agent = Agent(
+            person.name,
+            instructions,
+            person.tools,
+            findings_tool(task_run),
+            SPECIALIST_STOPS_AT,
+        )
         try:
-            return write_findings(run_agent(agent, arguments["task"], run))
+            report = run_agent(agent, arguments["task"], task_run)
         except AgentError as error:
             raise ToolError(str(error)) from None
+        return write_findings(report)
 
     task = {"type": "string", "description": "The full task, in plain words"}
     return Tool(f"ask_{person.name}", person.job, {"task": task}, ask)
