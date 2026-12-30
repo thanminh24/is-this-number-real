@@ -9,8 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
 
-from capstone.agents.briefing import Sources
 from capstone.agents.run import Run
+from capstone.agents.sources import Sources
 from capstone.company import load_company
 from capstone.model_client import ModelClient
 from capstone.settings import load_model_settings

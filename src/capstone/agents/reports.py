@@ -94,3 +94,15 @@ def answer_tool(run: Run) -> Tool:
         "claims": CLAIMS,
     }
     return Tool("submit_answer", "Give the answer.", properties, submit)
+
+
+def findings_tool(run: Run) -> Tool:
+    def submit(arguments: dict) -> str:
+        check_claims(arguments["findings"], run)
+        return "Accepted"
+
+    properties = {
+        "findings": CLAIMS,
+        "not_found": TEXT | {"description": "What you could not find out"},
+    }
+    return Tool("report_findings", "Report back.", properties, submit)

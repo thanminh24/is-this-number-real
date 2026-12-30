@@ -11,8 +11,8 @@ from pathlib import Path
 
 from psycopg.conninfo import make_conninfo
 
-from capstone.agents.briefing import Sources
 from capstone.agents.run import Run
+from capstone.agents.sources import Sources
 from capstone.company import load_company
 from capstone.database import Database
 from capstone.model_client import ModelClient

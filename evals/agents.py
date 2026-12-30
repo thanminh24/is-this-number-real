@@ -3,9 +3,9 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from capstone.agents import single
-from capstone.agents.briefing import Sources
+from capstone.agents import single, team
 from capstone.agents.run import Run
+from capstone.agents.sources import Sources
 
 Answerer = Callable[[str, Sources, Run], dict]
 
@@ -18,4 +18,5 @@ class AgentSystem:
 
 AGENT_SYSTEMS = {
     "single": AgentSystem(single.explain_change, single.answer_question),
+    "team": AgentSystem(team.explain_change, team.answer_question),
 }
