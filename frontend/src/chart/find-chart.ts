@@ -11,7 +11,7 @@ const NOT_A_MEASURE = /prev|before|change|diff|expected|finished|_no$|_id$|rank|
 const ROW_COUNT = /count|rows|lines/i;
 const FEWEST_POINTS = 2;
 const FEWEST_ROWS = 3;
-const MOST_ROWS = 8;
+const MOST_ROWS = 10;
 
 function isNumber(cell: string): boolean {
   return cell.trim() !== "" && Number.isFinite(Number(cell));
