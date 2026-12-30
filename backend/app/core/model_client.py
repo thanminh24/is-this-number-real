@@ -1,5 +1,6 @@
 """Send chat requests with tools to an OpenAI-style model server."""
 
+import itertools
 import json
 import threading
 import time
@@ -13,7 +14,7 @@ TIMEOUT_SECONDS = 60
 MAX_ATTEMPTS = 30
 FIRST_WAIT_SECONDS = 2
 LONGEST_WAIT_SECONDS = 20
-REQUESTS_PER_MINUTE = 30
+REQUESTS_PER_MINUTE = 20
 SECONDS_PER_MINUTE = 60
 MAX_OUTPUT_TOKENS = 1_500
 MAX_ERROR_LENGTH = 300
@@ -88,7 +89,7 @@ class Pace:
 
 
 class ModelClient:
-    """Keep one connection and retry only when the server is at fault."""
+    """Take turns with the keys, and retry when the server is at fault."""
 
     def __init__(
         self,
@@ -97,11 +98,11 @@ class ModelClient:
         first_wait: float = FIRST_WAIT_SECONDS,
     ) -> None:
         self.model_name = settings.name
-        self.pace = Pace(REQUESTS_PER_MINUTE)
+        self.pace = Pace(REQUESTS_PER_MINUTE * len(settings.api_keys))
         self.first_wait = first_wait
+        self.keys = itertools.cycle(settings.api_keys)
         self.http = httpx.Client(
             base_url=settings.base_url,
-            headers={"Authorization": f"Bearer {settings.api_key}"},
             timeout=TIMEOUT_SECONDS,
             transport=transport,
         )
@@ -136,8 +137,11 @@ class ModelClient:
 
     def _send(self, request: dict) -> tuple[dict | None, str, int]:
         """Return the reply, or the problem and its status code."""
+        headers = {"Authorization": f"Bearer {next(self.keys)}"}
         try:
-            reply = self.http.post("/chat/completions", json=request)
+            reply = self.http.post(
+                "/chat/completions", json=request, headers=headers
+            )
         except httpx.TransportError as error:
             return None, type(error).__name__, NO_REPLY
         if reply.is_success:

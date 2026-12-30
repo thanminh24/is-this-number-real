@@ -8,12 +8,13 @@ from app.core import model_client
 from app.core.model_client import ModelClient, ModelError, Pace, parse_arguments
 from app.settings import (
     KEY_NAME,
+    SECOND_KEY_NAME,
     NVIDIA_URL,
     ModelSettings,
     load_model_settings,
 )
 
-SETTINGS = ModelSettings("https://model.test/v1", "test-model", "test-key")
+SETTINGS = ModelSettings("https://model.test/v1", "test-model", ("test-key",))
 GOOD_BODY = {
     "choices": [
         {
@@ -90,6 +91,20 @@ def test_retries_when_the_server_is_busy() -> None:
     assert reply.tool_calls
 
 
+def test_a_refused_request_is_tried_again_with_the_other_key() -> None:
+    used: list[str] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        used.append(request.headers["Authorization"])
+        is_first = len(used) == 1
+        return httpx.Response(429 if is_first else 200, json=GOOD_BODY)
+
+    settings = ModelSettings("https://model.test/v1", "m", ("one", "two"))
+    transport = httpx.MockTransport(answer)
+    ModelClient(settings, transport=transport, first_wait=0).chat([])
+    assert used == ["Bearer one", "Bearer two"]
+
+
 def test_stops_at_once_when_the_request_is_refused() -> None:
     replies = [httpx.Response(401), httpx.Response(200, json=GOOD_BODY)]
     with pytest.raises(ModelError, match="401"):
@@ -109,13 +124,14 @@ def test_only_an_nvidia_key_is_accepted(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.delenv(KEY_NAME, raising=False)
+    monkeypatch.delenv(SECOND_KEY_NAME, raising=False)
     key_file = tmp_path / "settings"
     key_file.write_text("MODEL_API_KEY=other-service-key\n")
     with pytest.raises(RuntimeError, match=KEY_NAME):
         load_model_settings(key_file)
     key_file.write_text(f'{KEY_NAME}="nvapi-test"\n')
     settings = load_model_settings(key_file)
-    assert settings.api_key == "nvapi-test"
+    assert settings.api_keys == ("nvapi-test",)
     assert settings.base_url == NVIDIA_URL
 
 

@@ -14,6 +14,7 @@ COMPANIES = PROJECT / "backend" / "companies"
 DATA = PROJECT / "data"
 RUNS = PROJECT / "runs"
 KEY_NAME = "NVIDIA_API_KEY"
+SECOND_KEY_NAME = "NVIDIA_API_KEY_2"
 KEY_PREFIX = "nvapi-"
 NVIDIA_URL = "https://integrate.api.nvidia.com/v1"
 NVIDIA_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b"
@@ -23,7 +24,7 @@ NVIDIA_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 class ModelSettings:
     base_url: str
     name: str
-    api_key: str = field(repr=False)
+    api_keys: tuple[str, ...] = field(repr=False)
 
 
 def read_env_file(path: Path) -> dict[str, str]:
@@ -40,7 +41,8 @@ def read_env_file(path: Path) -> dict[str, str]:
 
 def load_model_settings(path: Path = ENV_FILE) -> ModelSettings:
     values = read_env_file(path) | dict(os.environ)
-    api_key = values.get(KEY_NAME, "")
-    if not api_key.startswith(KEY_PREFIX):
+    found = (values.get(name, "") for name in (KEY_NAME, SECOND_KEY_NAME))
+    api_keys = tuple(key for key in found if key.startswith(KEY_PREFIX))
+    if not api_keys:
         raise RuntimeError(f"{KEY_NAME} is missing or is not an NVIDIA key")
-    return ModelSettings(NVIDIA_URL, NVIDIA_MODEL, api_key)
+    return ModelSettings(NVIDIA_URL, NVIDIA_MODEL, api_keys)
