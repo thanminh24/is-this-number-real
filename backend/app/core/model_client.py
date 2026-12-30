@@ -19,6 +19,7 @@ SECONDS_PER_MINUTE = 60
 MAX_OUTPUT_TOKENS = 1_500
 MAX_ERROR_LENGTH = 300
 NO_REPLY = 0
+CUT = "length"
 RETRY_STATUS_CODES = (NO_REPLY, 408, 429, 500, 502, 503, 504)
 
 
@@ -53,15 +54,21 @@ def parse_arguments(text: str) -> dict | None:
 
 
 def parse_reply(body: dict) -> ModelReply:
-    message = body["choices"][0]["message"]
+    """A reply that hit the length limit has a broken last call."""
+    choice = body["choices"][0]
+    message = choice["message"]
     usage = body["usage"]
+    raw_calls = message.get("tool_calls") or []
+    is_cut = choice.get("finish_reason") == CUT
     tool_calls = tuple(
         ToolCall(
             call_id=call["id"],
             name=call["function"]["name"],
-            arguments=parse_arguments(call["function"]["arguments"]),
+            arguments=None
+            if is_cut and call is raw_calls[-1]
+            else parse_arguments(call["function"]["arguments"]),
         )
-        for call in message.get("tool_calls") or ()
+        for call in raw_calls
     )
     return ModelReply(
         text=message.get("content") or "",

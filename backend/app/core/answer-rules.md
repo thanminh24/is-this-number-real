@@ -11,7 +11,7 @@ Every system gets these rules, so no system has to guess them.
 | `data` | The change is outside the range because rows or amounts are wrong, and a record, a note or the data shows it |
 | `not_enough_evidence` | The change cannot be measured, or nothing shows why it happened, or the evidence points to more than one cause |
 
-- **Usual range:** take the weekly changes of all earlier weeks shown. The range
+- **Usual range:** take the weekly changes, in percent, of all earlier weeks shown. The range
   runs from the 10th to the 90th percentile.
 - A week runs from Monday to Sunday. The change compares the week in question
   with the week before.

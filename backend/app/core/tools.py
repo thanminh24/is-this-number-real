@@ -8,6 +8,10 @@ from app.core.documents import DocumentFolder
 from app.company.database import Database, DatabaseError, QueryResult
 
 MAX_RESULT_LENGTH = 6_000
+BROKEN_CALL = (
+    "The call was too long and was cut, or it is not valid JSON. Send a much"
+    " shorter one."
+)
 CUT_MESSAGE = "\n(cut here: ask for less, or add up in SQL)"
 
 
@@ -24,6 +28,7 @@ class Tool:
     properties: dict
     run: Callable[[dict], str]
     is_source: bool = False
+    optional: tuple[str, ...] = ()
 
     @property
     def schema(self) -> dict:
@@ -35,33 +40,74 @@ class Tool:
                 "parameters": {
                     "type": "object",
                     "properties": self.properties,
-                    "required": list(self.properties),
+                    "required": [
+                        name
+                        for name in self.properties
+                        if name not in self.optional
+                    ],
                 },
             },
         }
 
     def read(self, arguments: dict | None) -> dict:
-        """Check the arguments. Unpack a list that was sent as text."""
+        """Check the arguments and repair the two known packing mistakes.
+
+        Models sometimes send a list as text, and sometimes put all the
+        arguments that follow a list inside that text.
+
+        Args:
+            arguments: What the model sent, or None when it was not JSON.
+
+        Returns:
+            One value for every property of the tool.
+
+        Raises:
+            ToolError: The call was not JSON, or an argument is missing.
+        """
         if arguments is None:
-            raise ToolError("The arguments are not valid JSON.")
-        missing = [name for name in self.properties if name not in arguments]
+            raise ToolError(BROKEN_CALL)
+        given = dict.fromkeys(self.optional, "") | self.unpack(arguments)
+        missing = [name for name in self.properties if name not in given]
         if missing:
             raise ToolError(f"Missing: {', '.join(missing)}.")
-        return {
-            name: unpack_list(value)
-            if self.properties.get(name, {}).get("type") == "array"
-            else value
-            for name, value in arguments.items()
-        }
+        return given
+
+    def unpack(self, arguments: dict) -> dict:
+        """Turn lists sent as text back into lists.
+
+        Args:
+            arguments: What the model sent.
+
+        Returns:
+            The same arguments, plus any that were packed inside a list. An
+            argument that was sent in its own place is never replaced.
+        """
+        in_place = dict(arguments)
+        packed = {}
+        for name, value in arguments.items():
+            is_list = self.properties.get(name, {}).get("type") == "array"
+            if is_list and isinstance(value, str):
+                packed |= unpack_text(name, in_place.pop(name))
+        return packed | in_place
 
 
-def unpack_list(value: object) -> object:
-    if not isinstance(value, str):
-        return value
-    try:
-        return json.loads(value)
-    except json.JSONDecodeError:
-        return value
+def unpack_text(name: str, text: str) -> dict:
+    """Read a list that was sent as text.
+
+    Args:
+        name: The argument the text was sent for.
+        text: A JSON list, perhaps followed by the rest of the arguments.
+
+    Returns:
+        The list under its name, with the arguments that followed it. Text
+        that cannot be read is returned unchanged.
+    """
+    for packed in (f'{{"{name}": {text}}}', f'{{"{name}": {text}'):
+        try:
+            return json.loads(packed)
+        except json.JSONDecodeError:
+            continue
+    return {name: text}
 
 
 def write_table(result: QueryResult) -> str:

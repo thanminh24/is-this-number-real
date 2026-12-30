@@ -5,7 +5,13 @@ import httpx
 import pytest
 
 from app.core import model_client
-from app.core.model_client import ModelClient, ModelError, Pace, parse_arguments
+from app.core.model_client import (
+    ModelClient,
+    ModelError,
+    Pace,
+    parse_arguments,
+    parse_reply,
+)
 from app.settings import (
     NVIDIA_MODEL,
     KEY_NAME,
@@ -168,3 +174,9 @@ def test_the_model_can_be_chosen(
     assert load_model_settings(key_file).name == NVIDIA_MODEL
     monkeypatch.setenv("NVIDIA_MODEL", "nvidia/other")
     assert load_model_settings(key_file).name == "nvidia/other"
+
+
+def test_a_call_that_was_cut_is_not_read_as_an_empty_one() -> None:
+    choice = GOOD_BODY["choices"][0] | {"finish_reason": "length"}
+    reply = parse_reply(GOOD_BODY | {"choices": [choice]})
+    assert reply.tool_calls[0].arguments is None

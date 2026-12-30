@@ -4,14 +4,15 @@ from app.core.briefing import RULES_FILE, SHARED_RULES, describe_company
 from app.core.loop import Agent, run_agent
 from app.core.reports import answer_tool, explanation_tool, reply_tool
 from app.core.run import Run
-from app.core.sources import Sources, source_tools
+from app.core.sources import Sources, measure_tool, source_tools
 
 NAME = "analyst"
 EXPLAIN = """\
 You find out why a company number changed, for a manager.
 
 Work in this order:
-1. Measure the change and the usual range of earlier weekly changes.
+1. Call measure_change. When the change is inside the usual range, the verdict
+   is normal: submit the report.
 2. Check whether the data can be trusted: load records, row counts, repeats.
 3. Find which part of the company the change comes from.
 4. Look for documents that explain it, and read them.
@@ -46,7 +47,7 @@ def explain_change(question: str, sources: Sources, run: Run) -> dict:
             describe_company(sources.company, sources.analyst),
         )
     )
-    tools = source_tools(sources)
+    tools = (*measure_tool(sources), *source_tools(sources))
     agent = Agent(NAME, instructions, tools, explanation_tool(run))
     return run_agent(agent, question, run)
 

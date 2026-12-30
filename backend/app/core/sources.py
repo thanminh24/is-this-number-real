@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from app.core.change_tool import change_tool
 from app.core.documents import DocumentFolder
 from app.core.tools import Tool, document_tools, sql_tool
 from app.company.company_file import Company
@@ -37,6 +38,13 @@ def reading_tools(sources: Sources) -> tuple[Tool, ...]:
 
 def query_tool(sources: Sources) -> Tool:
     return sql_tool("query_data", "Query the tables.", sources.analyst)
+
+
+def measure_tool(sources: Sources) -> tuple[Tool, ...]:
+    """Nothing when the company file names no number to measure."""
+    if not sources.company.metrics:
+        return ()
+    return (change_tool(sources.company, sources.analyst),)
 
 
 def source_tools(sources: Sources) -> tuple[Tool, ...]:

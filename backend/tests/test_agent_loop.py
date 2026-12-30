@@ -8,7 +8,7 @@ from conftest import BikeCompany
 from scripted_model import ScriptedModel, reply_with
 
 from app.core.documents import DocumentFolder
-from app.core.loop import Agent, AgentError, run_agent
+from app.core.loop import MOST_FAILED_STEPS, Agent, AgentError, run_agent
 from app.core.reports import check_verdict, explanation_tool
 from app.core.run import Run
 from app.core.tools import Tool, ToolError, document_tools, sql_tool
@@ -17,7 +17,7 @@ from app.company.database import Database
 ECHO = Tool("echo", "Repeat.", {"word": {}}, lambda given: given["word"], True)
 REPORT = {
     "verdict": "business",
-    "cause": "customer_stopped",
+    "cause": "price_change",
     "summary": "One store closed.",
     "claims": [{"text": "It closed.", "evidence": ["E1"]}],
     "next_step": "Call the store.",
@@ -81,6 +81,24 @@ def test_a_list_sent_as_text_is_unpacked() -> None:
     assert report == REPORT
 
 
+def test_a_report_packed_inside_its_own_list_is_unpacked() -> None:
+    rest = {name: REPORT[name] for name in REPORT if name != "claims"}
+    inside = f"{json.dumps(REPORT['claims'])}, {json.dumps(rest)[1:]}"
+    model = ScriptedModel(
+        reply_with(("echo", {"word": "closed"})),
+        reply_with(("submit_report", {"claims": inside})),
+    )
+    report, _ = work(model)
+    assert report == REPORT
+
+
+def test_an_argument_in_its_own_place_wins_over_a_packed_one() -> None:
+    inside = json.dumps(REPORT["claims"]) + ', "verdict": "data"}'
+    tool = explanation_tool(Run(ScriptedModel()))
+    given = tool.read(REPORT | {"claims": inside})
+    assert given["verdict"] == REPORT["verdict"]
+
+
 def test_near_the_limit_only_the_finish_tool_is_left() -> None:
     model = ScriptedModel(
         reply_with(("echo", {"word": "closed"})),
@@ -88,6 +106,18 @@ def test_near_the_limit_only_the_finish_tool_is_left() -> None:
     )
     work(model, token_limit=110)
     assert model.requests[1][1] == ["submit_report"]
+
+
+def test_the_same_failure_again_and_again_ends_the_work() -> None:
+    bad = reply_with(("echo", {}))
+    model = ScriptedModel(
+        reply_with(("echo", {"word": "closed"})),
+        *[bad] * MOST_FAILED_STEPS,
+        reply_with(("submit_report", REPORT)),
+    )
+    report, _ = work(model)
+    assert report == REPORT
+    assert model.requests[-1][1] == ["submit_report"]
 
 
 def test_gives_up_when_no_report_is_acceptable() -> None:

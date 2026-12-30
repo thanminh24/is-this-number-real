@@ -9,13 +9,27 @@ from app.core.run import Run, TaskRun
 from app.core.tools import Tool, ToolError
 
 SPECIALIST_STOPS_AT = 0.7
+MOST_TASKS = 4
 SPECIALIST = """\
 {role}
 
 You work for a lead who sees only your report, not your tool results. Do the
 task you are given and nothing else. Then call report_findings with short,
 exact facts: numbers, dates and names. Say what you could not find out.
+
+- To compare two weeks, put both and the difference in one query, and return
+  only the ten largest differences.
+- Give at most eight findings. Never copy a table into them.
+- When you found nothing, give an empty list of findings and say why.
 """
+ASKED_ENOUGH = (
+    "You have asked this specialist {count} times. Finish with the findings you"
+    " have. When they prove no cause, say so."
+)
+NOTHING_LEFT = (
+    "There is no budget left for another task. Finish now with the findings"
+    " you have. When they prove no cause, say so."
+)
 
 
 @dataclass(frozen=True)
@@ -33,8 +47,15 @@ def ask_tool(person: Specialist, background: str, run: Run) -> Tool:
         (SPECIALIST.format(role=person.role) + SHARED_RULES, background)
     )
 
+    tasks: list[str] = []
+
     def ask(arguments: dict) -> str:
         """Start fresh for each task, so old evidence cannot be reused."""
+        if run.share_used >= SPECIALIST_STOPS_AT:
+            raise ToolError(NOTHING_LEFT)
+        if len(tasks) == MOST_TASKS:
+            raise ToolError(ASKED_ENOUGH.format(count=MOST_TASKS))
+        tasks.append(arguments["task"])
         task_run = TaskRun(run)
         agent = Agent(
             person.name,

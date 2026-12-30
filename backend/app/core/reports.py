@@ -80,18 +80,24 @@ def check_verdict(verdict: str, cause: str) -> None:
 
 def explanation_tool(run: Run) -> Tool:
     def submit(arguments: dict) -> str:
-        check_verdict(arguments["verdict"], arguments["cause"])
         check_claims(arguments["claims"], run)
+        check_verdict(arguments["verdict"], arguments["cause"])
         return "Accepted"
 
     properties = {
+        "claims": CLAIMS,
         "verdict": {"type": "string", "enum": list(VERDICTS)},
         "cause": {"type": "string", "enum": list(CAUSES)},
         "summary": TEXT | {"description": "Two sentences for a manager"},
-        "claims": CLAIMS,
         "next_step": TEXT | {"description": "What someone should do now"},
     }
-    return Tool("submit_report", "Give the report.", properties, submit)
+    return Tool(
+        "submit_report",
+        "Give the report.",
+        properties,
+        submit,
+        optional=("next_step",),
+    )
 
 
 def answer_tool(run: Run) -> Tool:
@@ -131,7 +137,10 @@ def reply_tool(run: Run) -> Tool:
 
 def findings_tool(run: TaskRun) -> Tool:
     def submit(arguments: dict) -> str:
-        check_claims(arguments["findings"], run)
+        if arguments["findings"] != []:
+            check_claims(arguments["findings"], run)
+        elif not str(arguments["not_found"]).strip():
+            raise ToolError("Say what you could not find out.")
         return "Accepted"
 
     properties = {

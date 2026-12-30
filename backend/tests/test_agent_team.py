@@ -57,7 +57,12 @@ def test_the_lead_sees_findings_but_not_the_data(sources: Sources) -> None:
     run = Run(model)
     assert explain_change("Why?", sources, run) == REPORT
     lead_tools, analyst_tools = model.requests[0][1], model.requests[1][1]
-    assert lead_tools == ["ask_data_analyst", "ask_researcher", "submit_report"]
+    assert lead_tools == [
+        "measure_change",
+        "ask_data_analyst",
+        "ask_researcher",
+        "submit_report",
+    ]
     assert analyst_tools == ["query_data", "report_findings"]
     heard = model.requests[3][0][-1]["content"]
     assert heard == "- There are 120 rides. (E1)\nNot found: Why."
@@ -83,3 +88,34 @@ def test_a_specialist_cannot_cite_evidence_it_did_not_gather(
     refusal = model.requests[5][0][-1]["content"]
     assert "No such evidence: E1" in refusal
     assert sorted(run.evidence) == ["E1", "E2"]
+
+
+def test_a_specialist_may_say_it_found_nothing(sources: Sources) -> None:
+    nothing = {"findings": [], "not_found": "The table has no prices."}
+    model = ScriptedModel(
+        reply_with(("ask_data_analyst", {"task": "Find the prices."})),
+        reply_with(("report_findings", nothing | {"not_found": " "})),
+        reply_with(("report_findings", nothing)),
+        reply_with(("ask_data_analyst", {"task": "Count the rides."})),
+        reply_with(("query_data", COUNT)),
+        reply_with(("report_findings", FINDINGS)),
+        reply_with(("submit_report", REPORT)),
+    )
+    explain_change("Why?", sources, Run(model))
+    assert "Say what you could not" in model.requests[2][0][-1]["content"]
+    heard = model.requests[3][0][-1]["content"]
+    assert heard == "Not found: The table has no prices."
+
+
+def test_nobody_is_hired_when_the_budget_is_gone(sources: Sources) -> None:
+    ask = ("ask_data_analyst", {"task": "Count the rides."})
+    model = ScriptedModel(
+        reply_with(ask),
+        reply_with(("query_data", COUNT)),
+        reply_with(("report_findings", FINDINGS)),
+        reply_with(ask),
+        reply_with(("submit_report", REPORT)),
+    )
+    run = Run(model, token_limit=530)
+    explain_change("Why?", sources, run)
+    assert "no budget left" in model.requests[4][0][-1]["content"]

@@ -1,11 +1,17 @@
-"""The lead agent of the team. It sees findings, never the data."""
+"""The lead agent of the team.
+
+The lead measures the change itself, then works only from the findings of its
+specialists. It cannot read the tables or the documents.
+"""
+
+from dataclasses import replace
 
 from app.agents import data_analyst, data_checker, researcher
 from app.core.briefing import RULES_FILE, describe_company
 from app.core.loop import Agent, run_agent
 from app.core.reports import answer_tool, explanation_tool
 from app.core.run import Run
-from app.core.sources import Sources
+from app.core.sources import Sources, measure_tool
 from app.core.specialist import Specialist, ask_tool
 from app.core.tools import Tool
 
@@ -13,11 +19,20 @@ TEAM = (data_analyst, data_checker, researcher)
 LEAD_EXPLAINS = """\
 You lead a team that finds out why a company number changed, for a manager.
 
-You cannot read data yourself. Give each specialist a clear, complete task with
-the exact dates and the part of the company, because they see nothing else. Ask
-several at the same time when their tasks do not depend on each other. Ask again
-when a finding is missing or two findings do not fit together. Then call
-submit_report.
+Work in this order:
+1. Call measure_change yourself. When the change is inside the usual range, the
+   verdict is normal: submit the report now.
+2. Otherwise ask all your specialists in one step, each once:
+   - the data checker: are rows missing, repeated or wrong in the two weeks?
+   - the researcher: do documents report an event in or just before that week,
+     about this part of the company, its stores, suppliers or products?
+   - the data analyst: did prices, the number of orders, or one single part
+     cause it? Pass on the parts that moved most.
+3. Ask one more question only when two findings do not fit together.
+4. Call submit_report.
+
+Give each task the exact dates and the part of the company, because a specialist
+sees nothing else. Never ask for the same thing twice.
 """
 LEAD_ANSWERS = """\
 You lead a team that answers a question with one exact value.
@@ -40,7 +55,7 @@ def hire_team(sources: Sources) -> tuple[Specialist, ...]:
 def build_lead(
     orders: str, background: str, sources: Sources, finish: Tool, run: Run
 ) -> Agent:
-    """Give the lead only the specialists as tools, never the data."""
+    """Give the lead the specialists as tools, never the tables."""
     team = tuple(
         ask_tool(person, background, run) for person in hire_team(sources)
     )
@@ -53,6 +68,7 @@ def explain_change(question: str, sources: Sources, run: Run) -> dict:
     background = f"{RULES_FILE.read_text()}\n\n{company}"
     finish = explanation_tool(run)
     lead = build_lead(LEAD_EXPLAINS, background, sources, finish, run)
+    lead = replace(lead, tools=(*measure_tool(sources), *lead.tools))
     return run_agent(lead, question, run)
 
 

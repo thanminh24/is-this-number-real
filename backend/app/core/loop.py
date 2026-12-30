@@ -9,7 +9,9 @@ from app.core.model_client import ModelReply, ToolCall
 
 MAX_STEPS = 24
 FINAL_TRIES = 3
+MOST_FAILED_STEPS = 4
 CALLS_AT_ONCE = 4
+ERROR = "Error: "
 USE_A_TOOL = "Call a tool. When you have the answer, call {finish}."
 FINISH_NOW = (
     "The limit is reached. Call {finish} now, using only what you have."
@@ -37,18 +39,36 @@ def run_agent(agent: Agent, task: str, run: Run | TaskRun) -> dict:
         {"role": "system", "content": agent.instructions},
         {"role": "user", "content": task},
     ]
+    failed_steps = 0
     for _ in range(MAX_STEPS):
         if run.share_used >= agent.stops_at:
+            break
+        if failed_steps == MOST_FAILED_STEPS:
             break
         answer = take_step(agent, messages, run, agent.tools)
         if answer is not None:
             return answer
+        failed_steps = failed_steps + 1 if is_failed(messages) else 0
     messages.append(user_message(FINISH_NOW, agent))
     for _ in range(FINAL_TRIES):
         answer = take_step(agent, messages, run, ())
         if answer is not None:
             return answer
     raise AgentError(f"{agent.name} gave no usable answer")
+
+
+def is_failed(messages: list[dict]) -> bool:
+    """Say whether every call of the last step went wrong."""
+    last_call = max(
+        place
+        for place, message in enumerate(messages)
+        if message["role"] == "assistant"
+    )
+    results = messages[last_call + 1 :]
+    return all(
+        result["role"] == "user" or result["content"].startswith(ERROR)
+        for result in results
+    )
 
 
 def take_step(
@@ -93,7 +113,7 @@ def run_call(
         arguments = tool.read(call.arguments)
         text = tool.run(arguments)
     except ToolError as error:
-        text = f"Error: {error}"
+        text = f"{ERROR}{error}"
         run.record(agent.name, "failed", **shared, text=text)
         return text, None
     number = None
