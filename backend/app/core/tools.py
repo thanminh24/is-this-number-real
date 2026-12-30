@@ -3,7 +3,6 @@
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
-from itertools import accumulate
 
 from app.core.documents import DocumentFolder
 from app.company.database import Database, DatabaseError, QueryResult
@@ -13,11 +12,7 @@ BROKEN_CALL = (
     "The call was too long and was cut, or it is not valid JSON. Send a much"
     " shorter one."
 )
-INCOMPLETE = (
-    "INCOMPLETE: only the first {shown} rows are shown, and there are more. Do"
-    " not count, add up or list from them. Do that inside the SQL. A long list"
-    " fits in one cell with string_agg."
-)
+CUT_MESSAGE = "\n(cut here: ask for less, or add up in SQL)"
 
 
 class ToolError(ValueError):
@@ -126,30 +121,24 @@ def unpack_text(name: str, text: str) -> dict:
 
 
 def write_table(result: QueryResult) -> str:
-    """Write a result as text, whole rows only.
+    """Write a result as text, and say at the end when something was left out.
 
     Args:
         result: What the database returned.
 
     Returns:
-        The column names and rows. When rows are left out, the first line
-        says so, because a note at the end was read too late or cut off.
+        The column names, then the rows.
     """
-    heading = " | ".join(result.columns)
-    lines = [" | ".join(str(cell) for cell in row) for row in result.rows]
-    if not lines:
-        return f"{heading}\n(no rows)"
-    shown = count_fitting(lines)
-    table = "\n".join([heading, *lines[:shown]])
-    if result.has_more or shown < len(lines):
-        return f"{INCOMPLETE.format(shown=shown)}\n{table}"
-    return table
-
-
-def count_fitting(lines: list[str]) -> int:
-    """Count the first lines that fit in one result together."""
-    lengths = accumulate(len(line) + 1 for line in lines)
-    return sum(length <= MAX_RESULT_LENGTH for length in lengths)
+    lines = [" | ".join(result.columns)]
+    lines += [" | ".join(str(cell) for cell in row) for row in result.rows]
+    if not result.rows:
+        lines.append("(no rows)")
+    if result.has_more:
+        lines.append(f"(only the first {len(result.rows)} rows are shown)")
+    text = "\n".join(lines)
+    if len(text) > MAX_RESULT_LENGTH:
+        return text[:MAX_RESULT_LENGTH] + CUT_MESSAGE
+    return text
 
 
 def sql_tool(name: str, description: str, database: Database) -> Tool:
