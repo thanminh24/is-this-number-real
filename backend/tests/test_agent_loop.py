@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from conftest import BikeCompany
+from conftest import BikeCompany, connect_as_owner
 from scripted_model import ScriptedModel, reply_with
 
 from app.core.documents import DocumentFolder
@@ -172,6 +172,26 @@ def test_sql_tool_explains_mistakes(bike_company: BikeCompany) -> None:
     assert text == "rides\n120"
     with pytest.raises(ToolError, match="does not exist"):
         tool.run({"query": "SELECT nothing_here FROM rides"})
+
+
+def test_a_query_that_forgets_empty_values_gets_a_note(
+    bike_company: BikeCompany,
+) -> None:
+    with connect_as_owner() as owner:
+        owner.execute(
+            f"CREATE TABLE {bike_company.schema}.ticket_rules AS SELECT * FROM"
+            " (VALUES (1, 'A'), (2, NULL)) AS fare (price, zone)"
+        )
+    database = Database(bike_company.owner_address, bike_company.schema)
+    tool = sql_tool("query_data", "Query.", database)
+    text = tool.run(
+        {"query": "SELECT price FROM ticket_rules WHERE zone = 'A'"}
+    )
+    assert text.startswith("price\n1\nNOTE:")
+    everything = (
+        "SELECT price FROM ticket_rules WHERE zone = 'A' OR zone IS NULL"
+    )
+    assert tool.run({"query": everything}) == "price\n1\n2"
 
 
 def test_a_long_table_cannot_be_read_page_by_page(

@@ -5,6 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.core.documents import DocumentFolder
+from app.core.empty_values import find_left_out, write_note
 from app.company.database import Database, DatabaseError, QueryResult
 
 MAX_RESULT_LENGTH = 6_000
@@ -161,12 +162,15 @@ def sql_tool(name: str, description: str, database: Database) -> Tool:
     it can answer. After two cut results in a row, the tool shows no more of
     them until a query returns a result that fits.
 
+    A note follows the result when the query leaves out rows by accident.
+
     Args:
         name: What the model calls.
         description: Which tables it is for.
         database: The login. It decides what can be read.
     """
     cut_in_a_row = 0
+    gaps = database.find_all_gaps()
 
     def run(arguments: dict) -> str:
         nonlocal cut_in_a_row
@@ -179,7 +183,8 @@ def sql_tool(name: str, description: str, database: Database) -> Tool:
         cut_in_a_row = cut_in_a_row + 1 if is_cut else 0
         if cut_in_a_row > MOST_CUT_IN_A_ROW:
             raise ToolError(STOP_PAGING)
-        return text
+        left_out = find_left_out(str(arguments["query"]), gaps)
+        return f"{text}\n{write_note(left_out)}" if left_out else text
 
     query = {"type": "string", "description": "One PostgreSQL SELECT"}
     return Tool(name, description, {"query": query}, run, is_source=True)

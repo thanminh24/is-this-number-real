@@ -150,6 +150,13 @@ class Database:
             if is_empty
         }
 
+    def find_all_gaps(self) -> dict[str, set[str]]:
+        """Return, for each readable table, the columns with empty values."""
+        return {
+            table: self.find_gaps(table, columns)
+            for table, columns in self.read_tables().items()
+        }
+
     def can_write(self) -> bool:
         """Tell whether this login could change any data."""
         values = {"schema": self.schema}
