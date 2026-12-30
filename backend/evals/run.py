@@ -12,13 +12,14 @@ from pathlib import Path
 
 from app.agents import lead, single
 from app.core.loop import AgentError
-from app.core.run import Run
+from app.core.run import DEFAULT_TOKEN_LIMIT, Run
 from app.core.model_client import ModelClient, ModelError
 from app.settings import RUNS, load_model_settings
 from evals.changes.baselines import always_unknown, fixed_rules
 from evals.changes.part import ChangeCases
 from evals.payments.part import PaymentQuestions
-from evals.parts import System, Task, average
+from evals.parts import MEASURES, System, Task, average, right_every_time
+from evals.versions import find_versions
 
 AT_ONCE = 4
 PARTS = {"changes": ChangeCases(), "payments": PaymentQuestions()}
@@ -34,6 +35,7 @@ SYSTEMS: dict[str, dict[str, System]] = {
         ),
     },
     "payments": {
+        "always-zero": lambda view, run: {"answer": "0"},
         "single": lambda view, run: single.answer_question(
             view.question, view.sources, run
         ),
@@ -42,7 +44,7 @@ SYSTEMS: dict[str, dict[str, System]] = {
         ),
     },
 }
-WITHOUT_MODEL = ("always-unknown", "fixed-rules")
+WITHOUT_MODEL = ("always-unknown", "always-zero", "fixed-rules")
 
 
 class NoModel:
@@ -113,6 +115,17 @@ def describe_use(entries: Iterable[dict]) -> dict:
     }
 
 
+def describe_settings(chosen: argparse.Namespace, model: str) -> dict:
+    """List what was fixed, so a score is never shown without it."""
+    return {
+        "system": chosen.system,
+        "model": model,
+        "tries": chosen.times,
+        "token_limit": DEFAULT_TOKEN_LIMIT,
+        **find_versions(),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("part", choices=PARTS)
@@ -133,6 +146,7 @@ def main() -> None:
         folder,
         chosen.times,
     )
+    settings = describe_settings(chosen, experiment.client.model_name)
     tasks = experiment.part.load()[: chosen.first]
     with ThreadPoolExecutor(AT_ONCE) as pool:
         groups = list(pool.map(experiment.run_task, tasks))
@@ -141,6 +155,9 @@ def main() -> None:
         parser.exit(1, "No run was saved\n")
     total = {"expected_runs": len(tasks) * chosen.times, "runs": len(entries)}
     total |= experiment.part.summarize(entries) | describe_use(entries)
+    measure = MEASURES[chosen.part]
+    total["right_every_time"] = right_every_time(entries, measure)
+    total["settings"] = settings
     text = json.dumps(total, indent=2)
     (folder / "total.json").write_text(text + "\n")
     print(text)

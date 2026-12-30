@@ -25,8 +25,26 @@ class View:
 
 
 System = Callable[[View, Run], dict]
+MEASURES = {"changes": "right_verdict", "payments": "right"}
 
 
 def average(values: Iterable[float]) -> float:
     numbers = list(values)
     return sum(numbers) / len(numbers) if numbers else 0.0
+
+
+def right_every_time(entries: Iterable[dict], measure: str) -> float:
+    """Return the share of questions with a right answer in every repeat.
+
+    The average hides a system that is right on some tries only. Nobody can
+    rely on such an answer.
+
+    Args:
+        entries: The saved runs, with all repeats of each question.
+        measure: The name of the score that says a run was right.
+    """
+    tries: dict[str, list[bool]] = {}
+    for entry in entries:
+        is_right = entry["score"][measure]
+        tries.setdefault(entry["case_id"], []).append(is_right)
+    return average(all(results) for results in tries.values())

@@ -5,6 +5,7 @@ import pytest
 
 from evals import compare
 from evals.compare import differences_by_kind, find_range
+from evals.parts import right_every_time
 
 
 def save(folder: Path, name: str, kind: str, is_right: bool) -> None:
@@ -38,3 +39,11 @@ def test_a_steady_gain_is_clear() -> None:
 def test_refuses_different_cases() -> None:
     with pytest.raises(ValueError, match="different cases"):
         differences_by_kind({("day", "a"): 1.0}, {("day", "b"): 1.0})
+
+
+def test_a_question_counts_only_when_every_try_is_right() -> None:
+    entries = [
+        {"case_id": name, "score": {"right": is_right}}
+        for name, is_right in (("a", True), ("a", True), ("b", True), ("b", 0))
+    ]
+    assert right_every_time(entries, "right") == pytest.approx(0.5)

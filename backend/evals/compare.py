@@ -9,13 +9,12 @@ import json
 import random
 from pathlib import Path
 
-from evals.parts import average
+from evals.parts import MEASURES, average
 from app.settings import RUNS
 
 DRAWS = 10_000
 SEED = 11
 LOW, HIGH = 0.025, 0.975
-MEASURES = {"changes": "right_verdict", "payments": "right"}
 
 
 def load_cases(folder: Path, measure: str) -> dict[tuple[str, str], float]:
