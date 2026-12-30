@@ -16,6 +16,7 @@ SHARED_RULES = """\
 
 
 def describe_tables(tables: Tables) -> str:
+    """Write one line for each table with its columns and types."""
     return "\n".join(
         f'- "{table}": '
         + ", ".join(f'"{name}" {kind}' for name, kind in columns.items())
@@ -24,7 +25,15 @@ def describe_tables(tables: Tables) -> str:
 
 
 def describe_company(company: Company, database: Database) -> str:
-    """List tables from the live database, and meanings from the settings."""
+    """Write what every agent must know about the company.
+
+    Args:
+        company: The settings, which say what the numbers mean.
+        database: The live database, which says what tables there are.
+
+    Returns:
+        The tables, the numbers and the notes, as Markdown.
+    """
     metrics = "\n".join(
         f"- {metric.name}: {metric.description}. {metric.formula} on"
         f' "{metric.table}", by "{metric.date_column}"'

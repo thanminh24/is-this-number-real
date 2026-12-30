@@ -77,6 +77,7 @@ def check_name(database: Database, scope: Scope) -> None:
 
 
 def write_change(change: Change | None) -> str:
+    """Write the change and say whether it is inside the usual range."""
     if change is None:
         return (
             "The change cannot be measured: a week has no rows, or there are"
@@ -98,6 +99,7 @@ def write_metric(totals: dict[date, float], scope: Scope) -> str:
 
 
 def write_parts(database: Database, scope: Scope) -> list[str]:
+    """Write the parts that moved most, one line for each group."""
     groups = [name for name in scope.metric.groups if name != scope.column]
     lines = []
     for group in groups:

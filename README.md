@@ -53,8 +53,8 @@ uv run python -m companies.iowa.load
 uv run run-api                             # http://127.0.0.1:8010
 ```
 
-Replaying saved runs needs no key and no database. When the usual free model is
-busy, start the server with `NVIDIA_MODEL=nvidia/nemotron-3-ultra-550b-a55b`.
+Replaying saved runs needs no key and no database. To use another NVIDIA model,
+start the server with `NVIDIA_MODEL=` and its name.
 
 ## Use your own data
 

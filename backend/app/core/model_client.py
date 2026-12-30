@@ -38,6 +38,16 @@ class ToolCall:
 
 @dataclass(frozen=True)
 class ModelReply:
+    """One reply of the model.
+
+    Attributes:
+        text: What it said beside its calls. Often empty.
+        tool_calls: The calls it asks for.
+        message: The reply exactly as the server sent it.
+        input_tokens: Tokens it read.
+        output_tokens: Tokens it wrote.
+    """
+
     text: str
     tool_calls: tuple[ToolCall, ...]
     message: dict
@@ -46,6 +56,7 @@ class ModelReply:
 
 
 def parse_arguments(text: str) -> dict | None:
+    """Read the arguments of a call, or None when they are broken."""
     try:
         arguments = json.loads(text or "{}")
     except json.JSONDecodeError:
@@ -54,7 +65,11 @@ def parse_arguments(text: str) -> dict | None:
 
 
 def parse_reply(body: dict) -> ModelReply:
-    """A reply that hit the length limit has a broken last call."""
+    """Read the reply of the server.
+
+    A reply that hit the length limit has a broken last call, so the arguments
+    of that call become None.
+    """
     choice = body["choices"][0]
     message = choice["message"]
     usage = body["usage"]
@@ -83,11 +98,13 @@ class Pace:
     """Spread requests evenly, because the free service refuses bursts."""
 
     def __init__(self, per_minute: float) -> None:
+        """Allow this many requests in a minute."""
         self._gap = SECONDS_PER_MINUTE / per_minute
         self._next_start = 0.0
         self._lock = threading.Lock()
 
     def wait(self) -> None:
+        """Sleep until the next request may start."""
         with self._lock:
             now = time.monotonic()
             start = max(now, self._next_start)
@@ -104,6 +121,13 @@ class ModelClient:
         transport: httpx.BaseTransport | None = None,
         first_wait: float = FIRST_WAIT_SECONDS,
     ) -> None:
+        """Prepare the connection. Nothing is sent yet.
+
+        Args:
+            settings: The address, the model and the keys.
+            transport: Replaces the network in tests.
+            first_wait: Seconds before the first retry. Each next wait doubles.
+        """
         self.model_name = settings.name
         self.pace = Pace(REQUESTS_PER_MINUTE * len(settings.api_keys))
         self.first_wait = first_wait
@@ -117,6 +141,15 @@ class ModelClient:
     def chat(
         self, messages: list[dict], tools: list[dict] | None = None
     ) -> ModelReply:
+        """Send a conversation and return the reply.
+
+        Args:
+            messages: The conversation so far.
+            tools: The descriptions of the tools the model may call.
+
+        Raises:
+            ModelError: The server kept failing, or refused the request.
+        """
         request = {
             "model": self.model_name,
             "messages": messages,
@@ -129,7 +162,13 @@ class ModelClient:
         return parse_reply(self._post(request))
 
     def _post(self, request: dict) -> dict:
-        """Be patient: a busy free service can refuse for minutes."""
+        """Send a request until it works.
+
+        Be patient: a busy free service can refuse for minutes.
+
+        Raises:
+            ModelError: Every try failed, or trying again cannot help.
+        """
         wait = self.first_wait
         for _ in range(MAX_ATTEMPTS):
             self.pace.wait()

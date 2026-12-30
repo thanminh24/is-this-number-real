@@ -63,7 +63,13 @@ class Scope:
 
 @dataclass(frozen=True)
 class Change:
-    """A weekly change beside the usual range of the weeks before it."""
+    """A weekly change beside the usual range of the weeks before it.
+
+    Attributes:
+        change: The change against the week before, so 0.2 means 20% more.
+        low: The 10th percentile of the earlier weekly changes.
+        high: The 90th percentile of the earlier weekly changes.
+    """
 
     change: float
     low: float
@@ -71,6 +77,7 @@ class Change:
 
     @property
     def is_usual(self) -> bool:
+        """Whether the change lies inside the usual range."""
         return self.low <= self.change <= self.high
 
 
@@ -120,7 +127,13 @@ def compare_weeks(totals: dict[date, float], week: date) -> Change | None:
 
 
 def fill(statement: str, scope: Scope, **more: sql.Composable) -> str:
-    """Put the names of the company's own table and columns into a query."""
+    """Put the names of the company's own table and columns into a query.
+
+    Args:
+        statement: A query with places for date, table, formula and scope.
+        scope: What to measure. Its value is never written into the text.
+        **more: Names for any other places in the query.
+    """
     where = sql.SQL("true")
     if scope.column:
         where = sql.SQL("{} = %(value)s").format(sql.Identifier(scope.column))

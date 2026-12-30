@@ -24,7 +24,15 @@ class AgentError(RuntimeError):
 
 @dataclass(frozen=True)
 class Agent:
-    """Instructions, tools, and the one tool that ends the work."""
+    """Instructions, tools, and the one tool that ends the work.
+
+    Attributes:
+        name: The name shown in the steps.
+        instructions: The system message.
+        tools: What it may call before it finishes.
+        finish: The tool whose accepted arguments are the answer.
+        stops_at: The share of the token limit at which it must finish.
+    """
 
     name: str
     instructions: str
@@ -34,7 +42,20 @@ class Agent:
 
 
 def run_agent(agent: Agent, task: str, run: Run | TaskRun) -> dict:
-    """Return the arguments of the first accepted finish call."""
+    """Let an agent work until it gives an accepted answer.
+
+    Args:
+        agent: Who works.
+        task: The first user message.
+        run: Where steps, evidence and tokens are recorded.
+
+    Returns:
+        The arguments of the first accepted finish call.
+
+    Raises:
+        AgentError: The agent gave no usable answer, even when told to finish.
+        ModelError: The model server failed.
+    """
     messages = [
         {"role": "system", "content": agent.instructions},
         {"role": "user", "content": task},
@@ -77,7 +98,17 @@ def take_step(
     run: Run | TaskRun,
     tools: tuple[Tool, ...],
 ) -> dict | None:
-    """Ask once and run every requested call. Return the final answer."""
+    """Ask the model once and run every call it requests.
+
+    Args:
+        agent: Who works.
+        messages: The conversation. The reply and the results are added to it.
+        run: Where steps, evidence and tokens are recorded.
+        tools: The tools offered now, besides the one that finishes.
+
+    Returns:
+        The answer when the finish call was accepted, or None.
+    """
     offered = {tool.name: tool for tool in (*tools, agent.finish)}
     schemas = [tool.schema for tool in offered.values()]
     reply = run.ask_model(agent.name, messages, schemas)
@@ -104,7 +135,17 @@ def take_step(
 def run_call(
     agent: Agent, call: ToolCall, tool: Tool | None, run: Run | TaskRun
 ) -> tuple[str, dict | None]:
-    """Return the text for the model, and the arguments if the call worked."""
+    """Run one call and record what happened.
+
+    Args:
+        agent: Who called.
+        call: What the model sent.
+        tool: The tool of that name, or None when it is not offered.
+        run: Where the step and the evidence are recorded.
+
+    Returns:
+        The text for the model, and the arguments if the call worked.
+    """
     shared = {"call_id": call.call_id, "tool": call.name}
     run.record(agent.name, "called", **shared, arguments=call.arguments)
     try:
@@ -125,6 +166,7 @@ def run_call(
 
 
 def user_message(text: str, agent: Agent) -> dict:
+    """Write a message to the agent that names its finish tool."""
     return {"role": "user", "content": text.format(finish=agent.finish.name)}
 
 
@@ -139,6 +181,7 @@ def clean_message(reply: ModelReply) -> dict:
 
 
 def clean_call(call: ToolCall, raw: dict) -> dict:
+    """Repeat a call in standard form, without broken arguments."""
     text = raw["function"]["arguments"] if call.arguments else "{}"
     return {
         "id": call.call_id,
