@@ -3,6 +3,7 @@
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import accumulate
 
 from app.core.documents import DocumentFolder
 from app.company.database import Database, DatabaseError, QueryResult
@@ -12,7 +13,11 @@ BROKEN_CALL = (
     "The call was too long and was cut, or it is not valid JSON. Send a much"
     " shorter one."
 )
-CUT_MESSAGE = "\n(cut here: ask for less, or add up in SQL)"
+INCOMPLETE = (
+    "INCOMPLETE: only the first {shown} rows are shown, and there are more. Do"
+    " not count, add up or list from them. Do that inside the SQL. A long list"
+    " fits in one cell with string_agg."
+)
 
 
 class ToolError(ValueError):
@@ -21,7 +26,16 @@ class ToolError(ValueError):
 
 @dataclass(frozen=True)
 class Tool:
-    """A function the model may call, with its JSON description."""
+    """A function the model may call, with its JSON description.
+
+    Attributes:
+        name: What the model calls.
+        description: When and why to use it.
+        properties: The JSON schema of each argument.
+        run: The function itself. It returns the text for the model.
+        is_source: Whether the result counts as evidence.
+        optional: The arguments that may be left out.
+    """
 
     name: str
     description: str
@@ -32,6 +46,7 @@ class Tool:
 
     @property
     def schema(self) -> dict:
+        """The description in the form that the model server expects."""
         return {
             "type": "function",
             "function": {
@@ -111,19 +126,41 @@ def unpack_text(name: str, text: str) -> dict:
 
 
 def write_table(result: QueryResult) -> str:
-    lines = [" | ".join(result.columns)]
-    lines += [" | ".join(str(cell) for cell in row) for row in result.rows]
-    if not result.rows:
-        lines.append("(no rows)")
-    if result.has_more:
-        lines.append(f"(only the first {len(result.rows)} rows are shown)")
-    text = "\n".join(lines)
-    if len(text) > MAX_RESULT_LENGTH:
-        return text[:MAX_RESULT_LENGTH] + CUT_MESSAGE
-    return text
+    """Write a result as text, whole rows only.
+
+    Args:
+        result: What the database returned.
+
+    Returns:
+        The column names and rows. When rows are left out, the first line
+        says so, because a note at the end was read too late or cut off.
+    """
+    heading = " | ".join(result.columns)
+    lines = [" | ".join(str(cell) for cell in row) for row in result.rows]
+    if not lines:
+        return f"{heading}\n(no rows)"
+    shown = count_fitting(lines)
+    table = "\n".join([heading, *lines[:shown]])
+    if result.has_more or shown < len(lines):
+        return f"{INCOMPLETE.format(shown=shown)}\n{table}"
+    return table
+
+
+def count_fitting(lines: list[str]) -> int:
+    """Count the first lines that fit in one result together."""
+    lengths = accumulate(len(line) + 1 for line in lines)
+    return sum(length <= MAX_RESULT_LENGTH for length in lengths)
 
 
 def sql_tool(name: str, description: str, database: Database) -> Tool:
+    """Build a tool that runs SQL with one login.
+
+    Args:
+        name: What the model calls.
+        description: Which tables it is for.
+        database: The login. It decides what can be read.
+    """
+
     def run(arguments: dict) -> str:
         try:
             return write_table(database.query(str(arguments["query"])))
@@ -135,6 +172,8 @@ def sql_tool(name: str, description: str, database: Database) -> Tool:
 
 
 def document_tools(folder: DocumentFolder) -> tuple[Tool, Tool]:
+    """Build the tools that search the documents and read one."""
+
     def search(arguments: dict) -> str:
         return folder.search(str(arguments["words"]))
 

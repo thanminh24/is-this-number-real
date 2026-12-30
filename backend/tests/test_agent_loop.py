@@ -157,6 +157,23 @@ def test_documents_outside_the_folder_stay_closed(tmp_path: Path) -> None:
             read.run({"name": name})
 
 
+@pytest.mark.parametrize(
+    ("query", "shown"),
+    [
+        ("SELECT day FROM generate_series(1, 90) AS day", 50),
+        ("SELECT repeat('x', 999) FROM generate_series(1, 9)", 6),
+    ],
+)
+def test_cut_result_says_so_first(
+    bike_company: BikeCompany, query: str, shown: int
+) -> None:
+    database = Database(bike_company.reader_address, bike_company.schema)
+    text = sql_tool("query_data", "Query.", database).run({"query": query})
+    note, _, *rows = text.split("\n")
+    assert note.startswith(f"INCOMPLETE: only the first {shown} rows")
+    assert len(rows) == shown
+
+
 def test_sql_tool_explains_mistakes(bike_company: BikeCompany) -> None:
     database = Database(bike_company.reader_address, bike_company.schema)
     tool = sql_tool("query_data", "Query.", database)
