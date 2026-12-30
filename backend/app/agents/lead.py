@@ -35,11 +35,18 @@ Give each task the exact dates and the part of the company, because a specialist
 sees nothing else. Never ask for the same thing twice.
 """
 LEAD_ANSWERS = """\
-You lead a team that answers a question with one exact value.
+You lead a team that answers a question with one exact value. You cannot read
+data yourself, and a specialist sees nothing but the task you write.
 
-You cannot read data yourself. Give each specialist a clear, complete task,
-because they see nothing else. Ask the researcher first when a term needs a
-definition, and pass the definition on. Then call submit_answer.
+Work in this order:
+1. Ask the researcher which rules and definitions the question depends on. Give
+   the question word for word.
+2. Give the data analyst the whole calculation as one task: first the question
+   word for word, with how to round it, then every rule the researcher found.
+   Never split it into steps, and never turn its words into filters yourself.
+3. Ask once more only when the finding does not answer the question. Say what
+   is missing.
+4. Call submit_answer with exactly the value that was reported.
 """
 LEAD_RULES = """\
 - Use only facts from the specialists. Never guess a number.
@@ -55,7 +62,15 @@ def hire_team(sources: Sources) -> tuple[Specialist, ...]:
 def build_lead(
     orders: str, background: str, sources: Sources, finish: Tool, run: Run
 ) -> Agent:
-    """Give the lead the specialists as tools, never the tables."""
+    """Give the lead the specialists as tools, never the tables.
+
+    Args:
+        orders: How to work on this kind of question.
+        background: What every member is told about the company.
+        sources: What the specialists may read.
+        finish: The tool that ends the work.
+        run: Where steps, evidence and tokens are recorded.
+    """
     team = tuple(
         ask_tool(person, background, run) for person in hire_team(sources)
     )
@@ -64,6 +79,20 @@ def build_lead(
 
 
 def explain_change(question: str, sources: Sources, run: Run) -> dict:
+    """Find out why a number changed, as a team.
+
+    Args:
+        question: What the person wants to know.
+        sources: What the agents may read.
+        run: Where steps, evidence and tokens are recorded.
+
+    Returns:
+        The claims, the verdict, the cause, a summary and a next step.
+
+    Raises:
+        AgentError: The agent gave no usable answer.
+        ModelError: The model server failed.
+    """
     company = describe_company(sources.company, sources.analyst)
     background = f"{RULES_FILE.read_text()}\n\n{company}"
     finish = explanation_tool(run)
@@ -73,6 +102,20 @@ def explain_change(question: str, sources: Sources, run: Run) -> dict:
 
 
 def answer_question(question: str, sources: Sources, run: Run) -> dict:
+    """Answer a question with one exact value, as a team.
+
+    Args:
+        question: What the person wants to know.
+        sources: What the agents may read.
+        run: Where steps, evidence and tokens are recorded.
+
+    Returns:
+        The answer and the claims behind it.
+
+    Raises:
+        AgentError: The agent gave no usable answer.
+        ModelError: The model server failed.
+    """
     background = describe_company(sources.company, sources.analyst)
     finish = answer_tool(run)
     lead = build_lead(LEAD_ANSWERS, background, sources, finish, run)
