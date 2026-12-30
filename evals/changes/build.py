@@ -23,6 +23,7 @@ COMPANY_FILE = (
     Path(__file__).resolve().parents[2] / "examples" / "iowa" / "company.toml"
 )
 
+LOCK_CASE = "SELECT pg_advisory_lock(hashtext(%s))"
 COPY_STEPS = (
     "CREATE SCHEMA {schema}",
     "SET LOCAL search_path = {schema}",
@@ -108,8 +109,12 @@ def login(address: str, case: Case, role: str) -> Database:
 def open_case(
     address: str, case: Case, folder: Path = CASES_FOLDER
 ) -> Iterator[CaseView]:
-    """Build a case, lend out its view, and remove the tables after."""
+    """Build a case, lend out its view, and remove the tables after.
+
+    A second run of the same case waits for the first.
+    """
     with psycopg.connect(address, autocommit=True) as connection:
+        connection.execute(LOCK_CASE, (case.schema,))
         build_tables(connection, case)
         try:
             yield CaseView(

@@ -20,11 +20,22 @@ uv run python -m evals.changes.run fixed-rules
 ```
 
 The same code and data always give the same cases. They are saved in `data/`,
-which git ignores.
+which git ignores. The final versions are frozen: `sha256sum -c
+evals/frozen-sets.sha256` must pass.
+
+## Run an agent
+
+Every run is saved in `runs/`. Start the same label again to continue.
+
+```bash
+uv run python -m examples.payments.load
+uv run python -m evals.changes.run_agents single my-label
+uv run python -m evals.dabstep.run_agents single my-label
+```
 
 ## Rules every system gets
 
-- [Answer rules](changes/answer-rules.md) for the change cases.
+- [Answer rules](../src/capstone/agents/answer-rules.md) for the change cases.
 - [Written fee rules](dabstep/fee-rules.md) for the payment questions.
 
 ## What keeps the test fair

@@ -6,7 +6,8 @@ from collections import Counter
 import pytest
 
 from evals.changes.build import CASES_FOLDER
-from evals.changes.cases import VERDICTS, Case, load_cases
+from capstone.agents.reports import VERDICTS
+from evals.changes.cases import Case, load_cases
 from evals.changes.kinds import SETS
 
 FILES = {name: CASES_FOLDER / f"{name}.json" for name in SETS}

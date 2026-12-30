@@ -5,23 +5,6 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 
-VERDICTS = ("business", "data", "normal", "not_enough_evidence")
-CAUSES = (
-    "customer_stopped",
-    "price_change",
-    "out_of_stock",
-    "promotion_ended",
-    "local_event",
-    "delivery_problem",
-    "incomplete_load",
-    "repeated_load",
-    "late_load",
-    "missing_group",
-    "wrong_currency",
-    "returns_error",
-    "none",
-    "unknown",
-)
 DAYS_IN_WEEK = 7
 WEEKS_SHOWN = 26
 

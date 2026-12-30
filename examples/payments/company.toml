@@ -1,0 +1,14 @@
+name = "Payment company"
+schema = "payments"
+documents = "../../data/payments/documents"
+notes = [
+    "All payments are from 2023. day_of_year 1 is 1 January 2023.",
+    "manual.md explains how fees work.",
+]
+
+[metrics.payment_volume]
+description = "Money paid by shoppers, in euros"
+table = "payments"
+date = "day_of_year"
+formula = "sum(eur_amount)"
+groups = ["merchant", "card_scheme", "aci", "issuing_country"]

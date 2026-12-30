@@ -9,7 +9,7 @@ import httpx
 from capstone.settings import ModelSettings
 
 TIMEOUT_SECONDS = 60
-MAX_ATTEMPTS = 4
+MAX_ATTEMPTS = 6
 FIRST_WAIT_SECONDS = 2
 MAX_OUTPUT_TOKENS = 1_500
 MAX_ERROR_LENGTH = 300

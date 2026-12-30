@@ -3,7 +3,8 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from evals.changes.cases import CAUSES, VERDICTS, Case
+from capstone.agents.reports import CAUSES, VERDICTS
+from evals.changes.cases import Case
 
 ALARMS = ("business", "data")
 
