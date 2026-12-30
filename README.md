@@ -1,12 +1,19 @@
 # Is this number real?
 
-A manager asks why a company number changed. AI agents look for the cause, prove
-each claim with a real query or document, and say so when the proof is missing.
+Ask anything about your company's data in a chat. When you ask why a number
+changed, AI agents look for the cause, prove each claim with a real query or
+document, and say so when the proof is missing.
 
 **Status: being tested.** One agent and a team of agents run. Scores are not
 final.
 
-| Answer | Meaning |
+| You ask | Who answers |
+|---|---|
+| Why did this number change? | A team of agents, or one agent. You get one of the verdicts below |
+| An overview, a trend, a total, a list | One agent, with a chart when it helps |
+| Show me the query | The program shows the saved queries of the last answer |
+
+| Verdict | Meaning |
 |---|---|
 | Business | Something real happened, such as a store closing |
 | Data | The number is wrong, such as a day loaded twice |
@@ -18,8 +25,8 @@ final.
 ```
 backend/
   app/
-    agents/      one file per agent: single, lead, data_analyst,
-                 data_checker, researcher
+    agents/      one file per agent: front_desk, single, lead,
+                 data_analyst, data_checker, researcher
     core/        what all agents share: loop, tools, evidence, reports, model
     company/     the company's database and settings file
     server/      live questions, saved runs, and the web page
@@ -46,7 +53,8 @@ uv run python -m companies.iowa.load
 uv run run-api                             # http://127.0.0.1:8010
 ```
 
-Replaying saved runs needs no key and no database.
+Replaying saved runs needs no key and no database. When the usual free model is
+busy, start the server with `NVIDIA_MODEL=nvidia/nemotron-3-ultra-550b-a55b`.
 
 ## Use your own data
 

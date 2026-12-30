@@ -1,4 +1,4 @@
-"""The two kinds of final answer, and the checks before one is accepted."""
+"""The kinds of final answer, and the checks before one is accepted."""
 
 from app.core.run import Run, TaskRun
 from app.core.tools import Tool, ToolError
@@ -22,6 +22,15 @@ CAUSES = (
 )
 CAUSE_WITHOUT_ALARM = {"normal": "none", "not_enough_evidence": "unknown"}
 TEXT = {"type": "string"}
+NO_CHART = "none"
+REPLY_STYLE = (
+    "The answer first, in two to five short sentences. Lines that start with"
+    " '- ' make a list. No SQL, no table names, no evidence numbers"
+)
+CHART_CHOICE = (
+    "The evidence number of the one result that shows the answer best as bars:"
+    " a date or a name in the first column, then a number. Otherwise none"
+)
 CLAIMS = {
     "type": "array",
     "description": "Each fact behind the answer, with its evidence numbers",
@@ -97,6 +106,27 @@ def answer_tool(run: Run) -> Tool:
         "claims": CLAIMS,
     }
     return Tool("submit_answer", "Give the answer.", properties, submit)
+
+
+def check_chart(chart: str, run: Run) -> None:
+    if chart != NO_CHART and chart not in run.evidence:
+        raise ToolError(f"chart must be {NO_CHART} or an evidence number.")
+
+
+def reply_tool(run: Run) -> Tool:
+    def submit(arguments: dict) -> str:
+        if not str(arguments["text"]).strip():
+            raise ToolError("The text is empty.")
+        check_claims(arguments["claims"], run)
+        check_chart(arguments["chart"], run)
+        return "Accepted"
+
+    properties = {
+        "text": TEXT | {"description": REPLY_STYLE},
+        "claims": CLAIMS,
+        "chart": TEXT | {"description": CHART_CHOICE},
+    }
+    return Tool("submit_reply", "Send the reply.", properties, submit)
 
 
 def findings_tool(run: TaskRun) -> Tool:

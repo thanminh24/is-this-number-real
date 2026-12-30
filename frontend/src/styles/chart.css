@@ -9,14 +9,15 @@
 .chart .hit { fill: transparent; }
 .chart .bar { fill: var(--bar); }
 .chart [data-pointed] .bar { fill: var(--muted); }
-.chart [data-asked] .bar { fill: var(--accent); }
-.main-chart { margin-top: 20px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; }
-.main-chart > p { margin-top: 4px; font-size: var(--small); }
+.chart [data-asked] .bar, .chart[data-plain] .bar { fill: var(--accent); }
+.chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; pointer-events: none; }
+.chart .dot { fill: var(--accent); stroke: var(--white); stroke-width: 2; }
+.main-chart { margin-top: 18px; }
 
 .rank { display: grid; gap: 6px; }
 .rank li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 10px; border: 0; font-size: var(--small); }
 .rank-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rank-track span { display: block; height: 14px; border-radius: 0 4px 4px 0; background: var(--bar); }
+.rank-track span { display: block; height: 14px; border-radius: 0 4px 4px 0; background: var(--accent); }
 
 @media (max-width: 600px) {
   .chart svg { overflow: visible; }

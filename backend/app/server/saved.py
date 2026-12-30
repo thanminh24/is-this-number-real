@@ -56,6 +56,8 @@ def is_right(entry: dict) -> bool | None:
 def shorten(name: str, entry: dict) -> dict:
     return {
         "name": name,
+        "thread": entry.get("thread") or name,
+        "upload_id": entry.get("upload_id"),
         "title": entry.get("title", entry.get("kind", name)),
         "question": entry["question"],
         "system": entry.get("system", ""),

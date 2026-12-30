@@ -4,8 +4,9 @@ import { Composer } from "./composer";
 import { TableSetup } from "./table-setup";
 
 const EXAMPLES = [
-  "Total sales in the week of Monday 17 November 2025 look different from the week before. What happened?",
-  "Sales in Polk county in the week of Monday 6 January 2025 look different from the week before. What happened?",
+  "Give me an overview of the sales data",
+  "Which ten products sold the most in 2025?",
+  "Why did total sales change in the week of Monday 17 November 2025?",
 ];
 
 type Props = { uploads: Upload[]; onUploads: (uploads: Upload[]) => void; onStart: () => void };
@@ -28,7 +29,7 @@ export function NewChat({ uploads, onUploads, onStart }: Props) {
 
   return (
     <div className="new-page">
-      <h1>Which number changed?</h1>
+      <h1>What do you want to know?</h1>
       {found && <TableSetup key={found.upload_id} found={found} onReady={keep} onCancel={() => cancel(found)} />}
       <Composer
         text={text}

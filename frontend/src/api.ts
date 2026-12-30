@@ -5,6 +5,9 @@ export type Report = {
   summary?: string;
   next_step?: string;
   answer?: string;
+  text?: string;
+  chart?: string;
+  queries?: { number: string; text: string }[];
   claims?: Claim[];
   error?: string;
 };
@@ -43,6 +46,8 @@ export type SavedRun = {
 };
 export type RunSummary = {
   name: string;
+  thread: string;
+  upload_id: string | null;
   title: string;
   question: string;
   system: string;
@@ -59,6 +64,7 @@ export type LiveState = {
   result: { report: Report; trace: Trace } | null;
   error: string | null;
 };
+export type CurrentRun = { run_id: string; thread: string; question: string };
 export type System = "team" | "single";
 export type Column = { name: string; kind: "date" | "number" | "text"; date_orders: string[] };
 export type FoundTable = {

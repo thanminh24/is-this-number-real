@@ -1,8 +1,8 @@
-.agent-card { border: 1px solid var(--line); border-radius: 16px; }
-.card-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 16px; border: 0; border-radius: 16px; text-align: left; }
-.card-head .card-toggle { margin-left: auto; color: var(--accent); font-size: var(--small); }
-.agent-card[data-state="done"] .card-head .state-dot { border-color: var(--good); background: var(--good); }
-.agent-card[data-state="stopped"] .card-head .state-dot { border-color: var(--problem); background: var(--problem); }
+.agent-card[data-open] { flex-basis: 100%; border: 1px solid var(--line); border-radius: 16px; }
+.card-head { display: flex; align-items: center; gap: 10px; min-height: 28px; padding: 0; border: 0; background: none; color: var(--accent); }
+.card-head:hover:not(:disabled) { background: none; text-decoration: underline; }
+.card-head .muted { text-decoration: none; }
+.agent-card[data-open] .card-head { width: 100%; min-height: 44px; padding: 0 16px; }
 .card-body { padding: 16px; border-top: 1px solid var(--line); border-radius: 0 0 16px 16px; background: radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 16px 16px; }
 
 .graph { display: grid; justify-items: center; }

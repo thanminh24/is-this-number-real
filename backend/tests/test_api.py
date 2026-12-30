@@ -9,6 +9,7 @@ from conftest import BikeCompany
 from fastapi.testclient import TestClient
 from scripted_model import ScriptedModel, reply_with
 
+from app.core.model_client import ModelError
 from app.core.sources import Sources
 from app.server.api import Folders, create_app
 from app.company.company_file import Company
@@ -19,6 +20,7 @@ from app.settings import KEY_NAME
 FAKE_KEY = "test-key-value"
 CONFLICT, NOT_FOUND = 409, 404
 QUESTION = {"text": "Why did rides fall?", "system": "single"}
+SORTED = {"kind": "why_changed", "question": "Why?", "reply": ""}
 QUERY = {"query": 'SELECT count(*) AS rides FROM "Rides"'}
 REPORT = {
     "verdict": "normal",
@@ -83,7 +85,9 @@ def test_live_question_streams_steps_then_the_report(
     company = Company("Bikes", bike_company.schema, (), (), None, None)
     reader = Database(bike_company.reader_address, bike_company.schema)
     model = ScriptedModel(
-        reply_with(("query_data", QUERY)), reply_with(("submit_report", REPORT))
+        reply_with(("sort_message", SORTED)),
+        reply_with(("query_data", QUERY)),
+        reply_with(("submit_report", REPORT)),
     )
     chats = folders.runs / "chats"
     runner = LiveRunner(lambda: Sources(company, reader), lambda: model, chats)
@@ -93,12 +97,32 @@ def test_live_question_streams_steps_then_the_report(
     assert state["result"]["report"] == REPORT
     assert state["result"]["trace"]["evidence"][0]["result"] == "rides\n120"
     kinds = [event["kind"] for event in state["events"]]
-    assert kinds == ["called", "got", "called", "got"]
-    later = client.get(f"/api/live/{run_id}", params={"after": 3}).json()
-    assert later["events"] == state["events"][3:]
+    assert kinds == ["called", "got"] * 3
+    later = client.get(f"/api/live/{run_id}", params={"after": 5}).json()
+    assert later["events"] == state["events"][5:]
     assert client.get("/api/live").json() is None
     saved = client.get(f"/api/chats/{run_id}").json()
     assert (saved["report"], saved["company"]) == (REPORT, "Bikes")
+
+
+def test_a_stopped_question_stays_in_the_chat(
+    folders: Folders, bike_company: BikeCompany
+) -> None:
+    def refuse(messages: list[dict], tools: list[dict]) -> None:
+        raise ModelError("The model server is busy")
+
+    company = Company("Bikes", bike_company.schema, (), (), None, None)
+    reader = Database(bike_company.reader_address, bike_company.schema)
+    model = ScriptedModel()
+    model.chat = refuse
+    chats = folders.runs / "chats"
+    runner = LiveRunner(lambda: Sources(company, reader), lambda: model, chats)
+    client = TestClient(create_app(folders, runner))
+    run_id = client.post("/api/live", json=QUESTION).json()["run_id"]
+    state = wait_for_end(client, run_id)
+    assert state["error"] == "The model server is busy"
+    saved = client.get(f"/api/chats/{run_id}").json()
+    assert saved["report"] == {"error": "The model server is busy"}
 
 
 def test_live_says_what_is_missing_and_can_try_again(folders: Folders) -> None:

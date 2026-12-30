@@ -12,18 +12,25 @@ export type Member = {
 
 const SPECIALISTS = ["data_analyst", "data_checker", "researcher"];
 const COUNTED = [
-  { tools: ["query_data", "check_loads"], one: "query", many: "queries" },
+  { tools: ["query_data", "check_loads"], one: "lookup", many: "lookups" },
   { tools: ["search_documents"], one: "search", many: "searches" },
   { tools: ["read_document"], one: "note read", many: "notes read" },
   { tools: SPECIALISTS.map((name) => `ask_${name}`), one: "handover", many: "handovers" },
 ];
 
-export function listMembers(actions: Action[], isTeam: boolean, runState: RunState): Member[] {
-  const names = isTeam ? ["lead", ...SPECIALISTS] : ["analyst"];
+export function listMembers(actions: Action[], runState: RunState): Member[] {
+  const names = findNames(actions);
   return names.map((name) => {
     const own = actions.filter((action) => action.step.agent === name);
     return { name, counts: countWork(own), activity: findActivity(own), ...findState(name, own, actions, runState) };
   });
+}
+
+/** Small talk needs no agent, so there is nobody to show. */
+function findNames(actions: Action[]): string[] {
+  const isAtWork = (name: string) => actions.some((action) => action.step.agent === name);
+  if (isAtWork("lead")) return ["lead", ...SPECIALISTS];
+  return isAtWork("analyst") ? ["analyst"] : [];
 }
 
 function findActivity(own: Action[]): string {

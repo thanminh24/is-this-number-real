@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { QueryText } from "../answer/query-text";
+import { PlainText } from "../answer/plain-text";
 import { ResultText } from "../answer/result-text";
 import { isQuery, requestText, toolName } from "../words";
 import { describeAction, type Action } from "./actions";
@@ -25,7 +25,7 @@ export function StepList({ actions, isMoving, marked }: Props) {
 }
 
 function StepRow({ action, isMarked }: { action: Action; isMarked: boolean }) {
-  const { step, outcome } = action;
+  const { step } = action;
   const row = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (isMarked) row.current?.scrollIntoView({ block: "center" });
@@ -34,7 +34,7 @@ function StepRow({ action, isMarked }: { action: Action; isMarked: boolean }) {
   const isHandover = tool.startsWith("ask_") || tool === "report_findings";
   return (
     <li ref={row} className={isHandover ? "handover" : undefined} aria-current={isMarked || undefined}>
-      <details>
+      <details open={isMarked || undefined}>
         <summary>
           <span className="muted numbers">{Math.round(step.seconds)} s</span>
           <span className="step-text">
@@ -42,14 +42,29 @@ function StepRow({ action, isMarked }: { action: Action; isMarked: boolean }) {
           </span>
           <StepTag action={action} />
         </summary>
-        <div className="step-body">
-          {!isQuery(tool) && <pre>{step.text ?? requestText(step.arguments)}</pre>}
-          {outcome?.text && <ResultText text={outcome.text} />}
-          {isQuery(tool) && <QueryText request={step.arguments} />}
-        </div>
+        <div className="step-body"><StepBody action={action} /></div>
       </details>
     </li>
   );
+}
+
+function StepBody({ action: { step, outcome } }: { action: Action }) {
+  if (isQuery(step.tool) && outcome?.kind === "failed") return <p className="muted">The database could not run this one.</p>;
+  if (isQuery(step.tool)) return outcome?.text ? <ResultText text={outcome.text} /> : null;
+  const told = step.arguments?.claims ?? step.arguments?.findings;
+  if (Array.isArray(told)) return <PlainText text={listFacts(step.arguments!, told)} />;
+  return (
+    <>
+      <PlainText text={step.text ?? requestText(step.arguments)} />
+      {outcome?.text && (step.tool?.startsWith("ask_") ? <PlainText text={outcome.text} /> : <ResultText text={outcome.text} />)}
+    </>
+  );
+}
+
+function listFacts(given: Record<string, unknown>, facts: { text?: string }[]): string {
+  const first = given.text ?? given.summary ?? given.answer;
+  const missing = given.not_found ? `Not found: ${given.not_found}` : "";
+  return [first ?? "", ...facts.map((fact) => `- ${fact.text ?? ""}`), missing].join("\n");
 }
 
 function StepTag({ action: { step, outcome, triedAgain } }: { action: Action }) {
@@ -57,5 +72,5 @@ function StepTag({ action: { step, outcome, triedAgain } }: { action: Action }) 
   if (step.kind === "said") return <span className="muted">Note</span>;
   if (!outcome) return <span className="running">Running</span>;
   if (outcome.kind === "failed") return <span className="failed">{triedAgain ? "Failed, tried again" : "Failed"}</span>;
-  return <span className="evidence-number">{outcome.evidence}</span>;
+  return <span className="muted">Done</span>;
 }

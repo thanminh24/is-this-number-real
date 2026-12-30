@@ -9,6 +9,8 @@ const WIDEST_BAR = 44;
 const CORNER = 4;
 const GAP = 2;
 const MOST_LABELS = 6;
+const MOST_BARS = 90;
+const LABEL_WIDTH = 40;
 
 export function TimeBars({ chart, asked }: { chart: TimeChart; asked: string | null }) {
   const { points } = chart;
@@ -25,15 +27,16 @@ export function TimeBars({ chart, asked }: { chart: TimeChart; asked: string | n
   const labelEvery = Math.ceil(points.length / MOST_LABELS);
   const marked = points.findIndex((point) => isAsked(chart, point.date, asked));
   const shown = points[pointed ?? (chart.isWeekly ? marked : -1)];
+  const isLine = points.length > MOST_BARS;
   const when = chart.isWeekly ? "Week of " : "";
 
   return (
-    <figure className="chart">
+    <figure className="chart" data-plain={marked < 0 || undefined}>
       <figcaption>
         <strong>{titleOf(chart)}</strong>
         <span className="numbers">{shown ? `${when}${dayName(shown.date)}: ${full(shown.value)}` : ""}</span>
       </figcaption>
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`${chart.name}, ${points.length} bars. The numbers are in result ${chart.evidence}.`} onMouseLeave={() => setPointed(null)}>
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`${chart.name}, ${points.length} values`} onMouseLeave={() => setPointed(null)}>
         {ticks.map((tick) => (
           <g key={tick}>
             <line className={tick === 0 ? "axis" : "grid"} x1={EDGE.left} x2={WIDTH - EDGE.right} y1={y(tick)} y2={y(tick)} />
@@ -43,11 +46,13 @@ export function TimeBars({ chart, asked }: { chart: TimeChart; asked: string | n
         {points.map((point, place) => (
           <g key={point.date} onMouseEnter={() => setPointed(place)} data-asked={isAsked(chart, point.date, asked) || undefined} data-pointed={pointed === place || undefined}>
             <rect className="hit" x={EDGE.left + slot * place} y={EDGE.top} width={slot} height={plotHeight} />
-            <path className="bar" d={barPath(middle(place) - barWidth / 2, barWidth, y(0), y(point.value))} />
+            {!isLine && <path className="bar" d={barPath(middle(place) - barWidth / 2, barWidth, y(0), y(point.value))} />}
+            {isLine && pointed === place && <circle className="dot" cx={middle(place)} cy={y(point.value)} r={4} />}
             {place % labelEvery === 0 && <text className="when" x={middle(place)} y={HEIGHT - 6} textAnchor="middle">{dayName(point.date, true)}</text>}
           </g>
         ))}
-        {chart.isWeekly && marked >= 0 && (
+        {isLine && <polyline className="line" points={points.map((point, place) => `${middle(place)},${y(point.value)}`).join(" ")} />}
+        {chart.isWeekly && marked >= 0 && slot >= LABEL_WIDTH && (
           <text className="value" x={middle(marked)} y={y(Math.max(0, points[marked].value)) - 7} textAnchor="middle">{compact(points[marked].value)}</text>
         )}
       </svg>

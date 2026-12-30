@@ -7,6 +7,7 @@ import pytest
 from app.core import model_client
 from app.core.model_client import ModelClient, ModelError, Pace, parse_arguments
 from app.settings import (
+    NVIDIA_MODEL,
     KEY_NAME,
     SECOND_KEY_NAME,
     NVIDIA_URL,
@@ -156,3 +157,14 @@ def test_live_model_asks_for_a_query(question: str) -> None:
     print(json.dumps([call.arguments for call in reply.tool_calls]))
     assert reply.tool_calls[0].name == "run_sql"
     assert "payments" in reply.tool_calls[0].arguments["query"].lower()
+
+
+def test_the_model_can_be_chosen(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("NVIDIA_MODEL", raising=False)
+    key_file = tmp_path / "keys"
+    key_file.write_text("NVIDIA_API_KEY=nvapi-test")
+    assert load_model_settings(key_file).name == NVIDIA_MODEL
+    monkeypatch.setenv("NVIDIA_MODEL", "nvidia/other")
+    assert load_model_settings(key_file).name == "nvidia/other"

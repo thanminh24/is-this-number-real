@@ -9,7 +9,6 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from app.agents import lead, single
 from app.core.loop import AgentError
 from app.core.run import Run
 from app.core.sources import Sources
@@ -17,13 +16,22 @@ from app.company.company_file import find_problems, load_company
 from app.company.uploads import MissingUploadError
 from app.company.database import Database, DatabaseError
 from app.core.model_client import ModelClient, ModelError
+from app.server.chat import answer_message, read_turns
 from app.settings import COMPANIES, RUNS, load_model_settings
 
 DEFAULT_COMPANY = COMPANIES / "iowa" / "company.toml"
 LOCAL_DATABASE = "postgresql://{user}:local-only@127.0.0.1:5440/company"
 CHATS = RUNS / "chats"
-SYSTEMS = {"single": single.explain_change, "team": lead.explain_change}
-Explainer = Callable[[str, Sources, Run], dict]
+
+
+@dataclass(frozen=True)
+class Asked:
+    """One message. Without a thread it starts a new chat."""
+
+    text: str
+    system: str
+    upload_id: str | None = None
+    thread: str | None = None
 
 
 class NotReadyError(RuntimeError):
@@ -37,6 +45,8 @@ class LiveRun:
     run_id: str
     question: str
     system: str
+    thread: str
+    upload_id: str | None = None
     company: str = ""
     events: list[dict] = field(default_factory=list)
     result: dict | None = None
@@ -100,10 +110,7 @@ class LiveRunner:
         return next(working, None)
 
     def start(
-        self,
-        question: str,
-        system: str,
-        open_sources: Callable[[], Sources] | None = None,
+        self, asked: Asked, open_sources: Callable[[], Sources] | None = None
     ) -> LiveRun:
         """Use the usual company, unless another one is given."""
         if not self._busy.acquire(blocking=False):
@@ -118,7 +125,14 @@ class LiveRunner:
             self._busy.release()
             raise NotReadyError(str(error)) from None
         run_id = datetime.now().strftime("%Y%m%d-%H%M%S%f")
-        live = LiveRun(run_id, question, system, sources.company.name)
+        live = LiveRun(
+            run_id,
+            asked.text,
+            asked.system,
+            asked.thread or run_id,
+            asked.upload_id,
+            sources.company.name,
+        )
         self.runs[live.run_id] = live
         run = Run(client, listener=live.events.append)
         threading.Thread(
@@ -128,12 +142,17 @@ class LiveRunner:
 
     def _work(self, live: LiveRun, sources: Sources, run: Run) -> None:
         try:
-            report = SYSTEMS[live.system](live.question, sources, run)
+            turns = read_turns(self.chats, live.thread)
+            report = answer_message(
+                live.question, live.system, turns, sources, run
+            )
             result = {"report": report, "trace": run.summary()}
             self._save(live, result)
             live.result = result
         except (AgentError, ModelError, DatabaseError) as error:
             live.error = str(error)
+            stopped = {"error": live.error}
+            self._save(live, {"report": stopped, "trace": run.summary()})
         except Exception:
             live.error = "The run stopped because of a program error."
             raise
@@ -146,6 +165,8 @@ class LiveRunner:
             "question": live.question,
             "system": live.system,
             "company": live.company,
+            "thread": live.thread,
+            "upload_id": live.upload_id,
         }
         self.chats.mkdir(parents=True, exist_ok=True)
         path = self.chats / f"{live.run_id}.json"

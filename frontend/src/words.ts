@@ -16,6 +16,7 @@ const TOOLS: Record<string, string> = {
   report_findings: "Reports to the lead",
   submit_report: "Gives the answer",
   submit_answer: "Gives the answer",
+  submit_reply: "Gives the answer",
 };
 const VERDICTS: Record<string, string> = {
   business: "Real business change",

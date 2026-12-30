@@ -1,4 +1,4 @@
-.step-panel { display: flex; flex: none; flex-direction: column; width: min(440px, 45%); border-left: 1px solid var(--line); animation: slide-in 0.18s ease-out; }
+.step-panel { position: fixed; inset: 0 0 0 auto; z-index: 1; display: flex; flex-direction: column; width: min(440px, 45%); background: var(--white); border-left: 1px solid var(--line); animation: slide-in 0.18s ease-out; }
 @keyframes slide-in { from { opacity: 0; transform: translateX(24px); } }
 .step-panel header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
 .step-panel h2 { font-size: var(--reading); }
@@ -12,13 +12,12 @@
 .steps summary:focus-visible { outline-offset: -2px; }
 .steps summary > :first-child, .steps summary > :last-child { font-size: var(--small); }
 .step-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.query summary { min-height: 0; padding: 0; display: block; color: var(--accent); font-size: var(--small); cursor: pointer; }
-.query pre { margin-top: 6px; }
 .step-text b { font-weight: 500; }
 .handover { background: var(--grey-soft); }
 .steps li[aria-current] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .step-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 4px 16px 14px; }
 
 @media (max-width: 1000px) {
-  .step-panel { position: fixed; inset: 0 0 0 auto; z-index: 1; width: min(440px, 100%); background: var(--white); box-shadow: 0 0 40px rgb(0 0 0 / 0.15); }
+  .step-panel { width: min(440px, 100%); box-shadow: 0 0 40px rgb(0 0 0 / 0.15); }
+  .page:has(.step-panel) > * { margin-right: 0; }
 }

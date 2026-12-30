@@ -23,7 +23,7 @@ export function App() {
     if (route.page === "scores") return <ScoresPage />;
     if (route.page === "review") return <ReviewPage name={route.name} />;
     if (route.page === "example") return <SavedChat key={route.name} group="examples" name={route.name} playsAtOnce />;
-    if (route.page === "chat") return <ChatPage key={route.name} runId={route.name} onEnd={refresh} />;
+    if (route.page === "chat") return <ChatPage key={route.name} thread={route.name} version={version} onChange={refresh} />;
     return <NewChat uploads={uploads} onUploads={setUploads} onStart={refresh} />;
   }
 

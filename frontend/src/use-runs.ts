@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { describeError, load, type RunSummary, type SavedRun } from "./api";
+import { describeError, load, type CurrentRun, type RunSummary, type SavedRun } from "./api";
 
 function useLoaded<T>(path: string | null, version = 0) {
   const [loaded, setLoaded] = useState<{ path: string; value?: T; problem?: string } | null>(null);
@@ -18,6 +18,11 @@ function useLoaded<T>(path: string | null, version = 0) {
 
 export function useRunList(group: string, version = 0) {
   return useLoaded<RunSummary[]>(`/api/${group}`, version);
+}
+
+/** The question that the agents work on now, if any. */
+export function useCurrentRun(version: number): CurrentRun | null {
+  return useLoaded<CurrentRun | null>("/api/live", version)?.value ?? null;
 }
 
 export function useSavedRun(group: string, name: string) {

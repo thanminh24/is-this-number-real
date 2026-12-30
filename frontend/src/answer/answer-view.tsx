@@ -1,55 +1,65 @@
-import { useState, type ComponentProps } from "react";
-import type { Report } from "../api";
-import { chooseMainChart } from "../chart/find-chart";
+import { useState, type ReactNode } from "react";
+import type { Evidence, Report } from "../api";
+import { chooseMainChart, findRankChart, findTimeChart } from "../chart/find-chart";
+import { RankBars } from "../chart/rank-bars";
 import { TimeBars } from "../chart/time-bars";
-import { causeName, verdictName } from "../words";
+import { causeName, countOf, verdictName } from "../words";
 import { ClaimList } from "./claim-list";
+import { PlainText } from "./plain-text";
 
-const LONG_TEXT = 150;
+type Props = {
+  report: Report;
+  evidence: Evidence[];
+  asked: string | null;
+  onShowStep: (number: string) => void;
+  children?: ReactNode;
+};
 
-type Props = { report: Report } & Omit<ComponentProps<typeof ClaimList>, "claims">;
-
-export function AnswerView({ report, ...proof }: Props) {
-  if (report.error) {
-    return <><h2 className="verdict" data-verdict="none">No answer</h2><p>The agent stopped before it had a usable answer.</p></>;
-  }
-  const chart = chooseMainChart(report.claims ?? [], proof.evidence, proof.asked);
-  const hasCause = report.cause && !["none", "unknown"].includes(report.cause);
+export function AnswerView({ report, evidence, asked, onShowStep, children }: Props) {
+  const [isOpen, setIsOpen] = useState(false);
+  const claims = report.claims ?? [];
+  const results = new Set(claims.flatMap((claim) => claim.evidence)).size;
   return (
     <>
-      <h2 className="verdict" data-verdict={report.verdict}>
-        {report.verdict ? verdictName(report.verdict) : report.answer}
-      </h2>
-      {hasCause && <p className="cause">{causeName(report.cause!)}</p>}
-      {report.summary && <Summary text={report.summary} />}
-      {chart && (
-        <div className="main-chart">
-          <TimeBars chart={chart} asked={proof.asked} />
-          <p className="muted">Drawn from result {chart.evidence}.</p>
-        </div>
-      )}
-      {report.claims && (
-        <>
-          <h3>Claims and proof</h3>
-          <ClaimList claims={report.claims} {...proof} />
-        </>
-      )}
-      {report.next_step && <details className="next-step"><summary>Next step</summary><p>{report.next_step}</p></details>}
+      <PlainText text={mainText(report)} />
+      <MainChart report={report} evidence={evidence} asked={asked} />
+      {report.next_step && <p className="next-step">{report.next_step}</p>}
+      {report.queries?.map((query) => <pre key={query.number} className="query">{query.text}</pre>)}
+      <div className="answer-foot">
+        {report.verdict && <span className="verdict" data-verdict={report.verdict}>{verdictText(report)}</span>}
+        {claims.length > 0 && (
+          <button type="button" className="link" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+            {isOpen ? "Hide proof" : `See proof (${countOf(results, "result", "results")})`}
+          </button>
+        )}
+        {children}
+      </div>
+      {isOpen && <ClaimList claims={claims} evidence={evidence} asked={asked} onShowStep={onShowStep} />}
     </>
   );
 }
 
-function Summary({ text }: { text: string }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const isLong = text.length > LONG_TEXT;
-  return (
-    <div className="summary">
-      <p className={isLong && !isOpen ? "clamped" : undefined}>{text}</p>
-      {isLong && (
-        <button type="button" className="link" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
-          {isOpen ? "Less" : "More"}
-        </button>
-      )}
-    </div>
-  );
+function mainText(report: Report): string {
+  if (report.error) return "I could not finish this one. The model stopped before it had an answer. Please try again.";
+  return report.text ?? report.summary ?? report.answer ?? "";
+}
+
+function verdictText(report: Report): string {
+  const hasCause = report.cause && !["none", "unknown"].includes(report.cause);
+  const verdict = verdictName(report.verdict!);
+  return hasCause ? `${verdict}: ${causeName(report.cause!).toLowerCase()}` : verdict;
+}
+
+function MainChart({ report, evidence, asked }: Pick<Props, "report" | "evidence" | "asked">) {
+  if (report.verdict) {
+    const chart = chooseMainChart(report.claims ?? [], evidence, asked);
+    if (!chart) return null;
+    const lastDay = chart.points[chart.points.length - 1].date;
+    return <div className="main-chart"><TimeBars chart={chart} asked={asked ?? lastDay} /></div>;
+  }
+  const chosen = evidence.find((item) => item.number === report.chart);
+  const time = chosen && findTimeChart(chosen);
+  const rank = chosen && !time && findRankChart(chosen);
+  if (time) return <div className="main-chart"><TimeBars chart={time} asked={null} /></div>;
+  return rank ? <div className="main-chart"><RankBars chart={rank} /></div> : null;
 }

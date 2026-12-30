@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.company.uploads import Uploads
-from app.server.live import LiveRunner, NotReadyError
+from app.server.live import Asked, LiveRunner, NotReadyError
 from app.server.saved import SavedRuns
 from app.server.upload_api import add_uploads
 from app.settings import KEY_NAME, PROJECT, RUNS
@@ -22,6 +22,7 @@ HOST = "127.0.0.1"
 PORT = 8010
 LONGEST_QUESTION = 500
 LONGEST_LABEL = 1_000
+LONGEST_THREAD = 40
 
 
 @dataclass(frozen=True)
@@ -33,9 +34,10 @@ class Folders:
 
 
 class Question(BaseModel):
-    text: str = Field(min_length=5, max_length=LONGEST_QUESTION)
+    text: str = Field(min_length=2, max_length=LONGEST_QUESTION)
     system: Literal["single", "team"] = "team"
     upload_id: str | None = None
+    thread: str | None = Field(default=None, max_length=LONGEST_THREAD)
 
 
 class Label(BaseModel):
@@ -83,15 +85,19 @@ def add_live(app: FastAPI, runner: LiveRunner, uploads: Uploads) -> None:
         chosen = question.upload_id
         source = partial(uploads.open, chosen) if chosen else None
         try:
-            live = runner.start(question.text, question.system, source)
+            live = runner.start(Asked(**question.model_dump()), source)
         except NotReadyError as error:
             raise HTTPException(409, str(error)) from None
-        return {"run_id": live.run_id}
+        return {"run_id": live.run_id, "thread": live.thread}
 
     @app.get("/api/live")
     def current() -> dict[str, str] | None:
         live = runner.current()
-        return live and {"run_id": live.run_id, "question": live.question}
+        return live and {
+            "run_id": live.run_id,
+            "thread": live.thread,
+            "question": live.question,
+        }
 
     @app.get("/api/live/{run_id}")
     def follow(run_id: str, after: int = 0) -> dict:

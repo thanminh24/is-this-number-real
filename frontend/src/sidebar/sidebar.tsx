@@ -1,29 +1,24 @@
-import { useEffect, useState } from "react";
-import { load } from "../api";
 import type { Route } from "../route";
-import { useRunList } from "../use-runs";
+import { useCurrentRun, useRunList } from "../use-runs";
 import { ChatLinks } from "./chat-links";
 
-type Working = { run_id: string; question: string } | null;
-
 export function Sidebar({ route, version }: { route: Route; version: number }) {
-  const chats = useRunList("chats", version)?.value ?? [];
+  const saved = useRunList("chats", version)?.value ?? [];
+  const chats = saved.filter((run) => run.thread === run.name);
   const examples = useRunList("examples")?.value ?? [];
-  const [working, setWorking] = useState<Working>(null);
-  useEffect(() => {
-    load<Working>("/api/live").then(setWorking).catch(() => setWorking(null));
-  }, [version]);
+  const current = useCurrentRun(version);
+  const working = current?.run_id === current?.thread ? current : null;
   const isNew = !["chat", "example", "review", "scores"].includes(route.page);
 
   return (
     <nav className="sidebar" aria-label="Chats and pages">
       <a className="new-chat" href="#new" aria-current={isNew ? "page" : undefined}>
-        <span aria-hidden="true">+</span> New question
+        <span aria-hidden="true">+</span> New chat
       </a>
       <div className="sidebar-lists">
-        {(working || chats.length > 0) && <h2>Your questions</h2>}
+        {(working || chats.length > 0) && <h2>Your chats</h2>}
         {working && (
-          <a className="chat-link" href={`#chat/${working.run_id}`} aria-current={route.name === working.run_id ? "page" : undefined}>
+          <a className="chat-link" href={`#chat/${working.thread}`} aria-current={route.name === working.thread ? "page" : undefined}>
             <span className="pulse" /> {working.question}
           </a>
         )}
