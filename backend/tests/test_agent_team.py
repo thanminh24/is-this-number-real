@@ -12,6 +12,8 @@ from app.core.sources import Sources
 from app.agents.lead import answer_question, explain_change, hire_team
 from app.company.company_file import Company, Metric
 from app.company.database import Database
+from evals.parts import View
+from evals.payments.rules_first import answer_with_rules
 
 COUNT = {"query": 'SELECT count(*) AS rides FROM "Rides"'}
 FACT = {"text": "There are 120 rides.", "evidence": ["E1"]}
@@ -138,6 +140,26 @@ def test_everyone_reads_the_rules_before_an_answer(sources: Sources) -> None:
     assert question in model.requests[0][0][-1]["content"]
     for request in (model.requests[2], model.requests[3]):
         assert "- A ride costs 7. (E1)" in request[0][0]["content"]
+
+
+def test_one_agent_can_be_given_the_same_rules(sources: Sources) -> None:
+    """The third system of the comparison reads the rules in the same way."""
+    (sources.company.documents / "rules.md").write_text("A ride costs 7.")
+    finding = {"text": "A ride costs 7.", "evidence": ["E1"]}
+    claim = {"text": "120 rides.", "evidence": ["E2"]}
+    model = ScriptedModel(
+        reply_with(("read_document", {"name": "rules.md"})),
+        reply_with(
+            ("report_findings", {"findings": [finding], "not_found": ""})
+        ),
+        reply_with(("query_data", {"query": 'SELECT count(*) FROM "Rides"'})),
+        reply_with(("submit_answer", {"answer": "840", "claims": [claim]})),
+    )
+    view = View("What did all rides cost?", sources)
+    report = answer_with_rules(view, Run(model))
+    assert report["answer"] == "840"
+    instructions = model.requests[2][0][0]["content"]
+    assert "- Rules from the documents:\n- A ride costs 7. (E1)" in instructions
 
 
 def test_an_answer_needs_no_documents(sources: Sources) -> None:

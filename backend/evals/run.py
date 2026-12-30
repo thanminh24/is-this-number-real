@@ -18,6 +18,7 @@ from app.settings import RUNS, load_model_settings
 from evals.changes.baselines import always_unknown, fixed_rules
 from evals.changes.part import ChangeCases
 from evals.payments.part import PaymentQuestions
+from evals.payments.rules_first import answer_with_rules
 from evals.parts import MEASURES, System, Task, average, right_every_time
 from evals.versions import find_versions
 
@@ -39,6 +40,7 @@ SYSTEMS: dict[str, dict[str, System]] = {
         "single": lambda view, run: single.answer_question(
             view.question, view.sources, run
         ),
+        "single-rules-first": answer_with_rules,
         "team": lambda view, run: lead.answer_question(
             view.question, view.sources, run
         ),
