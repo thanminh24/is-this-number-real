@@ -1,0 +1,22 @@
+name = "Iowa state warehouse"
+schema = "iowa"
+load_records = "load_records"
+notes = [
+    "The warehouse sells to licensed stores, not to the public.",
+    "A negative amount is a return.",
+    "Weeks run from Monday to Sunday.",
+]
+
+[metrics.sales]
+description = "Money billed to stores, in US dollars, minus returns"
+table = "sales"
+date = "ordered_on"
+formula = "sum(amount)"
+groups = ["store_name", "city", "county", "category", "supplier", "product_name"]
+
+[metrics.order_lines]
+description = "Number of order lines, one per product on a bill"
+table = "sales"
+date = "ordered_on"
+formula = "count(*)"
+groups = ["store_name", "city", "county", "category", "supplier", "product_name"]
