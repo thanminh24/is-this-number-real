@@ -1,0 +1,15 @@
+# Notes that appear in many cases and explain none of them.
+# days = days after the Monday of the week in question.
+
+notes = [
+    { title = "How sales are counted", author = "Finance", days = -170, body = "Sales are the money billed to stores in US dollars, minus returns. A return has an ID that starts with RINV and a negative number of bottles and amount." },
+    { title = "How the daily load works", author = "Data team", days = -165, body = "Each night at 3:00 we load the sales of the day before. The load record keeps the rows the order system sent and the rows we stored. The two numbers should be equal." },
+    { title = "Delivery days", author = "Transport", days = -150, body = "Stores normally order and receive goods from Monday to Friday. Weekend orders are rare." },
+    { title = "Who to ask", author = "Management", days = -140, body = "Ask Store accounts about stores, Purchasing about suppliers, and the Data team about missing or strange numbers." },
+    { title = "Price changes", author = "Pricing", days = -120, body = "A supplier may change its prices once a month. We announce every change in a note." },
+    { title = "Past load problem solved", author = "Data team", days = -95, body = "A past load stopped early and was repeated the same morning. The data is complete." },
+    { title = "Public holidays", author = "Transport", days = -80, body = "In weeks with a public holiday, stores often order a few days earlier or later." },
+    { title = "Yearly stock count", author = "Warehouse", days = -60, body = "The stock count found no large differences." },
+    { title = "Parking", author = "Facilities", days = -30, body = "The north car park is closed for repairs. Trucks are not affected." },
+    { title = "Small stores", author = "Store accounts", days = -45, body = "Small stores often skip a week. This is not a reason to call them." },
+]

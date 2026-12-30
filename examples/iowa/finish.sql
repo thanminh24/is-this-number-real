@@ -1,7 +1,8 @@
 CREATE TABLE sales AS
-SELECT invoice_id, ordered_on, store_no, store_name,
-    store_city AS city, county_name AS county, category_name AS category,
-    vendor_name AS supplier, item_no AS product_no, im_desc AS product_name,
+SELECT invoice_id, ordered_on, store_no,
+    'Store ' || store_no || ', ' || initcap(store_city) AS store_name,
+    initcap(store_city) AS city, county_name AS county, category_name AS category,
+    'Supplier ' || vendor_number AS supplier, item_no AS product_no, im_desc AS product_name,
     sales_bottles AS bottles, sales_dollars::numeric(12, 2) AS amount
 FROM raw_sales
 ORDER BY ordered_on;

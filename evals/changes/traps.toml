@@ -1,0 +1,33 @@
+# True notes that explain nothing here: another place, another time, or tiny.
+# family = the cause a careless reader would pick.
+
+[[traps]]
+family = "price_change"
+note = { title = "Price change next month", author = "Pricing", days = -1, body = "{other_supplier} will raise its prices by 4% next month. Nothing changes before then." }
+[[traps]]
+family = "price_change"
+note = { title = "Price request refused", author = "Purchasing", days = 2, body = "{other_supplier} asked for higher prices. We said no, so its prices stay as they are." }
+[[traps]]
+family = "customer_stopped"
+note = { title = "Store closing next year", author = "Store accounts", days = 0, body = "A store in {other_county} plans to close next year. It orders as usual until then." }
+[[traps]]
+family = "customer_stopped"
+note = { title = "Tiny account closed", author = "Store accounts", days = 1, body = "A bar in {other_county} that bought two bottles a month has closed." }
+[[traps]]
+family = "out_of_stock"
+note = { title = "Item back in stock", author = "Warehouse", days = -3, body = "One item from {other_supplier} was out of stock for a day last month. It has been available again since then." }
+[[traps]]
+family = "promotion_ended"
+note = { title = "Offer planned", author = "Marketing", days = 3, body = "A special offer on {other_supplier} products is planned for next quarter. There is no offer now." }
+[[traps]]
+family = "delivery_problem"
+note = { title = "Trucks one hour late", author = "Transport", days = 2, body = "Trucks to {other_county} were an hour late on Tuesday. Every order was delivered the same day." }
+[[traps]]
+family = "local_event"
+note = { title = "Storm warning lifted", author = "Transport", days = 1, body = "The storm warning for {other_county} was lifted. All shops there stayed open." }
+[[traps]]
+family = "incomplete_load"
+note = { title = "Load test on a copy", author = "Data team", days = 2, body = "We stopped a load halfway on the test system to try our alarm. The real load was not touched." }
+[[traps]]
+family = "wrong_currency"
+note = { title = "Currency question", author = "Finance", days = 3, body = "We checked whether invoices from {other_supplier} are in US dollars. They are." }
