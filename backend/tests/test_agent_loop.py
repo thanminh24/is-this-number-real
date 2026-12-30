@@ -174,7 +174,7 @@ def test_sql_tool_explains_mistakes(bike_company: BikeCompany) -> None:
         tool.run({"query": "SELECT nothing_here FROM rides"})
 
 
-def test_a_query_that_forgets_empty_values_gets_a_note(
+def test_a_query_must_say_what_happens_to_empty_values(
     bike_company: BikeCompany,
 ) -> None:
     with connect_as_owner() as owner:
@@ -184,14 +184,12 @@ def test_a_query_that_forgets_empty_values_gets_a_note(
         )
     database = Database(bike_company.owner_address, bike_company.schema)
     tool = sql_tool("query_data", "Query.", database)
-    text = tool.run(
-        {"query": "SELECT price FROM ticket_rules WHERE zone = 'A'"}
-    )
-    assert text.startswith("price\n1\nNOTE:")
-    everything = (
-        "SELECT price FROM ticket_rules WHERE zone = 'A' OR zone IS NULL"
-    )
-    assert tool.run({"query": everything}) == "price\n1\n2"
+    in_zone = "SELECT price FROM ticket_rules WHERE zone = 'A'"
+    with pytest.raises(ToolError, match="no value in zone"):
+        tool.run({"query": in_zone})
+    on_purpose = f"{in_zone} AND zone IS NOT NULL"
+    assert tool.run({"query": on_purpose}) == "price\n1"
+    assert tool.run({"query": f"{in_zone} OR zone IS NULL"}) == "price\n1\n2"
 
 
 def test_a_long_table_cannot_be_read_page_by_page(

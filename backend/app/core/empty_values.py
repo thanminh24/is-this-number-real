@@ -8,12 +8,14 @@ applies. A model that has been told so still forgets it now and then.
 import re
 from collections.abc import Iterable, Mapping
 
-LEFT_OUT = (
-    "NOTE: this query leaves out every row where one of these is empty:"
-    " {columns}. If an empty value means that the row applies to everything,"
-    " the result is wrong: run it again with OR {example} IS NULL, and for a"
-    " list with OR cardinality({example}) = 0. For an empty list array_length"
-    " gives NULL, never 0."
+SAY_WHICH = (
+    "Not run: some rows have no value in {columns}, and this query would drop"
+    " them without saying so. In a table of rules, no value often means that"
+    " the row applies to everything. Decide, and write it in the SQL. To keep"
+    " them: ({example} = ... OR {example} IS NULL), or for a list"
+    " (... OR cardinality({example}) = 0). To drop them on purpose:"
+    " {example} IS NOT NULL. For an empty list array_length gives NULL,"
+    " never 0."
 )
 COMPARED = (
     r"{name}(::\w+)?\s*(=|<|>|!=|~|@>|&&|(NOT\s+)?(IN|LIKE|ILIKE|BETWEEN)\b)"
@@ -61,6 +63,6 @@ def is_forgotten(query: str, column: str) -> bool:
     return has(COMPARED) and not is_allowed
 
 
-def write_note(columns: list[str]) -> str:
-    """Say what was left out and how to put it back."""
-    return LEFT_OUT.format(columns=", ".join(columns), example=columns[0])
+def ask_which(columns: list[str]) -> str:
+    """Ask the agent to say whether the empty rows belong in the result."""
+    return SAY_WHICH.format(columns=", ".join(columns), example=columns[0])

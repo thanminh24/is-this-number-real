@@ -1,4 +1,4 @@
-"""Check the note about rows that a query leaves out by accident."""
+"""Check the question about rows that a query leaves out by accident."""
 
 import pytest
 

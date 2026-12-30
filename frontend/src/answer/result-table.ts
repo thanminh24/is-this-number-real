@@ -1,7 +1,7 @@
 export type ResultTable = { columns: string[]; rows: string[][] };
 
 export function resultLines(text: string): string[] {
-  return text.split("\n").filter((line) => !/^(Evidence E\d+$|\(only the first |\(cut here|NOTE:)/.test(line));
+  return text.split("\n").filter((line) => !/^(Evidence E\d+$|\(only the first |\(cut here)/.test(line));
 }
 
 export function readTable(text: string): ResultTable | null {
