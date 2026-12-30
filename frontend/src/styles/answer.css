@@ -38,7 +38,6 @@ button.evidence-number[aria-pressed="true"] { border-color: var(--accent); backg
 .proof { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 10px; padding: 10px; border: 1px solid var(--accent); border-radius: var(--corner); background: var(--accent-soft); }
 .proof p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
 .proof .link { margin-left: auto; }
-.proof .request { max-height: 130px; color: var(--muted); }
 
 .next-step { margin-top: 14px; }
 .next-step summary { color: var(--accent); cursor: pointer; }

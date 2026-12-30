@@ -1,0 +1,96 @@
+import type { Claim, Evidence } from "../api";
+import { readTable, type ResultTable } from "../answer/result-table";
+import { plain } from "../words";
+
+export type Point = { date: string; value: number };
+export type TimeChart = { evidence: string; name: string; isWeekly: boolean; points: Point[] };
+export type RankChart = { name: string; rows: { label: string; value: number }[] };
+
+const DATE = /^\d{4}-\d{2}-\d{2}/;
+const NOT_A_MEASURE = /prev|before|change|diff|expected|finished|_no$|_id$|rank|share|percent/i;
+const ROW_COUNT = /count|rows|lines/i;
+const FEWEST_POINTS = 2;
+const FEWEST_ROWS = 3;
+const MOST_ROWS = 8;
+
+function isNumber(cell: string): boolean {
+  return cell.trim() !== "" && Number.isFinite(Number(cell));
+}
+
+function isNumberColumn(table: ResultTable, place: number): boolean {
+  const cells = table.rows.map((row) => row[place]).filter((cell) => cell !== "None");
+  return cells.length > 0 && cells.every(isNumber);
+}
+
+function findMeasure(table: ResultTable): number {
+  const places = table.columns
+    .map((_, place) => place)
+    .filter((place) => isNumberColumn(table, place) && !NOT_A_MEASURE.test(table.columns[place]));
+  return places.find((place) => !ROW_COUNT.test(table.columns[place])) ?? places[0] ?? -1;
+}
+
+export function findTimeChart(evidence: Evidence): TimeChart | null {
+  const table = readTable(evidence.result);
+  if (!table || table.rows.length < FEWEST_POINTS) return null;
+  const measure = findMeasure(table);
+  const dates = table.rows.map((row) => row[0]);
+  const isOnePerDate = new Set(dates).size === dates.length;
+  if (measure < 1 || !isOnePerDate || !dates.every((date) => DATE.test(date))) return null;
+  const points = table.rows
+    .filter((row) => isNumber(row[measure]))
+    .map((row) => ({ date: row[0].slice(0, 10), value: Number(row[measure]) }))
+    .sort((first, second) => first.date.localeCompare(second.date));
+  return {
+    evidence: evidence.number,
+    name: plain(table.columns[measure]),
+    isWeekly: /week/i.test(table.columns[0]),
+    points,
+  };
+}
+
+export function findRankChart(evidence: Evidence): RankChart | null {
+  const table = readTable(evidence.result);
+  if (!table || table.rows.length < FEWEST_ROWS) return null;
+  const measure = findMeasure(table);
+  const label = table.columns.findIndex((name, place) => {
+    const isPlainText = !isNumberColumn(table, place) && !DATE.test(table.rows[0][place]);
+    return isPlainText && !/_no$|_id$/.test(name);
+  });
+  if (measure < 0 || label < 0 || table.rows.some((row) => DATE.test(row[0]))) return null;
+  const rows = table.rows
+    .filter((row) => isNumber(row[measure]))
+    .map((row) => ({ label: row[label], value: Number(row[measure]) }))
+    .sort((first, second) => Math.abs(second.value) - Math.abs(first.value));
+  return { name: plain(table.columns[measure]), rows: rows.slice(0, MOST_ROWS) };
+}
+
+/** Prefer a weekly result that a claim names, then the longest one. */
+export function chooseMainChart(claims: Claim[], evidence: Evidence[], asked: string | null): TimeChart | null {
+  const cited = new Set(claims.flatMap((claim) => claim.evidence));
+  const rank = (chart: TimeChart) =>
+    (hasDate(chart, asked) ? 400 : 0) + (chart.isWeekly ? 200 : 0) + (cited.has(chart.evidence) ? 100 : 0) + chart.points.length;
+  const charts = evidence
+    .map(findTimeChart)
+    .filter((chart) => chart !== null)
+    .filter((chart) => cited.has(chart.evidence) || hasDate(chart, asked));
+  return charts.sort((first, second) => rank(second) - rank(first))[0] ?? null;
+}
+
+const hasDate = (chart: TimeChart, date: string | null) => chart.points.some((point) => point.date === date);
+
+const ASKED_DAY = /(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})/;
+
+/** The day named in the question, such as "Monday 17 November 2025". */
+export function findAskedDay(question: string): string | null {
+  const found = ASKED_DAY.exec(question);
+  if (!found) return null;
+  const day = new Date(`${found[1]} ${found[2]} ${found[3]} UTC`);
+  return Number.isNaN(day.getTime()) ? null : day.toISOString().slice(0, 10);
+}
+
+export function isAsked(chart: TimeChart, date: string, asked: string | null): boolean {
+  if (!asked) return false;
+  if (chart.isWeekly) return date === asked;
+  const days = (Date.parse(date) - Date.parse(asked)) / 86_400_000;
+  return days >= 0 && days < 7;
+}

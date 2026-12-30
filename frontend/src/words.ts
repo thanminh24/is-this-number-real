@@ -6,10 +6,10 @@ const AGENTS: Record<string, string> = {
   researcher: "Researcher",
 };
 const TOOLS: Record<string, string> = {
-  query_data: "Query",
-  check_loads: "Load check",
-  search_documents: "Search",
-  read_document: "Read",
+  query_data: "Looks up",
+  check_loads: "Checks the loads",
+  search_documents: "Searches",
+  read_document: "Reads",
   ask_data_analyst: "Asks the data analyst",
   ask_data_checker: "Asks the data checker",
   ask_researcher: "Asks the researcher",
@@ -50,6 +50,33 @@ export const causeName = (name: string) => CAUSES[name] ?? plain(name);
 
 export function countOf(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
+}
+
+export const isQuery = (tool = "") => ["query_data", "check_loads"].includes(tool);
+
+const TABLE = /\b(?:from|join)\s+(?:\w+\.)?"?(\w+)"?/gi;
+const TEMPORARY = /(?:\bwith|,)\s+(\w+)\s+as\s*\(/gi;
+
+/** Say what a query is about, for people who do not read SQL. */
+export function describeQuery(query: string): string {
+  const names = (pattern: RegExp) => [...query.matchAll(pattern)].map((match) => match[1]);
+  const temporary = new Set(names(TEMPORARY));
+  const tables = new Set(names(TABLE).filter((name) => !temporary.has(name)));
+  const about = [...tables].map((name) => name.replace(/_/g, " ")).join(" and ") || "the tables";
+  const span = /date_trunc\('(\w+)'/i.exec(query)?.[1];
+  const group = /group\s+by\s+(?:\w+\.)?"?([a-z_]\w*)"?(?!\w*\()/i.exec(query)?.[1];
+  const by = span ?? (group && group.toLowerCase() !== "date_trunc" ? group : undefined);
+  return by ? `${about} by ${by.replace(/_/g, " ")}` : about;
+}
+
+const COMPACT = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+const FULL = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+export const compact = (value: number) => COMPACT.format(value);
+export const full = (value: number) => FULL.format(value);
+
+export function dayName(date: string, isShort = false): string {
+  const year = isShort ? undefined : "numeric";
+  return new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year, timeZone: "UTC" });
 }
 
 export function shorten(text: string, longest: number): string {

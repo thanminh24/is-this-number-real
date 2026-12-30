@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
+import { QueryText } from "../answer/query-text";
 import { ResultText } from "../answer/result-text";
-import { requestText, toolName } from "../words";
+import { isQuery, requestText, toolName } from "../words";
 import { describeAction, type Action } from "./actions";
 
 type Props = { actions: Action[]; isMoving: boolean; marked: string | null };
@@ -42,8 +43,9 @@ function StepRow({ action, isMarked }: { action: Action; isMarked: boolean }) {
           <StepTag action={action} />
         </summary>
         <div className="step-body">
-          <pre>{step.text ?? requestText(step.arguments)}</pre>
+          {!isQuery(tool) && <pre>{step.text ?? requestText(step.arguments)}</pre>}
           {outcome?.text && <ResultText text={outcome.text} />}
+          {isQuery(tool) && <QueryText request={step.arguments} />}
         </div>
       </details>
     </li>

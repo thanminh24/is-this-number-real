@@ -1,5 +1,6 @@
 import type { Step } from "../api";
-import { countOf, requestText } from "../words";
+import { resultLines } from "../answer/result-table";
+import { countOf, describeQuery, isQuery, requestText } from "../words";
 
 export type Action = { step: Step; outcome?: Step; triedAgain: boolean };
 
@@ -7,11 +8,17 @@ function callKey(step: Step): string {
   return `${step.agent}/${step.tool}/${step.call_id}`;
 }
 
-export function describeAction({ step }: Action): string {
+export function describeAction({ step, outcome }: Action): string {
+  if (isQuery(step.tool)) return `${describeQuery(requestText(step.arguments))}${countRows(outcome)}`;
   const findings = step.arguments?.findings;
   if (Array.isArray(findings)) return countOf(findings.length, "finding", "findings");
   if (step.tool?.startsWith("submit_")) return "";
   return step.text ?? requestText(step.arguments);
+}
+
+function countRows(outcome?: Step): string {
+  if (outcome?.kind !== "got" || !outcome.text) return "";
+  return `, ${countOf(resultLines(outcome.text).length - 1, "row", "rows")}`;
 }
 
 export function listActions(steps: Step[]): Action[] {

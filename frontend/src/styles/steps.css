@@ -12,6 +12,8 @@
 .steps summary:focus-visible { outline-offset: -2px; }
 .steps summary > :first-child, .steps summary > :last-child { font-size: var(--small); }
 .step-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.query summary { min-height: 0; padding: 0; display: block; color: var(--accent); font-size: var(--small); cursor: pointer; }
+.query pre { margin-top: 6px; }
 .step-text b { font-weight: 500; }
 .handover { background: var(--grey-soft); }
 .steps li[aria-current] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }

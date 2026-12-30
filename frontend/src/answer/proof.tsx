@@ -1,21 +1,31 @@
 import { useEffect, useRef } from "react";
 import type { Evidence } from "../api";
-import { agentName, requestText, toolName } from "../words";
+import { findRankChart, findTimeChart } from "../chart/find-chart";
+import { RankBars } from "../chart/rank-bars";
+import { TimeBars } from "../chart/time-bars";
+import { agentName, isQuery, toolName } from "../words";
+import { QueryText } from "./query-text";
 import { ResultText } from "./result-text";
 
-export function Proof({ evidence, onShowStep }: { evidence: Evidence; onShowStep: () => void }) {
+type Props = { evidence: Evidence; asked: string | null; onShowStep: () => void };
+
+export function Proof({ evidence, asked, onShowStep }: Props) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     box.current?.scrollIntoView({ block: "nearest" });
   }, [evidence.number]);
+  const time = findTimeChart(evidence);
+  const rank = time ? null : findRankChart(evidence);
   return (
     <div className="proof" ref={box}>
       <p>
         <strong>{evidence.number}</strong> {toolName(evidence.tool)} by {agentName(evidence.agent).toLowerCase()}
         <button type="button" className="link" onClick={onShowStep}>Show step</button>
       </p>
+      {time && <TimeBars chart={time} asked={asked} />}
+      {rank && <RankBars chart={rank} />}
       <ResultText text={evidence.result} />
-      <pre className="request">{requestText(evidence.request)}</pre>
+      {isQuery(evidence.tool) && <QueryText request={evidence.request} />}
     </div>
   );
 }

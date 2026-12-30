@@ -5,12 +5,13 @@ import { Proof } from "./proof";
 type Props = {
   claims: Claim[];
   evidence: Evidence[];
+  asked: string | null;
   marked: string | null;
   onMark: (number: string | null) => void;
   onShowStep: () => void;
 };
 
-export function ClaimList({ claims, evidence, marked, onMark, onShowStep }: Props) {
+export function ClaimList({ claims, evidence, asked, marked, onMark, onShowStep }: Props) {
   const [open, setOpen] = useState<number | null>(null);
   function show(place: number, number: string) {
     const isShown = open === place && marked === number;
@@ -48,7 +49,7 @@ export function ClaimList({ claims, evidence, marked, onMark, onShowStep }: Prop
                 ))}
               </span>
             </div>
-            {proof && <Proof evidence={proof} onShowStep={onShowStep} />}
+            {proof && <Proof evidence={proof} asked={asked} onShowStep={onShowStep} />}
           </li>
         );
       })}

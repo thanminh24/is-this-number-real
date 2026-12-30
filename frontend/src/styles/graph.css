@@ -35,7 +35,7 @@
 .node-status { color: var(--muted); font-size: var(--small); }
 .node[data-state="working"] .node-status { color: var(--accent); }
 .node[data-state="stopped"] .node-status { color: var(--problem); }
-.node-activity { display: -webkit-box; overflow: hidden; margin-top: 4px; color: var(--muted); font: 11px / 1.45 var(--mono); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.node-activity { display: -webkit-box; overflow: hidden; margin-top: 4px; color: var(--muted); font-size: var(--small); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .node-counts { margin-top: 4px; font-size: var(--small); }
 
 .node[data-state="working"] .state-dot { border-color: var(--accent); background: var(--accent); animation: breathe 1.2s ease-in-out infinite alternate; }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnswerView } from "../answer/answer-view";
 import type { Evidence, Report, Step } from "../api";
+import { findAskedDay } from "../chart/find-chart";
 import { AgentCard } from "../graph/agent-card";
 import { listActions } from "../work/actions";
 import { listMembers, type RunState } from "../work/members";
@@ -57,7 +58,7 @@ export function Conversation(props: Props) {
           />
           <div className="answer" ref={answer} aria-live="polite">
             {problem && <p role="alert" className="problem">{problem}</p>}
-            {report && <AnswerView report={report} evidence={evidence} marked={marked} onMark={setMarked} onShowStep={showStep} />}
+            {report && <AnswerView report={report} asked={findAskedDay(question)} evidence={evidence} marked={marked} onMark={setMarked} onShowStep={showStep} />}
           </div>
           {report && footer}
         </article>

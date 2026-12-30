@@ -1,0 +1,26 @@
+.chart { margin: 0; }
+.chart figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin-bottom: 4px; }
+.chart figcaption span { color: var(--muted); }
+.chart svg { display: block; width: 100%; }
+.chart text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .value { fill: var(--text); font-size: 12px; font-weight: 600; }
+.chart .grid { stroke: var(--line); }
+.chart .axis { stroke: var(--line-strong); }
+.chart .hit { fill: transparent; }
+.chart .bar { fill: var(--bar); }
+.chart [data-pointed] .bar { fill: var(--muted); }
+.chart [data-asked] .bar { fill: var(--accent); }
+.main-chart { margin-top: 20px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; }
+.main-chart > p { margin-top: 4px; font-size: var(--small); }
+
+.rank { display: grid; gap: 6px; }
+.rank li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 10px; border: 0; font-size: var(--small); }
+.rank-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-track span { display: block; height: 14px; border-radius: 0 4px 4px 0; background: var(--bar); }
+
+@media (max-width: 600px) {
+  .chart svg { overflow: visible; }
+  .chart text, .chart .value { font-size: 24px; }
+  .chart .when { transform: translateY(12px); }
+  .chart svg { margin-bottom: 8px; }
+}
