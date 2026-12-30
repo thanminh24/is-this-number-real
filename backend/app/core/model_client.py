@@ -10,16 +10,15 @@ import httpx
 from app.settings import ModelSettings
 
 TIMEOUT_SECONDS = 60
-MAX_ATTEMPTS = 6
+MAX_ATTEMPTS = 30
 FIRST_WAIT_SECONDS = 2
-TOO_MANY_REQUESTS = 429
-LONGER_WHEN_REFUSED = 5
+LONGEST_WAIT_SECONDS = 20
 REQUESTS_PER_MINUTE = 30
 SECONDS_PER_MINUTE = 60
 MAX_OUTPUT_TOKENS = 1_500
 MAX_ERROR_LENGTH = 300
 NO_REPLY = 0
-RETRY_STATUS_CODES = (NO_REPLY, 408, TOO_MANY_REQUESTS, 500, 502, 503, 504)
+RETRY_STATUS_CODES = (NO_REPLY, 408, 429, 500, 502, 503, 504)
 
 
 class ModelError(RuntimeError):
@@ -122,6 +121,7 @@ class ModelClient:
         return parse_reply(self._post(request))
 
     def _post(self, request: dict) -> dict:
+        """Be patient: a busy free service can refuse for minutes."""
         wait = self.first_wait
         for _ in range(MAX_ATTEMPTS):
             self.pace.wait()
@@ -130,9 +130,8 @@ class ModelClient:
                 return body
             if code not in RETRY_STATUS_CODES:
                 break
-            is_refused = code == TOO_MANY_REQUESTS
-            time.sleep(wait * (LONGER_WHEN_REFUSED if is_refused else 1))
-            wait *= 2
+            time.sleep(wait)
+            wait = min(wait * 2, LONGEST_WAIT_SECONDS)
         raise ModelError(problem)
 
     def _send(self, request: dict) -> tuple[dict | None, str, int]:
