@@ -18,6 +18,12 @@ JSON_TABLES = {"merchants": "merchant_data.json", "fees": "fees.json"}
 
 
 def copy_csv(connection: psycopg.Connection, table: str) -> None:
+    """Copies one CSV file into the table of the same name.
+
+    Args:
+        connection: A connection that may write to the database.
+        table: The table to fill; its file is "<table>.csv".
+    """
     command = sql.SQL("COPY {} FROM STDIN WITH (FORMAT csv, HEADER true)")
     text = (TARGET / f"{table}.csv").read_bytes()
     with (
@@ -30,6 +36,15 @@ def copy_csv(connection: psycopg.Connection, table: str) -> None:
 def insert_json(
     connection: psycopg.Connection, table: str, file_name: str
 ) -> None:
+    """Inserts a JSON list of records into a table.
+
+    The keys of the first record name the columns.
+
+    Args:
+        connection: A connection that may write to the database.
+        table: The table to fill.
+        file_name: The JSON file in the download folder.
+    """
     rows = json.loads((TARGET / file_name).read_text())
     columns = [name.lower() for name in rows[0]]
     statement = sql.SQL("INSERT INTO {} ({}) VALUES ({})").format(
@@ -42,12 +57,14 @@ def insert_json(
 
 
 def copy_documents() -> None:
+    """Copies the manuals to the folder the agents may read."""
     DOCUMENTS.mkdir(parents=True, exist_ok=True)
     for name in DOCUMENT_NAMES:
         shutil.copy(TARGET / name, DOCUMENTS / name)
 
 
 def main() -> None:
+    """Creates the tables, loads the data and copies the manuals."""
     with psycopg.connect(OWNER_ADDRESS) as connection:
         connection.execute((SQL_FOLDER / "tables.sql").read_text())
         for table in CSV_TABLES:

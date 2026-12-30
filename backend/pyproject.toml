@@ -37,7 +37,7 @@ target-version = "py312"
 select = ["E", "W", "F", "C90", "PLR", "D"]
 
 [tool.ruff.lint.per-file-ignores]
-"{companies,tests}/**" = ["D1"]
+"tests/**" = ["D1"]
 
 [tool.ruff.format]
 skip-magic-trailing-comma = true

@@ -18,6 +18,21 @@ TIMEOUT_SECONDS = 120
 
 
 def download_year(year: int) -> Path:
+    """Downloads one year of sales as a zip file.
+
+    The file keeps a temporary name until it has passed the check, so a
+    broken download is never mistaken for a finished one.
+
+    Args:
+        year: One of the years in DATASET_IDS.
+
+    Returns:
+        The path of the finished zip file.
+
+    Raises:
+        httpx.HTTPStatusError: The server refused the request.
+        RuntimeError: The zip file is damaged.
+    """
     url = f"{BASE_URL}/{DATASET_IDS[year]}/rows.csv"
     final_path = TARGET / f"sales-{year}.zip"
     partial_path = final_path.with_suffix(".partial")
@@ -33,6 +48,14 @@ def download_year(year: int) -> Path:
 
 
 def check_archive(path: Path) -> None:
+    """Checks that every file inside the zip file can be read.
+
+    Args:
+        path: The zip file to check.
+
+    Raises:
+        RuntimeError: A file inside it is damaged.
+    """
     with zipfile.ZipFile(path) as archive:
         damaged_file = archive.testzip()
     if damaged_file:
@@ -40,6 +63,7 @@ def check_archive(path: Path) -> None:
 
 
 def main() -> None:
+    """Downloads the years named on the command line, or every year."""
     TARGET.mkdir(parents=True, exist_ok=True)
     years = [int(text) for text in sys.argv[1:]] or list(DATASET_IDS)
     for year in years:
