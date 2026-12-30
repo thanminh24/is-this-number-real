@@ -1,7 +1,6 @@
 """The server: live questions, saved runs, scores, and the web page."""
 
 import json
-import os
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -16,7 +15,7 @@ from app.company.uploads import Uploads
 from app.server.live import Asked, LiveRunner, NotReadyError
 from app.server.saved import SavedRuns
 from app.server.upload_api import add_uploads
-from app.settings import KEY_NAME, PROJECT, RUNS
+from app.settings import PROJECT, RUNS, has_model_key
 
 HOST = "127.0.0.1"
 PORT = 8010
@@ -102,7 +101,7 @@ def add_basics(app: FastAPI, folders: Folders) -> None:
     @app.get("/api/health")
     def health() -> dict[str, str | bool]:
         """Say only whether a key is set, never the key itself."""
-        return {"status": "ok", "model_key_set": bool(os.environ.get(KEY_NAME))}
+        return {"status": "ok", "model_key_set": has_model_key()}
 
     @app.get("/api/scores")
     def scores() -> dict:

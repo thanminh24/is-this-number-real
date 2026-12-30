@@ -49,6 +49,17 @@ def read_env_file(path: Path) -> dict[str, str]:
     }
 
 
+def read_keys(values: dict[str, str]) -> tuple[str, ...]:
+    """Return the NVIDIA keys among the settings, and nothing else."""
+    found = (values.get(name, "") for name in (KEY_NAME, SECOND_KEY_NAME))
+    return tuple(key for key in found if key.startswith(KEY_PREFIX))
+
+
+def has_model_key(path: Path = ENV_FILE) -> bool:
+    """Tell whether live questions can reach the model."""
+    return bool(read_keys(read_env_file(path) | dict(os.environ)))
+
+
 def load_model_settings(path: Path = ENV_FILE) -> ModelSettings:
     """Read the keys and the model name. The environment wins over the file.
 
@@ -59,8 +70,7 @@ def load_model_settings(path: Path = ENV_FILE) -> ModelSettings:
         RuntimeError: There is no NVIDIA key.
     """
     values = read_env_file(path) | dict(os.environ)
-    found = (values.get(name, "") for name in (KEY_NAME, SECOND_KEY_NAME))
-    api_keys = tuple(key for key in found if key.startswith(KEY_PREFIX))
+    api_keys = read_keys(values)
     if not api_keys:
         raise RuntimeError(f"{KEY_NAME} is missing or is not an NVIDIA key")
     name = values.get(MODEL_CHOICE) or NVIDIA_MODEL
