@@ -1,49 +1,126 @@
-# Capstone (working title)
+# Is this number real?
 
-**Status: being tested.** One agent, a team of agents and the web page run. The
-scores are not final. See the [design](docs/design.md).
+A manager asks why a company number changed. AI agents look for the cause, prove
+each claim with a real query or document, and say so when the proof is missing.
+
+**Status: being tested.** One agent and a team of agents run. Scores are not
+final.
+
+| Answer | Meaning |
+|---|---|
+| Business | Something real happened, such as a store closing |
+| Data | The number is wrong, such as a day loaded twice |
+| Normal variation | It moves this much in ordinary weeks |
+| Not enough evidence | Nothing proves the cause |
+
+## Folders
+
+```
+backend/
+  app/
+    agents/      one file per agent: single, lead, data_analyst,
+                 data_checker, researcher
+    core/        what all agents share: loop, tools, evidence, reports, model
+    company/     the company's database and settings file
+    server/      live questions, saved runs, and the web page
+  companies/     two examples: iowa (sales) and payments
+  evals/         test cases, scoring and comparison
+  tests/         quick code checks
+  replays/       saved runs that the page can replay
+frontend/        the web page
+data/, runs/     downloads and test results, not in git
+```
 
 ## Run it
 
+Needs Docker, [uv](https://docs.astral.sh/uv/) and Node. Put your NVIDIA key in
+a local settings file at the top of the repo; `.env.example` shows the name.
+
 ```bash
-uv sync
-npm --prefix web ci
-npm --prefix web run build
-uv run --env-file .env run-api      # http://127.0.0.1:8010
+docker compose up -d --wait
+npm --prefix frontend ci
+npm --prefix frontend run build
+cd backend
+uv run python -m companies.iowa.download   # about 1.1 GB
+uv run python -m companies.iowa.load
+uv run run-api                             # http://127.0.0.1:8010
 ```
 
-Live questions use the [Iowa example](examples/iowa/README.md) unless you name
-your own company with `COMPANY_FILE`, `ANALYST_DATABASE_URL` and
-`CHECKER_DATABASE_URL`. Both logins must be read-only.
+Replaying saved runs needs no key and no database.
 
-| Page | What it does |
-|---|---|
-| Examples | Replays saved runs. Needs no key and no database |
-| Ask | Runs the agents on a new question |
-| Scores | Compares the systems |
-| Review | Shows failed test runs, and saves a note on what went wrong |
+## Use your own company
 
-To work on the page with live reload, keep the server running and use
-`npm --prefix web run dev`.
-
-## Check it
+You need PostgreSQL and read-only logins. Run these in `backend/`:
 
 ```bash
+DATABASE_URL=... uv run python -m app.company.connect my-company.toml
+```
+
+The first run drafts the file. Correct each `CHECK`, then run it again until it
+prints `Ready`. Start the server with `COMPANY_FILE`, `ANALYST_DATABASE_URL` and
+`CHECKER_DATABASE_URL`. The checker login also reads the load records.
+
+## Test the agents
+
+Two parts, with separate scores. Run everything in `backend/`.
+
+| Part | Question | Practice | Locked |
+|---|---|---|---|
+| Change cases | "Why did this number change?" | 24 | 48 |
+| Payment questions | "What are the total fees for this shop in March?" | 20 | 60 |
+
+```bash
+uv run python -m evals.changes.make development      # then: locked
+uv run python -m evals.payments.download
+uv run python -m evals.payments.questions development    # then: locked
+uv run python -m companies.payments.load
+
+uv run python -m evals.run changes fixed-rules my-rules --times 1
+uv run python -m evals.run changes single my-label   # or: payments, team
+uv run python -m evals.compare changes my-label other-label
+```
+
+Start the same label again to continue a run that stopped. The question sets are
+frozen: `sha256sum -c backend/evals/frozen-sets.sha256`, run at the top of the
+repo, must pass.
+
+**What keeps the test fair**
+
+- Every system gets the same [answer rules](backend/app/core/answer-rules.md) and
+  [fee rules](backend/evals/payments/fee-rules.md).
+- Practice and locked sets share no kind of cause, question, county, supplier or
+  category. The locked set is run once, at the end.
+- Each case has its own logins, which cannot read other cases or the original
+  data.
+- Some notes are true but explain nothing, and small loading gaps are normal.
+- Every payment answer is worked out twice, in Python and in SQL.
+
+**Scores on the 24 practice change cases, 2026-12-30**
+
+| System | Right verdict | Right cause | False alarms |
+|---|---|---|---|
+| Always "not enough evidence" | 25% | 25% | 0% |
+| Fixed rules, no model | 58% | 54% | 17% |
+
+## Check the code
+
+```bash
+npm --prefix frontend run build
+cd backend
 uv run ruff check .
 uv run pytest -q -m "not live"
-npm --prefix web run build
 ```
 
-## Read next
+## The data
 
-| File | What it answers |
-|---|---|
-| [docs/design.md](docs/design.md) | What we build, how we measure it, and in which order |
-| [examples/iowa](examples/iowa/README.md) | How to load the example company |
-| [evals](evals/README.md) | The test cases and the first scores |
-| [docs/brief.md](docs/brief.md) | The first idea. The design replaces it |
-| [docs/parts-to-take.md](docs/parts-to-take.md) | What could come from the two earlier agents |
-| [docs/ui-style.md](docs/ui-style.md) | How the page should look |
-
-Keys live in `.env`, which git ignores. The names are in
-`.env.example`.
+- **Iowa:** State of Iowa, *Iowa Liquor Sales*,
+  [2024](https://catalog.data.gov/dataset/iowa-liquor-sales-2024) and
+  [2025](https://catalog.data.gov/dataset/iowa-liquor-sales-2025), listed as
+  CC BY 4.0. 5,081,595 real rows. Store and supplier names are replaced by
+  numbers, because the test notes invent events. Load records are made up.
+- **A trap in it:** `invoice_id` changes meaning on 1 September 2025. Before,
+  each product line had its own ID; after, a whole bill shares one. Counting
+  IDs shows a fall of about 95% that never happened.
+- **Payments:** Adyen,
+  [DABstep](https://huggingface.co/datasets/adyen/DABstep), CC BY 4.0. We ask our
+  own questions, so our results are not DABstep scores.

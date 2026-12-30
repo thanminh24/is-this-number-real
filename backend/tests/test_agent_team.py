@@ -1,0 +1,60 @@
+"""Check who may read what, and how findings reach the lead."""
+
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from conftest import BikeCompany
+from scripted_model import ScriptedModel, reply_with
+
+from app.core.run import Run
+from app.core.sources import Sources
+from app.agents.lead import explain_change, hire_team
+from app.company.company_file import Company, Metric
+from app.company.database import Database
+
+COUNT = {"query": 'SELECT count(*) AS rides FROM "Rides"'}
+FACT = {"text": "There are 120 rides.", "evidence": ["E1"]}
+FINDINGS = {"findings": [FACT], "not_found": "Why."}
+REPORT = {
+    "verdict": "not_enough_evidence",
+    "cause": "unknown",
+    "summary": "Nothing explains it.",
+    "claims": [FACT],
+    "next_step": "Ask the shop.",
+}
+
+
+@pytest.fixture
+def sources(bike_company: BikeCompany, tmp_path: Path) -> Sources:
+    metric = Metric("rides", "Rides", "Rides", "Started On", "count(*)", ())
+    company = Company(
+        "Bikes", bike_company.schema, (metric,), (), None, tmp_path
+    )
+    reader = Database(bike_company.reader_address, bike_company.schema)
+    return Sources(company, reader)
+
+
+def test_nobody_is_hired_without_something_to_read(sources: Sources) -> None:
+    names = [person.name for person in hire_team(sources)]
+    assert names == ["data_analyst", "researcher"]
+    without_documents = replace(sources.company, documents=None)
+    alone = hire_team(replace(sources, company=without_documents))
+    assert [person.name for person in alone] == ["data_analyst"]
+
+
+def test_the_lead_sees_findings_but_not_the_data(sources: Sources) -> None:
+    model = ScriptedModel(
+        reply_with(("ask_data_analyst", {"task": "Count the rides."})),
+        reply_with(("query_data", COUNT)),
+        reply_with(("report_findings", FINDINGS)),
+        reply_with(("submit_report", REPORT)),
+    )
+    run = Run(model)
+    assert explain_change("Why?", sources, run) == REPORT
+    lead_tools, analyst_tools = model.requests[0][1], model.requests[1][1]
+    assert lead_tools == ["ask_data_analyst", "ask_researcher", "submit_report"]
+    assert analyst_tools == ["query_data", "report_findings"]
+    heard = model.requests[3][0][-1]["content"]
+    assert heard == "- There are 120 rides. (E1)\nNot found: Why."
+    assert run.evidence["E1"].agent == "data_analyst"

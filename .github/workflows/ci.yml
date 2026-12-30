@@ -8,8 +8,11 @@ permissions:
   contents: read
 
 jobs:
-  python:
+  backend:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     services:
       database:
         image: postgres:16-alpine
@@ -29,12 +32,12 @@ jobs:
       - run: uv run ruff check .
       - run: uv run pytest -q -m "not live"
 
-  web:
+  frontend:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm --prefix web ci
-      - run: npm --prefix web run build
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend run build

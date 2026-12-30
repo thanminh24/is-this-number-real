@@ -16,6 +16,6 @@ runs/*
 !runs/.gitkeep
 
 # Web build
-web/node_modules/
-web/dist/
+frontend/node_modules/
+frontend/dist/
 *.tsbuildinfo

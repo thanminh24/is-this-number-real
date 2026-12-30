@@ -1,0 +1,68 @@
+import pytest
+from conftest import BikeCompany
+
+from app.company.database import MAX_ROWS, Database, DatabaseError
+
+
+@pytest.fixture
+def database(bike_company: BikeCompany) -> Database:
+    return Database(bike_company.reader_address, bike_company.schema)
+
+
+def test_finds_only_the_tables_this_login_may_read(database: Database) -> None:
+    tables = database.read_tables()
+    assert list(tables) == ["Rides"]
+    assert tables["Rides"]["Started On"] == "date"
+
+
+def test_long_results_are_cut_and_marked(database: Database) -> None:
+    result = database.query('SELECT ride_id FROM "Rides" ORDER BY ride_id;')
+    assert len(result.rows) == MAX_ROWS
+    assert result.has_more
+
+
+def test_percent_signs_need_no_escaping(database: Database) -> None:
+    statement = "SELECT count(*) FROM \"Rides\" WHERE city LIKE '%noi'"
+    assert database.query(statement).rows == ((60,),)
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        'DELETE FROM "Rides"',
+        "CREATE TABLE copied (id int)",
+        'WITH gone AS (DELETE FROM "Rides" RETURNING *) SELECT * FROM gone',
+        'SELECT 1; COMMIT; DELETE FROM "Rides"',
+        "SELECT 1; SELECT 2",
+        "SELECT * FROM load_log",
+        "SELECT pg_read_file('/etc/passwd')",
+    ],
+)
+def test_refuses_anything_but_one_allowed_select(
+    database: Database, statement: str
+) -> None:
+    with pytest.raises(DatabaseError):
+        database.query(statement)
+
+
+def test_owner_login_is_also_held_to_reading(bike_company: BikeCompany) -> None:
+    database = Database(bike_company.owner_address, bike_company.schema)
+    with pytest.raises(DatabaseError):
+        database.query('SELECT 1; COMMIT; DELETE FROM "Rides"')
+    result = database.query('SELECT count(*) FROM "Rides"')
+    assert result.rows == ((120,),)
+
+
+def test_tells_a_reader_from_a_writer(
+    database: Database, bike_company: BikeCompany
+) -> None:
+    owner = Database(bike_company.owner_address, bike_company.schema)
+    assert not database.can_write()
+    assert owner.can_write()
+
+
+def test_connection_problem_does_not_show_the_password() -> None:
+    address = "postgresql://someone:secret-word@127.0.0.1:1/none"
+    with pytest.raises(DatabaseError) as caught:
+        Database(address).query("SELECT 1")
+    assert "secret-word" not in str(caught.value)
