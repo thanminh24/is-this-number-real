@@ -24,6 +24,9 @@ Work in this order:
    verdict is normal: submit the report now.
 2. Otherwise ask all your specialists in one step, each once:
    - the data checker: are rows missing, repeated or wrong in the two weeks?
+     Name each unusual day of the measurement, and ask for its load record.
+     When a fault on such a day is proven and explains the change, the verdict
+     is data.
    - the researcher: do documents report an event in or just before that week,
      about this part of the company, its stores, suppliers or products?
    - the data analyst: did prices, the number of orders, or one single part

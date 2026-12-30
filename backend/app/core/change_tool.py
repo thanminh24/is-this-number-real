@@ -14,6 +14,7 @@ from app.core.changes import (
     read_parts,
     read_weeks,
 )
+from app.core.odd_days import read_days, weigh_days
 from app.core.tools import Tool, ToolError
 
 DESCRIPTION = """\
@@ -116,7 +117,10 @@ def write_report(database: Database, scope: Scope, others: list[Metric]) -> str:
     totals = read_weeks(database, scope)
     lines = [f"week_start | {scope.metric.name}"]
     lines += [f"{week} | {total:.2f}" for week, total in totals.items()]
-    lines += ["", write_change(compare_weeks(totals, scope.week))]
+    change = compare_weeks(totals, scope.week)
+    lines += ["", write_change(change)]
+    if change and not change.is_usual:
+        lines += weigh_days(read_days(database, scope), scope, change)
     for metric in others:
         other = Scope(metric, scope.week, scope.column, scope.value)
         lines.append(write_metric(read_weeks(database, other), other))
