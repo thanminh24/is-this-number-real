@@ -1,7 +1,8 @@
 import pytest
-from conftest import BikeCompany
+from conftest import BikeCompany, connect_as_owner
 
 from app.company.database import MAX_ROWS, Database, DatabaseError
+from app.core.briefing import describe_columns
 
 
 @pytest.fixture
@@ -19,6 +20,25 @@ def test_long_results_are_cut_and_marked(database: Database) -> None:
     result = database.query('SELECT ride_id FROM "Rides" ORDER BY ride_id;')
     assert len(result.rows) == MAX_ROWS
     assert result.has_more
+
+
+def test_finds_columns_with_empty_values(bike_company: BikeCompany) -> None:
+    """A missing value, an empty text and an empty list all count."""
+    with connect_as_owner() as owner:
+        owner.execute(
+            f"CREATE TABLE {bike_company.schema}.fares AS SELECT * FROM (VALUES"
+            " (1, 2, 'a', '{x}'::text[]), (2, NULL, '', '{}'))"
+            ' AS fare (id, "Top Price", city, zones)'
+        )
+    database = Database(bike_company.owner_address, bike_company.schema)
+    columns = database.read_tables()["fares"]
+    assert database.find_gaps("fares", columns) == {
+        "Top Price",
+        "city",
+        "zones",
+    }
+    text = describe_columns(database, "fares", columns)
+    assert '"id" integer, "Top Price" integer (sometimes empty)' in text
 
 
 def test_percent_signs_need_no_escaping(database: Database) -> None:

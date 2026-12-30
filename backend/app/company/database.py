@@ -1,14 +1,16 @@
 """Read-only access to a company's PostgreSQL database."""
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 
 import psycopg
+from psycopg import sql
 
 STATEMENT_TIMEOUT = "20s"
 CONNECT_TIMEOUT_SECONDS = 10
 MAX_ROWS = 50
+SAMPLE_ROWS = 10_000
 
 COLUMNS_QUERY = """
 SELECT c.relname, a.attname, format_type(a.atttypid, a.atttypmod)
@@ -20,6 +22,11 @@ WHERE n.nspname = %s AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
     AND has_column_privilege(c.oid, a.attnum, 'SELECT')
 ORDER BY c.relname, a.attnum
 """
+
+EMPTY_QUERY = (
+    "SELECT {tests} FROM (SELECT * FROM {table} LIMIT {rows}) AS sample"
+)
+EMPTY_TEST = "bool_or({column} IS NULL OR {column}::text IN ('', '{{}}'))"
 
 WRITE_ACCESS_QUERY = """
 SELECT r.rolsuper OR has_schema_privilege(%(schema)s, 'CREATE') OR EXISTS (
@@ -115,6 +122,33 @@ class Database:
         for table, column, column_type in found:
             tables.setdefault(table, {})[column] = column_type
         return tables
+
+    def find_gaps(self, table: str, columns: Iterable[str]) -> set[str]:
+        """Return the columns that are empty in some rows.
+
+        A missing value, an empty text and an empty list all count. Only the
+        first rows are read, so that a large table does not slow a question.
+
+        Args:
+            table: The name of a readable table.
+            columns: The columns to look at.
+        """
+        names = list(columns)
+        tests = [
+            sql.SQL(EMPTY_TEST).format(column=sql.Identifier(name))
+            for name in names
+        ]
+        statement = sql.SQL(EMPTY_QUERY).format(
+            tests=sql.SQL(", ").join(tests),
+            table=sql.Identifier(table),
+            rows=sql.Literal(SAMPLE_ROWS),
+        )
+        found = self.query(statement.as_string()).rows[0]
+        return {
+            name
+            for name, is_empty in zip(names, found, strict=True)
+            if is_empty
+        }
 
     def can_write(self) -> bool:
         """Tell whether this login could change any data."""
