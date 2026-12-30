@@ -9,7 +9,7 @@ from scripted_model import ScriptedModel, reply_with
 
 from app.core.run import Run
 from app.core.sources import Sources
-from app.agents.lead import explain_change, hire_team
+from app.agents.lead import answer_question, explain_change, hire_team
 from app.company.company_file import Company, Metric
 from app.company.database import Database
 
@@ -119,3 +119,34 @@ def test_nobody_is_hired_when_the_budget_is_gone(sources: Sources) -> None:
     run = Run(model, token_limit=530)
     explain_change("Why?", sources, run)
     assert "no budget left" in model.requests[4][0][-1]["content"]
+
+
+def test_everyone_reads_the_rules_before_an_answer(sources: Sources) -> None:
+    (sources.company.documents / "rules.md").write_text("A ride costs 7.")
+    rule = {"text": "A ride costs 7.", "evidence": ["E1"]}
+    answer = {"answer": "840", "claims": [FACT | {"evidence": ["E2"]}]}
+    model = ScriptedModel(
+        reply_with(("read_document", {"name": "rules.md"})),
+        reply_with(("report_findings", {"findings": [rule], "not_found": ""})),
+        reply_with(("ask_data_analyst", {"task": "What did all rides cost?"})),
+        reply_with(("query_data", COUNT)),
+        reply_with(("report_findings", SECOND_FINDINGS)),
+        reply_with(("submit_answer", answer)),
+    )
+    question = "What did all rides cost?"
+    assert answer_question(question, sources, Run(model)) == answer
+    assert question in model.requests[0][0][-1]["content"]
+    for request in (model.requests[2], model.requests[3]):
+        assert "- A ride costs 7. (E1)" in request[0][0]["content"]
+
+
+def test_an_answer_needs_no_documents(sources: Sources) -> None:
+    alone = replace(sources, company=replace(sources.company, documents=None))
+    answer = {"answer": "120", "claims": [FACT]}
+    model = ScriptedModel(
+        reply_with(("ask_data_analyst", {"task": "Count the rides."})),
+        reply_with(("query_data", COUNT)),
+        reply_with(("report_findings", FINDINGS)),
+        reply_with(("submit_answer", answer)),
+    )
+    assert answer_question("How many rides?", alone, Run(model)) == answer
