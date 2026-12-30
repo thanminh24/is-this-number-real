@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { describeError, load, type RunSummary, type SavedRun } from "../api";
+import { describeError, load, type RunSummary, type SavedRun } from "./api";
 
-function useLoaded<T>(path: string | null) {
+function useLoaded<T>(path: string | null, version = 0) {
   const [loaded, setLoaded] = useState<{ path: string; value?: T; problem?: string } | null>(null);
   useEffect(() => {
     if (!path) return;
@@ -12,12 +12,12 @@ function useLoaded<T>(path: string | null) {
     return () => {
       isCurrent = false;
     };
-  }, [path]);
+  }, [path, version]);
   return loaded?.path === path ? loaded : null;
 }
 
-export function useRunList(group: string) {
-  return useLoaded<RunSummary[]>(`/api/${group}`);
+export function useRunList(group: string, version = 0) {
+  return useLoaded<RunSummary[]>(`/api/${group}`, version);
 }
 
 export function useSavedRun(group: string, name: string) {

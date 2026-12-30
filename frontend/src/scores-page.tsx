@@ -1,10 +1,10 @@
 import type { ScorePart } from "./api";
-import { useScores } from "./desk/use-runs";
+import { useScores } from "./use-runs";
 
 export function ScoresPage() {
   const scores = useScores<{ parts: ScorePart[] }>();
   return (
-    <main className="scores">
+    <div className="plain-page">
       <h1>Scores</h1>
       {scores?.problem && <p role="alert" className="problem">{scores.problem}</p>}
       {!scores && <p className="muted">Loading</p>}
@@ -12,7 +12,7 @@ export function ScoresPage() {
         <p className="muted">No scores are saved yet. They appear here after the tests have run.</p>
       )}
       {scores?.value?.parts.map((part) => <ScoreTable key={part.title} part={part} />)}
-    </main>
+    </div>
   );
 }
 

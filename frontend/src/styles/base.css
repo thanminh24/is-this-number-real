@@ -2,6 +2,7 @@
   --white: #ffffff;
   --grey-soft: #f7f7f8;
   --grey-hover: #eeeff1;
+  --grey-chosen: #e4e6ea;
   --line: #e3e4e8;
   --line-strong: #c4c7ce;
   --text: #1b1c20;
@@ -10,13 +11,13 @@
   --accent-soft: #eaf1fc;
   --problem: #b3261e;
   --warning: #9a5b00;
+  --good: #1a7f4b;
   --small: 12px;
-  --body: 13px;
-  --reading: 14px;
-  --title: 18px;
-  --corner: 5px;
-  --control: 28px;
-  --bar: 44px;
+  --body: 14px;
+  --reading: 15px;
+  --title: 22px;
+  --corner: 10px;
+  --control: 32px;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: light;
 }
@@ -89,26 +90,51 @@ tr:last-child td { border-bottom: 0; }
 .problem, .failed { color: var(--problem); }
 .running { color: var(--accent); }
 
-.top-bar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 24px;
-  height: var(--bar);
-  padding: 0 16px;
-  border-bottom: 1px solid var(--line);
-}
-.top-bar nav { display: flex; align-self: stretch; gap: 16px; }
-.top-bar a { display: flex; align-items: center; border-bottom: 2px solid transparent; color: var(--muted); }
-.top-bar a:hover { color: var(--text); }
-.top-bar a[aria-current] { border-color: var(--accent); color: var(--text); }
+.state-dot { flex: none; width: 8px; height: 8px; border: 1px solid var(--line-strong); border-radius: 50%; }
+.pulse { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: breathe 1.2s ease-in-out infinite alternate; }
+@keyframes breathe { to { opacity: 0.3; } }
 
-.scores { width: 100%; max-width: 860px; padding: 24px 16px; overflow-y: auto; }
-.scores h1 { margin-bottom: 16px; font-size: var(--title); }
-.scores section { display: grid; gap: 8px; margin-bottom: 32px; }
-.scores h2 { font-size: var(--reading); }
+.app { display: grid; flex: 1; grid-template-columns: 256px minmax(0, 1fr); min-height: 0; }
+.page { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.blank { padding: 24px; }
+.menu-button { display: none; }
+
+.sidebar { display: flex; flex-direction: column; min-height: 0; padding: 12px 8px; background: var(--grey-soft); }
+.sidebar a { display: block; padding: 8px 10px; border-radius: 8px; }
+.sidebar a:hover { background: var(--grey-hover); }
+.sidebar a[aria-current] { background: var(--grey-chosen); }
+.sidebar .new-chat { font-weight: 600; }
+.sidebar-lists { flex: 1; min-height: 0; overflow-y: auto; }
+.sidebar h2 { padding: 18px 10px 4px; color: var(--muted); font-size: var(--small); }
+.sidebar .chat-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-link .pulse { display: inline-block; margin-right: 4px; }
+.sidebar-foot { padding-top: 8px; border-top: 1px solid var(--line); }
+
+.plain-page { padding: 40px max(24px, calc((100% - 752px) / 2)); overflow-y: auto; }
+.plain-page h1 { margin-bottom: 6px; font-size: var(--title); }
+.plain-page section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 24px; }
+.plain-page h2 { font-size: var(--reading); }
+.plain-page h2 .muted { font-weight: 400; }
+.failed-runs { border: 1px solid var(--line); border-radius: var(--corner); }
+.failed-runs li + li { border-top: 1px solid var(--line); }
+.failed-runs a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 60px; gap: 12px; padding: 9px 14px; }
+.failed-runs a > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.failed-runs a:hover { background: var(--grey-soft); }
+
+@media (max-width: 800px) {
+  .app { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .menu-button { display: block; order: -1; justify-self: start; margin: 8px; }
+  .sidebar { display: none; }
+  .app[data-menu] .sidebar { display: flex; }
+  .app[data-menu] .page { display: none; }
+  .failed-runs a { grid-template-columns: minmax(0, 1fr) auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
 
 @media (pointer: coarse) {
   :root { --control: 44px; }
-  textarea, select { font-size: 16px; }
+  textarea, select, input { font-size: 16px; }
 }

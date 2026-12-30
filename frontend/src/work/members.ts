@@ -1,5 +1,5 @@
 import { agentName, countOf, toolName } from "../words";
-import type { Action } from "./actions";
+import { describeAction, type Action } from "./actions";
 
 export type RunState = "working" | "done" | "stopped";
 export type Member = {
@@ -7,6 +7,7 @@ export type Member = {
   state: "working" | "waiting" | "done" | "stopped" | "idle";
   status: string;
   counts: string;
+  activity: string;
 };
 
 const SPECIALISTS = ["data_analyst", "data_checker", "researcher"];
@@ -21,8 +22,14 @@ export function listMembers(actions: Action[], isTeam: boolean, runState: RunSta
   const names = isTeam ? ["lead", ...SPECIALISTS] : ["analyst"];
   return names.map((name) => {
     const own = actions.filter((action) => action.step.agent === name);
-    return { name, counts: countWork(own), ...findState(name, own, actions, runState) };
+    return { name, counts: countWork(own), activity: findActivity(own), ...findState(name, own, actions, runState) };
   });
+}
+
+function findActivity(own: Action[]): string {
+  const called = own.filter((action) => action.step.kind === "called");
+  const latest = called[called.length - 1];
+  return latest ? `${toolName(latest.step.tool ?? "")} ${describeAction(latest)}` : "";
 }
 
 function countWork(own: Action[]): string {

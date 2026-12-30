@@ -1,0 +1,47 @@
+.chat-with-panel { display: flex; flex: 1; min-height: 0; }
+.chat-scroll { flex: 1; min-width: 0; overflow-y: auto; }
+.chat { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; max-width: 768px; margin: 0 auto; padding: 32px 24px 40px; }
+
+.question { justify-self: end; max-width: 85%; padding: 10px 16px; border-radius: 18px; background: var(--grey-hover); }
+.question p { font-size: var(--reading); white-space: pre-line; overflow-wrap: anywhere; }
+.question .muted { font-size: var(--small); }
+
+.composer-place { flex: none; padding: 8px 24px 20px; }
+.ask-again { display: block; max-width: 720px; margin: 0 auto; padding: 14px 20px; border: 1px solid var(--line-strong); border-radius: 24px; color: var(--muted); }
+.ask-again:hover { background: var(--grey-soft); }
+
+.new-page { display: grid; grid-template-columns: minmax(0, 720px); align-content: safe center; justify-content: center; gap: 18px; flex: 1; padding: 24px; overflow-y: auto; }
+.new-page h1 { font-size: 28px; text-align: center; }
+
+.composer { padding: 12px; border: 1px solid var(--line-strong); border-radius: 24px; }
+.composer:focus-within { border-color: var(--muted); }
+.composer textarea { padding: 4px 8px 10px; border: 0; outline: 0; font-size: var(--reading); resize: none; field-sizing: content; max-height: 200px; }
+.composer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.composer-row button, .composer-row select { border-color: var(--line); border-radius: 16px; }
+.composer-row select { max-width: 200px; }
+.composer .problem { padding: 10px 8px 0; }
+.chosen-data { display: flex; align-items: center; gap: 8px; font-size: var(--small); }
+.composer-row .link { border: 0; }
+.composer-row .send { display: grid; place-items: center; width: 34px; height: 34px; margin-left: auto; padding: 0; border: 0; border-radius: 50%; background: var(--text); color: var(--white); }
+.composer-row .send:disabled { background: var(--line-strong); }
+.send svg { width: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.suggestions { display: grid; gap: 8px; }
+.suggestions button { width: 100%; padding: 10px 16px; border-color: var(--line); text-align: left; color: var(--muted); }
+
+.table-setup { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--grey-soft); }
+.setup-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.setup-fields label { display: grid; gap: 4px; color: var(--muted); font-size: var(--small); }
+.setup-fields input, .setup-fields select { width: 100%; min-height: var(--control); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--white); color: var(--text); font-size: var(--body); }
+.setup-actions { display: flex; gap: 8px; }
+
+.note-form { display: grid; gap: 8px; padding: 16px; border-radius: 16px; background: var(--grey-soft); }
+.note-form p { overflow-wrap: anywhere; }
+.note-form div { display: flex; align-items: center; gap: 10px; }
+.review-steps { display: flex; flex: none; gap: 20px; padding: 12px 24px; border-bottom: 1px solid var(--line); color: var(--accent); }
+
+@media (max-width: 600px) {
+  .chat { padding: 16px 16px 32px; }
+  .composer-place { padding: 8px 16px 16px; }
+  .new-page { padding: 16px; }
+}

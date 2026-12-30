@@ -1,32 +1,39 @@
-import { CasesPage } from "./desk/cases-page";
-import { ReviewPage } from "./desk/review-page";
-import { useLiveRun } from "./desk/use-live-run";
+import { useCallback, useEffect, useState } from "react";
+import { load, type Upload } from "./api";
+import { ChatPage } from "./chat/chat-page";
+import { NewChat } from "./chat/new-chat";
+import { ReviewPage } from "./chat/review-page";
+import { SavedChat } from "./chat/saved-chat";
 import { useRoute } from "./route";
 import { ScoresPage } from "./scores-page";
-
-const LINKS = [
-  { page: "cases", name: "Cases" },
-  { page: "scores", name: "Scores" },
-  { page: "review", name: "Review" },
-];
+import { Sidebar } from "./sidebar/sidebar";
 
 export function App() {
   const route = useRoute();
-  const live = useLiveRun();
-  const page = ["scores", "review"].includes(route.page) ? route.page : "cases";
+  const [version, setVersion] = useState(0);
+  const [uploads, setUploads] = useState<Upload[]>([]);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const refresh = useCallback(() => setVersion((earlier) => earlier + 1), []);
+  useEffect(() => {
+    load<Upload[]>("/api/uploads").then(setUploads).catch(() => setUploads([]));
+  }, []);
+  useEffect(() => setIsMenuOpen(false), [route]);
+
+  function openPage() {
+    if (route.page === "scores") return <ScoresPage />;
+    if (route.page === "review") return <ReviewPage name={route.name} />;
+    if (route.page === "example") return <SavedChat key={route.name} group="examples" name={route.name} playsAtOnce />;
+    if (route.page === "chat") return <ChatPage key={route.name} runId={route.name} onEnd={refresh} />;
+    return <NewChat uploads={uploads} onUploads={setUploads} onStart={refresh} />;
+  }
+
   return (
-    <>
-      <header className="top-bar">
-        <strong>Investigation desk</strong>
-        <nav aria-label="Pages">
-          {LINKS.map((link) => (
-            <a key={link.page} href={`#${link.page}`} aria-current={link.page === page ? "page" : undefined}>{link.name}</a>
-          ))}
-        </nav>
-      </header>
-      {page === "scores" && <ScoresPage />}
-      {page === "review" && <ReviewPage name={route.name} />}
-      {page === "cases" && <CasesPage isAsking={route.page === "ask"} name={route.name} live={live} />}
-    </>
+    <div className="app" data-menu={isMenuOpen || undefined}>
+      <Sidebar route={route} version={version} />
+      <button type="button" className="menu-button" aria-expanded={isMenuOpen} onClick={() => setIsMenuOpen(!isMenuOpen)}>
+        {isMenuOpen ? "Close" : "Menu"}
+      </button>
+      <main className="page">{openPage()}</main>
+    </div>
   );
 }

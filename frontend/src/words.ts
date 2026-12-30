@@ -52,6 +52,15 @@ export function countOf(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
+export function shorten(text: string, longest: number): string {
+  return text.length > longest ? `${text.slice(0, longest).trimEnd()}...` : text;
+}
+
+export function duration(seconds: number): string {
+  const whole = Math.round(seconds);
+  return whole < 60 ? `${whole} s` : `${Math.floor(whole / 60)} min ${whole % 60} s`;
+}
+
 export function requestText(request?: Record<string, unknown> | null): string {
   return Object.values(request ?? {})
     .map((value) => (typeof value === "string" ? value : JSON.stringify(value, null, 2)))

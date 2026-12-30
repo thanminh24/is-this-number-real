@@ -28,7 +28,7 @@ export function NoteForm({ run, note, onSaved }: Props) {
       <label htmlFor="note">What was the first thing that went wrong?</label>
       <textarea
         id="note"
-        rows={2}
+        rows={3}
         maxLength={1000}
         value={text}
         onChange={(event) => {

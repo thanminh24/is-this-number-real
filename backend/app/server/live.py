@@ -1,10 +1,12 @@
 """Run one live question at a time in the background."""
 
+import json
 import os
 import threading
-import uuid
+import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 from app.agents import lead, single
@@ -12,12 +14,14 @@ from app.core.loop import AgentError
 from app.core.run import Run
 from app.core.sources import Sources
 from app.company.company_file import find_problems, load_company
+from app.company.uploads import MissingUploadError
 from app.company.database import Database, DatabaseError
 from app.core.model_client import ModelClient, ModelError
-from app.settings import COMPANIES, load_model_settings
+from app.settings import COMPANIES, RUNS, load_model_settings
 
 DEFAULT_COMPANY = COMPANIES / "iowa" / "company.toml"
 LOCAL_DATABASE = "postgresql://{user}:local-only@127.0.0.1:5440/company"
+CHATS = RUNS / "chats"
 SYSTEMS = {"single": single.explain_change, "team": lead.explain_change}
 Explainer = Callable[[str, Sources, Run], dict]
 
@@ -33,9 +37,22 @@ class LiveRun:
     run_id: str
     question: str
     system: str
+    company: str = ""
     events: list[dict] = field(default_factory=list)
     result: dict | None = None
     error: str | None = None
+    started: float = field(default_factory=time.monotonic)
+
+    @property
+    def is_over(self) -> bool:
+        return self.result is not None or self.error is not None
+
+    def describe(self, after: int) -> dict:
+        """Leave out the steps the page has already seen."""
+        state = asdict(self)
+        seconds = round(time.monotonic() - state.pop("started"))
+        events = state["events"][max(after, 0) :]
+        return state | {"events": events, "seconds": seconds}
 
 
 def open_company() -> Sources:
@@ -61,7 +78,7 @@ def open_login(name: str, user: str, schema: str) -> Database:
 
 
 class LiveRunner:
-    """Keep finished runs in memory. A second question waits its turn."""
+    """Save each finished run as a chat. A second question must wait."""
 
     def __init__(
         self,
@@ -69,21 +86,39 @@ class LiveRunner:
         open_client: Callable[[], ModelClient] = lambda: ModelClient(
             load_model_settings()
         ),
+        chats: Path = CHATS,
     ) -> None:
+        self.chats = chats
         self.open_sources = open_sources
         self.open_client = open_client
         self.runs: dict[str, LiveRun] = {}
         self._busy = threading.Lock()
 
-    def start(self, question: str, system: str) -> LiveRun:
+    def current(self) -> LiveRun | None:
+        """The question the agents are working on now."""
+        working = (run for run in self.runs.values() if not run.is_over)
+        return next(working, None)
+
+    def start(
+        self,
+        question: str,
+        system: str,
+        open_sources: Callable[[], Sources] | None = None,
+    ) -> LiveRun:
+        """Use the usual company, unless another one is given."""
         if not self._busy.acquire(blocking=False):
             raise NotReadyError("Another question is running. Try again soon.")
         try:
-            sources, client = self.open_sources(), self.open_client()
+            sources = (open_sources or self.open_sources)()
+            client = self.open_client()
+        except MissingUploadError:
+            self._busy.release()
+            raise
         except (RuntimeError, ValueError, OSError) as error:
             self._busy.release()
             raise NotReadyError(str(error)) from None
-        live = LiveRun(uuid.uuid4().hex, question, system)
+        run_id = datetime.now().strftime("%Y%m%d-%H%M%S%f")
+        live = LiveRun(run_id, question, system, sources.company.name)
         self.runs[live.run_id] = live
         run = Run(client, listener=live.events.append)
         threading.Thread(
@@ -94,7 +129,9 @@ class LiveRunner:
     def _work(self, live: LiveRun, sources: Sources, run: Run) -> None:
         try:
             report = SYSTEMS[live.system](live.question, sources, run)
-            live.result = {"report": report, "trace": run.summary()}
+            result = {"report": report, "trace": run.summary()}
+            self._save(live, result)
+            live.result = result
         except (AgentError, ModelError, DatabaseError) as error:
             live.error = str(error)
         except Exception:
@@ -102,3 +139,14 @@ class LiveRunner:
             raise
         finally:
             self._busy.release()
+
+    def _save(self, live: LiveRun, result: dict) -> None:
+        about = {
+            "title": live.question,
+            "question": live.question,
+            "system": live.system,
+            "company": live.company,
+        }
+        self.chats.mkdir(parents=True, exist_ok=True)
+        path = self.chats / f"{live.run_id}.json"
+        path.write_text(json.dumps(about | result, default=str) + "\n")

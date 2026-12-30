@@ -1,0 +1,349 @@
+{
+ "case_id": "432b8e",
+ "kind": "price_rise",
+ "question": "Sales of Supplier 421 products in the week of Monday 10 November 2025 look different from the week before. What happened?",
+ "report": {
+  "verdict": "business",
+  "cause": "price_change",
+  "summary": "Sales of Supplier 421 products rose by $552,773.77 in the week of 10 November 2025 compared with the week before, well outside the usual range of weekly changes (-$348,301.69 to $465,768.03). A company notice dated 4 November 2025 states that Supplier 421 raised all its prices by 43% effective from Monday 10 November 2025, which fully explains the increase.",
+  "claims": [
+   {
+    "text": "Supplier 421 weekly sales were $1,537,656.00 in the week of 3 November and $2,090,429.77 in the week of 10 November 2025, a change of $552,773.77.",
+    "evidence": [
+     "E8"
+    ]
+   },
+   {
+    "text": "The usual range of earlier weekly changes for Supplier 421 runs from -$348,301.69 to $465,768.03 (10th to 90th percentile).",
+    "evidence": [
+     "E9"
+    ]
+   },
+   {
+    "text": "A company notice dated 4 November 2025 states that Supplier 421 raised all its prices by 43%, effective from orders on Monday 10 November 2025.",
+    "evidence": [
+     "E6"
+    ]
+   }
+  ],
+  "next_step": "No further action needed; the change is explained by the announced price increase."
+ },
+ "score": {
+  "case_id": "432b8e",
+  "truth": "business",
+  "answer": {
+   "verdict": "business",
+   "cause": "price_change"
+  },
+  "right_verdict": true,
+  "right_cause": true,
+  "false_alarm": false
+ },
+ "trace": {
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "seconds": 15.1,
+  "input_tokens": 23365,
+  "output_tokens": 1132,
+  "token_limit": 400000,
+  "events": [
+   {
+    "seconds": 1.9,
+    "agent": "analyst",
+    "kind": "called",
+    "call_id": "call-d8c1a682-392c-4b59-a8d7-fd7cd1832b14",
+    "tool": "query_data",
+    "arguments": {
+     "query": "SELECT ordered_on, sum(amount) AS weekly_amount\nFROM sales\nWHERE supplier = '421'\nGROUP BY ordered_on\nORDER BY ordered_on;"
+    }
+   },
+   {
+    "seconds": 1.9,
+    "agent": "analyst",
+    "kind": "called",
+    "call_id": "call-80b6f555-f620-4ae2-babd-e19a4bcf6c15",
+    "tool": "check_loads",
+    "arguments": {
+     "query": "SELECT sales_day, finished_at, rows_expected, rows_loaded\nFROM load_records\nORDER BY sales_day;"
+    }
+   },
+   {
+    "seconds": 1.9,
+    "agent": "analyst",
+    "kind": "got",
+    "call_id": "call-80b6f555-f620-4ae2-babd-e19a4bcf6c15",
+    "tool": "check_loads",
+    "evidence": "E1",
+    "text": "Evidence E1\nsales_day | finished_at | rows_expected | rows_loaded\n2025-05-19 | 2025-05-20 03:00:00 | 10379 | 10379\n2025-05-20 | 2025-05-21 03:00:00 | 11540 | 11540\n2025-05-21 | 2025-05-22 03:00:00 | 11150 | 11150\n2025-05-22 | 2025-05-23 03:00:00 | 7417 | 7417\n2025-05-23 | 2025-05-24 03:00:00 | 11568 | 11568\n2025-05-26 | 2025-05-27 03:00:00 | 196 | 196\n2025-05-27 | 2025-05-28 03:00:00 | 12813 | 12813\n2025-05-28 | 2025-05-29 03:00:00 | 11325 | 11325\n2025-05-29 | 2025-05-30 03:00:00 | 11037 | 11037\n2025-05-30 | 2025-05-31 03:00:00 | 9124 | 9124\n2025-06-01 | 2025-06-02 03:00:00 | 2245 | 2245\n2025-06-02 | 2025-06-03 03:00:00 | 9607 | 9607\n2025-06-03 | 2025-06-04 03:00:00 | 9888 | 9888\n2025-06-04 | 2025-06-05 03:00:00 | 10127 | 10127\n2025-06-05 | 2025-06-06 03:00:00 | 7206 | 7206\n2025-06-06 | 2025-06-07 03:00:00 | 10402 | 10402\n2025-06-08 | 2025-06-09 03:00:00 | 839 | 839\n2025-06-09 | 2025-06-10 03:00:00 | 9726 | 9726\n2025-06-10 | 2025-06-11 03:00:00 | 10179 | 10179\n2025-06-11 | 2025-06-12 03:00:00 | 9870 | 9870\n2025-06-12 | 2025-06-13 03:00:00 | 7580 | 7580\n2025-06-13 | 2025-06-14 03:00:00 | 10141 | 10141\n2025-06-15 | 2025-06-16 03:00:00 | 1280 | 1280\n2025-06-16 | 2025-06-17 03:00:00 | 9531 | 9531\n2025-06-17 | 2025-06-18 03:00:00 | 10675 | 10675\n2025-06-18 | 2025-06-19 03:00:00 | 10320 | 10320\n2025-06-19 | 2025-06-20 03:00:00 | 7321 | 7321\n2025-06-20 | 2025-06-21 03:00:00 | 11894 | 11894\n2025-06-22 | 2025-06-23 03:00:00 | 1253 | 1253\n2025-06-23 | 2025-06-24 03:00:00 | 8706 | 8706\n2025-06-24 | 2025-06-25 03:00:00 | 12908 | 12908\n2025-06-25 | 2025-06-26 03:00:00 | 10304 | 10304\n2025-06-26 | 2025-06-27 03:00:00 | 10011 | 10011\n2025-06-27 | 2025-06-28 03:00:00 | 11839 | 11839\n2025-06-29 | 2025-06-30 03:00:00 | 6134 | 6134\n2025-06-30 | 2025-07-01 03:00:00 | 9172 | 9172\n2025-07-01 | 2025-07-02 03:00:00 | 9657 | 9657\n2025-07-02 | 2025-07-03 03:00:00 | 7867 | 7867\n2025-07-03 | 2025-07-04 03:00:00 | 9281 | 9281\n2025-07-06 | 2025-07-07 03:00:00 | 951 | 951\n2025-07-07 | 2025-07-08 03:00:00 | 9389 | 9389\n2025-07-08 | 2025-07-09 03:00:00 | 10835 | 10835\n2025-07-09 | 2025-07-10 03:00:00 | 11639 | 11639\n2025-07-10 | 2025-07-11 03:00:00 | 9572 | 9572\n2025-07-11 | 2025-07-12 03:00:00 | 10945 | 10945\n2025-07-13 | 2025-07-14 03:00:00 | 16 | 16\n2025-07-14 | 2025-07-15 03:00:00 | 8813 | 8813\n2025-07-15 | 2025-07-16 03:00:00 | 11291 | 11291\n2025-07-16 | 2025-07-17 03:00:00 | 8779 | 8779\n2025-07-17 | 2025-07-18 03:00:00 | 7265 | 7265\n(only the first 50 rows are shown)"
+   },
+   {
+    "seconds": 2.1,
+    "agent": "analyst",
+    "kind": "got",
+    "call_id": "call-d8c1a682-392c-4b59-a8d7-fd7cd1832b14",
+    "tool": "query_data",
+    "evidence": "E2",
+    "text": "Evidence E2\nordered_on | weekly_amount\n(no rows)"
+   },
+   {
+    "seconds": 4.0,
+    "agent": "analyst",
+    "kind": "called",
+    "call_id": "call-c1e010f0-51e7-4e1f-bd17-fa4a9dd22898",
+    "tool": "query_data",
+    "arguments": {
+     "query": "SELECT min(ordered_on) AS first_date, max(ordered_on) AS last_date, count(*) AS total_rows, count(DISTINCT supplier) AS distinct_suppliers\nFROM sales;"
+    }
+   },
+   {
+    "seconds": 4.0,
+    "agent": "analyst",
+    "kind": "called",
+    "call_id": "call-1f69ba7e-9eb4-4997-8082-5035a95470d9",
+    "tool": "query_data",
+    "arguments": {
+     "query": "SELECT DISTINCT supplier\nFROM sales\nORDER BY supplier;"
+    }
+   },
+   {
+    "seconds": 4.0,
+    "agent": "analyst",
+    "kind": "called",
+    "call_id": "call-3598f77b-f752-4467-a7c2-e5525a9cd981",
+    "tool": "search_documents",
+    "arguments": {
+     "words": "Supplier 421"
+    }
+   },
+   {
+    "seconds": 4.0,
+    "agent": "analyst",
+    "kind": "got",
+    "call_id": "call-3598f77b-f752-4467-a7c2-e5525a9cd981",
+    "tool": "search_documents",
+    "evidence": "E3",
+    "text": "Evidence E3\n3 of 10 documents match.\n\n[2025-11-04-new-price-list.md] # New price list Date: 2025-11-04 From: Pricing Supplier 421 raised all its prices by 43%. The new prices apply to orders from Monday 10 November 2025.\n\n[2025-07-13-price-changes.md] # Price changes Date: 2025-07-13 From: Pricing A supplier may change its prices once a month. We announce every change in a note.\n\n[2025-11-13-currency-question.md] # Currency question Date: 2025-11-13 From: Finance We checked whether invoices from Supplier 779 are in US dollars. They are."
+   },
+   {
+    "seconds": 4.2,
+    "agent": "analyst",
+    "kind": "got",
+    "call_id": "call-1f69ba7e-9eb4-4997-8082-5035a95470d9",
+    "tool": "query_data",
+    "evidence": "E4",
+    "text": "Evidence E4\nsupplier\nSupplier 035\nSupplier 065\nSupplier 079\nSupplier 085\nSupplier 090\nSupplier 091\nSupplier 100\nSupplier 109\nSupplier 110\nSupplier 115\nSupplier 116\nSupplier 118\nSupplier 121\nSupplier 125\nSupplier 130\nSupplier 150\nSupplier 154\nSupplier 163\nSupplier 164\nSupplier 187\nSupplier 192\nSupplier 195\nSupplier 198\nSupplier 204\nSupplier 205\nSupplier 212\nSupplier 214\nSupplier 216\nSupplier 217\nSupplier 229\nSupplier 232\nSupplier 235\nSupplier 240\nSupplier 249\nSupplier 255\nSupplier 259\nSupplier 260\nSupplier 261\nSupplier 266\nSupplier 268\nSupplier 273\nSupplier 277\nSupplier 280\nSupplier 283\nSupplier 285\nSupplier 287\nSupplier 293\nSupplier 297\nSupplier 300\nSupplier 301\n(only the first 50 rows are shown)"
+   },
+   {
+    "seconds": 4.7,
+    "agent": "analyst",
+    "kind": "got",
+    "call_id": "call-c1e010f0-51e7-4e1f-bd17-fa4a9dd22898",
+    "tool": "query_data",
+    "evidence": "E5",
+    "text": "Evidence E5\nfirst_date | last_date | total_rows | distinct_suppliers\n2025-05-19 | 2025-11-16 | 1247988 | 211"
+   },
+   {
+    "seconds": 6.8,
+    "agent": "analyst",
+    "kind": "called",
+    "call_id": "call-9f789396-a7c4-42dc-bbb9-a7e7e78c25ff",
+    "tool": "query_data",
+    "arguments": {
+     "query": "SELECT ordered_on, sum(amount) AS daily_amount\nFROM sales\nWHERE supplier = 'Supplier 421'\nGROUP BY ordered_on\nORDER BY ordered_on;"
+    }
+   },
+   {
+    "seconds": 6.8,
+    "agent": "analyst",
+    "kind": "called",
+    "call_id": "call-165fe6c1-911a-42c0-8306-b5d90502dd78",
+    "tool": "read_document",
+    "arguments": {
+     "name": "2025-11-04-new-price-list.md"
+    }
+   },
+   {
+    "seconds": 6.8,
+    "agent": "analyst",
+    "kind": "got",
+    "call_id": "call-165fe6c1-911a-42c0-8306-b5d90502dd78",
+    "tool": "read_document",
+    "evidence": "E6",
+    "text": "Evidence E6\n# New price list\n\nDate: 2025-11-04\nFrom: Pricing\n\nSupplier 421 raised all its prices by 43%. The new prices apply to orders from Monday 10 November 2025.\n"
+   },
+   {
+    "seconds": 6.9,
+    "agent": "analyst",
+    "kind": "got",
+    "call_id": "call-9f789396-a7c4-42dc-bbb9-a7e7e78c25ff",
+    "tool": "query_data",
+    "evidence": "E7",
+    "text": "Evidence E7\nordered_on | daily_amount\n2025-05-19 | 277507.44\n2025-05-20 | 287989.29\n2025-05-21 | 269934.30\n2025-05-22 | 208850.91\n2025-05-23 | 292195.09\n2025-05-26 | 2603.08\n2025-05-27 | 354908.81\n2025-05-28 | 302495.70\n2025-05-29 | 277636.98\n2025-05-30 | 231986.65\n2025-06-01 | 54289.90\n2025-06-02 | 251165.88\n2025-06-03 | 231537.19\n2025-06-04 | 275940.91\n2025-06-05 | 263090.40\n2025-06-06 | 294307.48\n2025-06-08 | 19984.01\n2025-06-09 | 248264.20\n2025-06-10 | 262060.41\n2025-06-11 | 235531.22\n2025-06-12 | 262006.29\n2025-06-13 | 352566.68\n2025-06-15 | 56181.16\n2025-06-16 | 268555.91\n2025-06-17 | 234679.84\n2025-06-18 | 261527.52\n2025-06-19 | 252161.13\n2025-06-20 | 309545.72\n2025-06-22 | 30205.05\n2025-06-23 | 274196.09\n2025-06-24 | 377373.78\n2025-06-25 | 301743.44\n2025-06-26 | 314225.78\n2025-06-27 | 296355.96\n2025-06-29 | 187278.28\n2025-06-30 | 190777.24\n2025-07-01 | 281796.52\n2025-07-02 | 197901.53\n2025-07-03 | 234164.03\n2025-07-06 | 24916.49\n2025-07-07 | 311647.99\n2025-07-08 | 326678.58\n2025-07-09 | 280681.63\n2025-07-10 | 228014.58\n2025-07-11 | 248237.52\n2025-07-13 | 63.54\n2025-07-14 | 204788.51\n2025-07-15 | 288046.74\n2025-07-16 | 307050.18\n2025-07-17 | 292721.73\n(only the first 50 rows are shown)"
+   },
+   {
+    "seconds": 11.0,
+    "agent": "analyst",
+    "kind": "called",
+    "call_id": "call-aca51203-73fc-438b-90cc-21722c7260bc",
+    "tool": "query_data",
+    "arguments": {
+     "query": "WITH daily AS (\n  SELECT ordered_on, sum(amount) AS daily_amount\n  FROM sales\n  WHERE supplier = 'Supplier 421'\n  GROUP BY ordered_on\n),\nweekly AS (\n  SELECT date_trunc('week', ordered_on)::date AS week_start,\n         sum(daily_amount) AS weekly_amount\n  FROM daily\n  GROUP BY 1\n),\nordered_weeks AS (\n  SELECT week_start, weekly_amount,\n         LAG(weekly_amount) OVER (ORDER BY week_start) AS prev_amount\n  FROM weekly\n)\nSELECT week_start, weekly_amount, prev_amount,\n       (weekly_amount - prev_amount) AS change\nFROM ordered_weeks\nWHERE week_start >= '2025-10-27' AND week_start <= '2025-11-16'\nORDER BY week_start;"
+    }
+   },
+   {
+    "seconds": 11.0,
+    "agent": "analyst",
+    "kind": "called",
+    "call_id": "call-cadec843-73a9-4c7a-9a7b-376387280876",
+    "tool": "query_data",
+    "arguments": {
+     "query": "WITH daily AS (\n  SELECT ordered_on, sum(amount) AS daily_amount\n  FROM sales\n  WHERE supplier = 'Supplier 421'\n  GROUP BY ordered_on\n),\nweekly AS (\n  SELECT date_trunc('week', ordered_on)::date AS week_start,\n         sum(daily_amount) AS weekly_amount\n  FROM daily\n  GROUP BY 1\n),\nordered_weeks AS (\n  SELECT week_start, weekly_amount,\n         LAG(weekly_amount) OVER (ORDER BY week_start) AS prev_amount\n  FROM weekly\n)\nSELECT percentile_disc(0.1) WITHIN GROUP (ORDER BY (weekly_amount - prev_amount)) AS p10,\n       percentile_disc(0.9) WITHIN GROUP (ORDER BY (weekly_amount - prev_amount)) AS p90\nFROM ordered_weeks\nWHERE prev_amount IS NOT NULL;"
+    }
+   },
+   {
+    "seconds": 11.2,
+    "agent": "analyst",
+    "kind": "got",
+    "call_id": "call-aca51203-73fc-438b-90cc-21722c7260bc",
+    "tool": "query_data",
+    "evidence": "E8",
+    "text": "Evidence E8\nweek_start | weekly_amount | prev_amount | change\n2025-10-27 | 1342051.22 | 1397229.82 | -55178.60\n2025-11-03 | 1537656.00 | 1342051.22 | 195604.78\n2025-11-10 | 2090429.77 | 1537656.00 | 552773.77"
+   },
+   {
+    "seconds": 11.2,
+    "agent": "analyst",
+    "kind": "got",
+    "call_id": "call-cadec843-73a9-4c7a-9a7b-376387280876",
+    "tool": "query_data",
+    "evidence": "E9",
+    "text": "Evidence E9\np10 | p90\n-348301.69 | 465768.03"
+   },
+   {
+    "seconds": 15.1,
+    "agent": "analyst",
+    "kind": "called",
+    "call_id": "call-3a33f3df-8694-4bd5-adad-737302603746",
+    "tool": "submit_report",
+    "arguments": {
+     "verdict": "business",
+     "cause": "price_change",
+     "summary": "Sales of Supplier 421 products rose by $552,773.77 in the week of 10 November 2025 compared with the week before, well outside the usual range of weekly changes (-$348,301.69 to $465,768.03). A company notice dated 4 November 2025 states that Supplier 421 raised all its prices by 43% effective from Monday 10 November 2025, which fully explains the increase.",
+     "claims": [
+      {
+       "text": "Supplier 421 weekly sales were $1,537,656.00 in the week of 3 November and $2,090,429.77 in the week of 10 November 2025, a change of $552,773.77.",
+       "evidence": [
+        "E8"
+       ]
+      },
+      {
+       "text": "The usual range of earlier weekly changes for Supplier 421 runs from -$348,301.69 to $465,768.03 (10th to 90th percentile).",
+       "evidence": [
+        "E9"
+       ]
+      },
+      {
+       "text": "A company notice dated 4 November 2025 states that Supplier 421 raised all its prices by 43%, effective from orders on Monday 10 November 2025.",
+       "evidence": [
+        "E6"
+       ]
+      }
+     ],
+     "next_step": "No further action needed; the change is explained by the announced price increase."
+    }
+   },
+   {
+    "seconds": 15.1,
+    "agent": "analyst",
+    "kind": "got",
+    "call_id": "call-3a33f3df-8694-4bd5-adad-737302603746",
+    "tool": "submit_report",
+    "evidence": null,
+    "text": "Accepted"
+   }
+  ],
+  "evidence": [
+   {
+    "number": "E1",
+    "agent": "analyst",
+    "tool": "check_loads",
+    "request": {
+     "query": "SELECT sales_day, finished_at, rows_expected, rows_loaded\nFROM load_records\nORDER BY sales_day;"
+    },
+    "result": "sales_day | finished_at | rows_expected | rows_loaded\n2025-05-19 | 2025-05-20 03:00:00 | 10379 | 10379\n2025-05-20 | 2025-05-21 03:00:00 | 11540 | 11540\n2025-05-21 | 2025-05-22 03:00:00 | 11150 | 11150\n2025-05-22 | 2025-05-23 03:00:00 | 7417 | 7417\n2025-05-23 | 2025-05-24 03:00:00 | 11568 | 11568\n2025-05-26 | 2025-05-27 03:00:00 | 196 | 196\n2025-05-27 | 2025-05-28 03:00:00 | 12813 | 12813\n2025-05-28 | 2025-05-29 03:00:00 | 11325 | 11325\n2025-05-29 | 2025-05-30 03:00:00 | 11037 | 11037\n2025-05-30 | 2025-05-31 03:00:00 | 9124 | 9124\n2025-06-01 | 2025-06-02 03:00:00 | 2245 | 2245\n2025-06-02 | 2025-06-03 03:00:00 | 9607 | 9607\n2025-06-03 | 2025-06-04 03:00:00 | 9888 | 9888\n2025-06-04 | 2025-06-05 03:00:00 | 10127 | 10127\n2025-06-05 | 2025-06-06 03:00:00 | 7206 | 7206\n2025-06-06 | 2025-06-07 03:00:00 | 10402 | 10402\n2025-06-08 | 2025-06-09 03:00:00 | 839 | 839\n2025-06-09 | 2025-06-10 03:00:00 | 9726 | 9726\n2025-06-10 | 2025-06-11 03:00:00 | 10179 | 10179\n2025-06-11 | 2025-06-12 03:00:00 | 9870 | 9870\n2025-06-12 | 2025-06-13 03:00:00 | 7580 | 7580\n2025-06-13 | 2025-06-14 03:00:00 | 10141 | 10141\n2025-06-15 | 2025-06-16 03:00:00 | 1280 | 1280\n2025-06-16 | 2025-06-17 03:00:00 | 9531 | 9531\n2025-06-17 | 2025-06-18 03:00:00 | 10675 | 10675\n2025-06-18 | 2025-06-19 03:00:00 | 10320 | 10320\n2025-06-19 | 2025-06-20 03:00:00 | 7321 | 7321\n2025-06-20 | 2025-06-21 03:00:00 | 11894 | 11894\n2025-06-22 | 2025-06-23 03:00:00 | 1253 | 1253\n2025-06-23 | 2025-06-24 03:00:00 | 8706 | 8706\n2025-06-24 | 2025-06-25 03:00:00 | 12908 | 12908\n2025-06-25 | 2025-06-26 03:00:00 | 10304 | 10304\n2025-06-26 | 2025-06-27 03:00:00 | 10011 | 10011\n2025-06-27 | 2025-06-28 03:00:00 | 11839 | 11839\n2025-06-29 | 2025-06-30 03:00:00 | 6134 | 6134\n2025-06-30 | 2025-07-01 03:00:00 | 9172 | 9172\n2025-07-01 | 2025-07-02 03:00:00 | 9657 | 9657\n2025-07-02 | 2025-07-03 03:00:00 | 7867 | 7867\n2025-07-03 | 2025-07-04 03:00:00 | 9281 | 9281\n2025-07-06 | 2025-07-07 03:00:00 | 951 | 951\n2025-07-07 | 2025-07-08 03:00:00 | 9389 | 9389\n2025-07-08 | 2025-07-09 03:00:00 | 10835 | 10835\n2025-07-09 | 2025-07-10 03:00:00 | 11639 | 11639\n2025-07-10 | 2025-07-11 03:00:00 | 9572 | 9572\n2025-07-11 | 2025-07-12 03:00:00 | 10945 | 10945\n2025-07-13 | 2025-07-14 03:00:00 | 16 | 16\n2025-07-14 | 2025-07-15 03:00:00 | 8813 | 8813\n2025-07-15 | 2025-07-16 03:00:00 | 11291 | 11291\n2025-07-16 | 2025-07-17 03:00:00 | 8779 | 8779\n2025-07-17 | 2025-07-18 03:00:00 | 7265 | 7265\n(only the first 50 rows are shown)"
+   },
+   {
+    "number": "E2",
+    "agent": "analyst",
+    "tool": "query_data",
+    "request": {
+     "query": "SELECT ordered_on, sum(amount) AS weekly_amount\nFROM sales\nWHERE supplier = '421'\nGROUP BY ordered_on\nORDER BY ordered_on;"
+    },
+    "result": "ordered_on | weekly_amount\n(no rows)"
+   },
+   {
+    "number": "E3",
+    "agent": "analyst",
+    "tool": "search_documents",
+    "request": {
+     "words": "Supplier 421"
+    },
+    "result": "3 of 10 documents match.\n\n[2025-11-04-new-price-list.md] # New price list Date: 2025-11-04 From: Pricing Supplier 421 raised all its prices by 43%. The new prices apply to orders from Monday 10 November 2025.\n\n[2025-07-13-price-changes.md] # Price changes Date: 2025-07-13 From: Pricing A supplier may change its prices once a month. We announce every change in a note.\n\n[2025-11-13-currency-question.md] # Currency question Date: 2025-11-13 From: Finance We checked whether invoices from Supplier 779 are in US dollars. They are."
+   },
+   {
+    "number": "E4",
+    "agent": "analyst",
+    "tool": "query_data",
+    "request": {
+     "query": "SELECT DISTINCT supplier\nFROM sales\nORDER BY supplier;"
+    },
+    "result": "supplier\nSupplier 035\nSupplier 065\nSupplier 079\nSupplier 085\nSupplier 090\nSupplier 091\nSupplier 100\nSupplier 109\nSupplier 110\nSupplier 115\nSupplier 116\nSupplier 118\nSupplier 121\nSupplier 125\nSupplier 130\nSupplier 150\nSupplier 154\nSupplier 163\nSupplier 164\nSupplier 187\nSupplier 192\nSupplier 195\nSupplier 198\nSupplier 204\nSupplier 205\nSupplier 212\nSupplier 214\nSupplier 216\nSupplier 217\nSupplier 229\nSupplier 232\nSupplier 235\nSupplier 240\nSupplier 249\nSupplier 255\nSupplier 259\nSupplier 260\nSupplier 261\nSupplier 266\nSupplier 268\nSupplier 273\nSupplier 277\nSupplier 280\nSupplier 283\nSupplier 285\nSupplier 287\nSupplier 293\nSupplier 297\nSupplier 300\nSupplier 301\n(only the first 50 rows are shown)"
+   },
+   {
+    "number": "E5",
+    "agent": "analyst",
+    "tool": "query_data",
+    "request": {
+     "query": "SELECT min(ordered_on) AS first_date, max(ordered_on) AS last_date, count(*) AS total_rows, count(DISTINCT supplier) AS distinct_suppliers\nFROM sales;"
+    },
+    "result": "first_date | last_date | total_rows | distinct_suppliers\n2025-05-19 | 2025-11-16 | 1247988 | 211"
+   },
+   {
+    "number": "E6",
+    "agent": "analyst",
+    "tool": "read_document",
+    "request": {
+     "name": "2025-11-04-new-price-list.md"
+    },
+    "result": "# New price list\n\nDate: 2025-11-04\nFrom: Pricing\n\nSupplier 421 raised all its prices by 43%. The new prices apply to orders from Monday 10 November 2025.\n"
+   },
+   {
+    "number": "E7",
+    "agent": "analyst",
+    "tool": "query_data",
+    "request": {
+     "query": "SELECT ordered_on, sum(amount) AS daily_amount\nFROM sales\nWHERE supplier = 'Supplier 421'\nGROUP BY ordered_on\nORDER BY ordered_on;"
+    },
+    "result": "ordered_on | daily_amount\n2025-05-19 | 277507.44\n2025-05-20 | 287989.29\n2025-05-21 | 269934.30\n2025-05-22 | 208850.91\n2025-05-23 | 292195.09\n2025-05-26 | 2603.08\n2025-05-27 | 354908.81\n2025-05-28 | 302495.70\n2025-05-29 | 277636.98\n2025-05-30 | 231986.65\n2025-06-01 | 54289.90\n2025-06-02 | 251165.88\n2025-06-03 | 231537.19\n2025-06-04 | 275940.91\n2025-06-05 | 263090.40\n2025-06-06 | 294307.48\n2025-06-08 | 19984.01\n2025-06-09 | 248264.20\n2025-06-10 | 262060.41\n2025-06-11 | 235531.22\n2025-06-12 | 262006.29\n2025-06-13 | 352566.68\n2025-06-15 | 56181.16\n2025-06-16 | 268555.91\n2025-06-17 | 234679.84\n2025-06-18 | 261527.52\n2025-06-19 | 252161.13\n2025-06-20 | 309545.72\n2025-06-22 | 30205.05\n2025-06-23 | 274196.09\n2025-06-24 | 377373.78\n2025-06-25 | 301743.44\n2025-06-26 | 314225.78\n2025-06-27 | 296355.96\n2025-06-29 | 187278.28\n2025-06-30 | 190777.24\n2025-07-01 | 281796.52\n2025-07-02 | 197901.53\n2025-07-03 | 234164.03\n2025-07-06 | 24916.49\n2025-07-07 | 311647.99\n2025-07-08 | 326678.58\n2025-07-09 | 280681.63\n2025-07-10 | 228014.58\n2025-07-11 | 248237.52\n2025-07-13 | 63.54\n2025-07-14 | 204788.51\n2025-07-15 | 288046.74\n2025-07-16 | 307050.18\n2025-07-17 | 292721.73\n(only the first 50 rows are shown)"
+   },
+   {
+    "number": "E8",
+    "agent": "analyst",
+    "tool": "query_data",
+    "request": {
+     "query": "WITH daily AS (\n  SELECT ordered_on, sum(amount) AS daily_amount\n  FROM sales\n  WHERE supplier = 'Supplier 421'\n  GROUP BY ordered_on\n),\nweekly AS (\n  SELECT date_trunc('week', ordered_on)::date AS week_start,\n         sum(daily_amount) AS weekly_amount\n  FROM daily\n  GROUP BY 1\n),\nordered_weeks AS (\n  SELECT week_start, weekly_amount,\n         LAG(weekly_amount) OVER (ORDER BY week_start) AS prev_amount\n  FROM weekly\n)\nSELECT week_start, weekly_amount, prev_amount,\n       (weekly_amount - prev_amount) AS change\nFROM ordered_weeks\nWHERE week_start >= '2025-10-27' AND week_start <= '2025-11-16'\nORDER BY week_start;"
+    },
+    "result": "week_start | weekly_amount | prev_amount | change\n2025-10-27 | 1342051.22 | 1397229.82 | -55178.60\n2025-11-03 | 1537656.00 | 1342051.22 | 195604.78\n2025-11-10 | 2090429.77 | 1537656.00 | 552773.77"
+   },
+   {
+    "number": "E9",
+    "agent": "analyst",
+    "tool": "query_data",
+    "request": {
+     "query": "WITH daily AS (\n  SELECT ordered_on, sum(amount) AS daily_amount\n  FROM sales\n  WHERE supplier = 'Supplier 421'\n  GROUP BY ordered_on\n),\nweekly AS (\n  SELECT date_trunc('week', ordered_on)::date AS week_start,\n         sum(daily_amount) AS weekly_amount\n  FROM daily\n  GROUP BY 1\n),\nordered_weeks AS (\n  SELECT week_start, weekly_amount,\n         LAG(weekly_amount) OVER (ORDER BY week_start) AS prev_amount\n  FROM weekly\n)\nSELECT percentile_disc(0.1) WITHIN GROUP (ORDER BY (weekly_amount - prev_amount)) AS p10,\n       percentile_disc(0.9) WITHIN GROUP (ORDER BY (weekly_amount - prev_amount)) AS p90\nFROM ordered_weeks\nWHERE prev_amount IS NOT NULL;"
+    },
+    "result": "p10 | p90\n-348301.69 | 465768.03"
+   }
+  ]
+ },
+ "title": "prices went up",
+ "company": "Iowa sales, with a cause planted for testing"
+}

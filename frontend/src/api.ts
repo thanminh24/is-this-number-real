@@ -34,6 +34,7 @@ export type Trace = {
 };
 export type SavedRun = {
   name: string;
+  company?: string;
   question: string;
   report: Report;
   trace: Trace;
@@ -50,10 +51,24 @@ export type RunSummary = {
   seconds: number;
 };
 export type LiveState = {
+  question: string;
+  system: System;
+  company: string;
+  seconds: number;
   events: Step[];
   result: { report: Report; trace: Trace } | null;
   error: string | null;
 };
+export type System = "team" | "single";
+export type Column = { name: string; kind: "date" | "number" | "text"; date_orders: string[] };
+export type FoundTable = {
+  upload_id: string;
+  file_name: string;
+  row_count: number;
+  columns: Column[];
+  sample: string[][];
+};
+export type Upload = { upload_id: string; name: string; notes: string[] };
 export type ScoreRow = { system: string; values: string[] };
 export type ScorePart = {
   title: string;
@@ -62,18 +77,32 @@ export type ScorePart = {
   rows: ScoreRow[];
 };
 
-export async function load<T>(path: string, body?: unknown): Promise<T> {
-  const options = body === undefined ? undefined : {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  };
+const NOT_FOUND = 404;
+
+export class MissingError extends Error {}
+
+export function load<T>(path: string, body?: unknown): Promise<T> {
+  if (body === undefined) return request<T>(path);
+  const headers = { "Content-Type": "application/json" };
+  return request<T>(path, { method: "POST", headers, body: JSON.stringify(body) });
+}
+
+export function sendFile<T>(path: string, file: File): Promise<T> {
+  const headers = { "Content-Type": "application/octet-stream" };
+  const address = `${path}?file_name=${encodeURIComponent(file.name)}`;
+  return request<T>(address, { method: "POST", headers, body: file });
+}
+
+export const removeUpload = (id: string) => request<Upload[]>(`/api/uploads/${id}`, { method: "DELETE" });
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const reply = await fetch(path, options).catch(() => {
     throw new Error("The server cannot be reached. Check that it is running.");
   });
   if (reply.ok) return reply.json() as Promise<T>;
   const problem = await reply.json().catch(() => ({}));
   const detail = typeof problem.detail === "string" ? problem.detail : null;
+  if (reply.status === NOT_FOUND) throw new MissingError(detail ?? "Not found");
   throw new Error(detail ?? `The server answered ${reply.status}`);
 }
 

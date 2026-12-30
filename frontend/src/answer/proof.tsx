@@ -12,7 +12,7 @@ export function Proof({ evidence, onShowStep }: { evidence: Evidence; onShowStep
     <div className="proof" ref={box}>
       <p>
         <strong>{evidence.number}</strong> {toolName(evidence.tool)} by {agentName(evidence.agent).toLowerCase()}
-        <button type="button" className="link narrow-only" onClick={onShowStep}>Show step</button>
+        <button type="button" className="link" onClick={onShowStep}>Show step</button>
       </p>
       <ResultText text={evidence.result} />
       <pre className="request">{requestText(evidence.request)}</pre>

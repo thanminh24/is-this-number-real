@@ -1,22 +1,21 @@
 import { useEffect, useRef } from "react";
 import { ResultText } from "../answer/result-text";
-import { agentName, countOf, requestText, toolName } from "../words";
-import type { Action } from "./actions";
+import { requestText, toolName } from "../words";
+import { describeAction, type Action } from "./actions";
 
-type Props = { actions: Action[]; isTeam: boolean; isMoving: boolean; marked: string | null };
+type Props = { actions: Action[]; isMoving: boolean; marked: string | null };
 
-export function StepList({ actions, isTeam, isMoving, marked }: Props) {
+export function StepList({ actions, isMoving, marked }: Props) {
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
     if (isMoving) list.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
   }, [actions.length, isMoving]);
   return (
-    <ol className={isTeam ? "steps team-steps" : "steps"} ref={list}>
+    <ol className="steps" ref={list}>
       {actions.map((action, index) => (
         <StepRow
           key={index}
           action={action}
-          isTeam={isTeam}
           isMarked={marked !== null && action.outcome?.evidence === marked}
         />
       ))}
@@ -24,7 +23,7 @@ export function StepList({ actions, isTeam, isMoving, marked }: Props) {
   );
 }
 
-function StepRow({ action, isTeam, isMarked }: { action: Action; isTeam: boolean; isMarked: boolean }) {
+function StepRow({ action, isMarked }: { action: Action; isMarked: boolean }) {
   const { step, outcome } = action;
   const row = useRef<HTMLLIElement>(null);
   useEffect(() => {
@@ -37,9 +36,8 @@ function StepRow({ action, isTeam, isMarked }: { action: Action; isTeam: boolean
       <details>
         <summary>
           <span className="muted numbers">{Math.round(step.seconds)} s</span>
-          {isTeam && <span className="step-agent">{agentName(step.agent)}</span>}
           <span className="step-text">
-            {tool && <b>{toolName(tool)}</b>} <span className="muted">{shortDetail(action)}</span>
+            {tool && <b>{toolName(tool)}</b>} <span className="muted">{describeAction(action)}</span>
           </span>
           <StepTag action={action} />
         </summary>
@@ -50,13 +48,6 @@ function StepRow({ action, isTeam, isMarked }: { action: Action; isTeam: boolean
       </details>
     </li>
   );
-}
-
-function shortDetail({ step }: Action): string {
-  const findings = step.arguments?.findings;
-  if (Array.isArray(findings)) return countOf(findings.length, "finding", "findings");
-  if (step.tool?.startsWith("submit_")) return "";
-  return step.text ?? requestText(step.arguments);
 }
 
 function StepTag({ action: { step, outcome, triedAgain } }: { action: Action }) {

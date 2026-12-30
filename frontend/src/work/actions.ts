@@ -1,9 +1,17 @@
 import type { Step } from "../api";
+import { countOf, requestText } from "../words";
 
 export type Action = { step: Step; outcome?: Step; triedAgain: boolean };
 
 function callKey(step: Step): string {
   return `${step.agent}/${step.tool}/${step.call_id}`;
+}
+
+export function describeAction({ step }: Action): string {
+  const findings = step.arguments?.findings;
+  if (Array.isArray(findings)) return countOf(findings.length, "finding", "findings");
+  if (step.tool?.startsWith("submit_")) return "";
+  return step.text ?? requestText(step.arguments);
 }
 
 export function listActions(steps: Step[]): Action[] {

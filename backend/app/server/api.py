@@ -2,7 +2,8 @@
 
 import json
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Literal
 
@@ -11,8 +12,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from app.company.uploads import Uploads
 from app.server.live import LiveRunner, NotReadyError
 from app.server.saved import SavedRuns
+from app.server.upload_api import add_uploads
 from app.settings import KEY_NAME, PROJECT, RUNS
 
 HOST = "127.0.0.1"
@@ -32,6 +35,7 @@ class Folders:
 class Question(BaseModel):
     text: str = Field(min_length=5, max_length=LONGEST_QUESTION)
     system: Literal["single", "team"] = "team"
+    upload_id: str | None = None
 
 
 class Label(BaseModel):
@@ -40,14 +44,19 @@ class Label(BaseModel):
 
 
 def create_app(
-    folders: Folders | None = None, runner: LiveRunner | None = None
+    folders: Folders | None = None,
+    runner: LiveRunner | None = None,
+    uploads: Uploads | None = None,
 ) -> FastAPI:
     folders = folders or Folders()
+    uploads = uploads or Uploads()
     app = FastAPI(title="Capstone")
     add_basics(app, folders)
-    add_live(app, runner or LiveRunner())
+    add_live(app, runner or LiveRunner(), uploads)
+    add_uploads(app, uploads)
     add_saved(app, "examples", SavedRuns(folders.examples))
     add_saved(app, "runs", SavedRuns(folders.runs))
+    add_saved(app, "chats", SavedRuns(folders.runs / "chats"))
     add_labels(app, SavedRuns(folders.runs))
     if folders.page.is_dir():
         page = StaticFiles(directory=folders.page, html=True)
@@ -68,22 +77,28 @@ def add_basics(app: FastAPI, folders: Folders) -> None:
         return json.loads(folders.scores.read_text())
 
 
-def add_live(app: FastAPI, runner: LiveRunner) -> None:
+def add_live(app: FastAPI, runner: LiveRunner, uploads: Uploads) -> None:
     @app.post("/api/live")
     def start(question: Question) -> dict[str, str]:
+        chosen = question.upload_id
+        source = partial(uploads.open, chosen) if chosen else None
         try:
-            live = runner.start(question.text, question.system)
+            live = runner.start(question.text, question.system, source)
         except NotReadyError as error:
             raise HTTPException(409, str(error)) from None
         return {"run_id": live.run_id}
+
+    @app.get("/api/live")
+    def current() -> dict[str, str] | None:
+        live = runner.current()
+        return live and {"run_id": live.run_id, "question": live.question}
 
     @app.get("/api/live/{run_id}")
     def follow(run_id: str, after: int = 0) -> dict:
         """Return only the steps the page has not seen yet."""
         if run_id not in runner.runs:
             raise HTTPException(404, "No such run")
-        state = asdict(runner.runs[run_id])
-        return state | {"events": state["events"][max(after, 0) :]}
+        return runner.runs[run_id].describe(after)
 
 
 def add_saved(app: FastAPI, group: str, saved: SavedRuns) -> None:

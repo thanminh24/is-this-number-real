@@ -48,7 +48,17 @@ uv run run-api                             # http://127.0.0.1:8010
 
 Replaying saved runs needs no key and no database.
 
-## Use your own company
+## Use your own data
+
+On the page, press **Add files** and choose a CSV or Excel file. Say which
+column is the date and which is the amount. Then add notes about your company,
+as text, Markdown or PDF, if you have any. The first sheet of an Excel file is
+used, and a file can be up to 50 MB.
+
+The tables stay in your local database, each with its own read-only login. The
+query results and notes that the agents read are sent to NVIDIA's model.
+
+### Or connect your database
 
 You need PostgreSQL and read-only logins. Run these in `backend/`:
 

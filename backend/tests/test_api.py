@@ -85,7 +85,8 @@ def test_live_question_streams_steps_then_the_report(
     model = ScriptedModel(
         reply_with(("query_data", QUERY)), reply_with(("submit_report", REPORT))
     )
-    runner = LiveRunner(lambda: Sources(company, reader), lambda: model)
+    chats = folders.runs / "chats"
+    runner = LiveRunner(lambda: Sources(company, reader), lambda: model, chats)
     client = TestClient(create_app(folders, runner))
     run_id = client.post("/api/live", json=QUESTION).json()["run_id"]
     state = wait_for_end(client, run_id)
@@ -95,6 +96,9 @@ def test_live_question_streams_steps_then_the_report(
     assert kinds == ["called", "got", "called", "got"]
     later = client.get(f"/api/live/{run_id}", params={"after": 3}).json()
     assert later["events"] == state["events"][3:]
+    assert client.get("/api/live").json() is None
+    saved = client.get(f"/api/chats/{run_id}").json()
+    assert (saved["report"], saved["company"]) == (REPORT, "Bikes")
 
 
 def test_live_says_what_is_missing_and_can_try_again(folders: Folders) -> None:
