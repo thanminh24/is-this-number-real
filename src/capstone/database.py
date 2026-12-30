@@ -1,0 +1,104 @@
+"""Read-only access to a company's PostgreSQL database."""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+
+import psycopg
+
+STATEMENT_TIMEOUT = "20s"
+CONNECT_TIMEOUT_SECONDS = 10
+MAX_ROWS = 50
+
+COLUMNS_QUERY = """
+SELECT c.relname, a.attname, format_type(a.atttypid, a.atttypmod)
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_attribute a ON a.attrelid = c.oid
+WHERE n.nspname = %s AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+    AND a.attnum > 0 AND NOT a.attisdropped
+    AND has_column_privilege(c.oid, a.attnum, 'SELECT')
+ORDER BY c.relname, a.attnum
+"""
+
+WRITE_ACCESS_QUERY = """
+SELECT r.rolsuper OR has_schema_privilege(%(schema)s, 'CREATE') OR EXISTS (
+    SELECT 1 FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = %(schema)s AND c.relkind IN ('r', 'p', 'v', 'f')
+        AND has_table_privilege(c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')
+)
+FROM pg_roles r WHERE r.rolname = current_user
+"""
+
+
+class DatabaseError(RuntimeError):
+    """The database refused the request. The text is safe to show."""
+
+
+@dataclass(frozen=True)
+class QueryResult:
+    columns: tuple[str, ...]
+    rows: tuple[tuple, ...]
+    has_more: bool
+
+
+class Database:
+    """Open a short read-only connection for each query."""
+
+    def __init__(self, address: str, schema: str = "public") -> None:
+        self._address = address
+        self.schema = schema
+
+    @contextmanager
+    def _cursor(self) -> Iterator[psycopg.ServerCursor]:
+        with psycopg.connect(
+            self._address, connect_timeout=CONNECT_TIMEOUT_SECONDS
+        ) as connection:
+            connection.read_only = True
+            connection.execute(
+                "SELECT set_config('statement_timeout', %s, true),"
+                " set_config('search_path', quote_ident(%s), true)",
+                (STATEMENT_TIMEOUT, self.schema),
+            )
+            with connection.cursor(name="result") as cursor:
+                yield cursor
+
+    def query(
+        self, statement: str, values: tuple | dict | None = None
+    ) -> QueryResult:
+        """Run one SELECT. A cursor cannot hold any other kind of command."""
+        try:
+            with self._cursor() as cursor:
+                cursor.execute(statement.strip().rstrip(";"), values)
+                rows = cursor.fetchmany(MAX_ROWS + 1)
+                columns = tuple(item.name for item in cursor.description)
+        except psycopg.Error as error:
+            raise DatabaseError(describe(error)) from None
+        return QueryResult(
+            columns=columns,
+            rows=tuple(rows[:MAX_ROWS]),
+            has_more=len(rows) > MAX_ROWS,
+        )
+
+    def read_tables(self) -> dict[str, dict[str, str]]:
+        """List each readable table with its columns and their types."""
+        with self._cursor() as cursor:
+            cursor.execute(COLUMNS_QUERY, (self.schema,))
+            found = cursor.fetchall()
+        tables: dict[str, dict[str, str]] = {}
+        for table, column, column_type in found:
+            tables.setdefault(table, {})[column] = column_type
+        return tables
+
+    def can_write(self) -> bool:
+        values = {"schema": self.schema}
+        return self.query(WRITE_ACCESS_QUERY, values).rows[0][0]
+
+
+def describe(error: psycopg.Error) -> str:
+    message = error.diag.message_primary
+    if message is None:
+        return "Cannot reach the database"
+    hint = error.diag.message_hint
+    return f"{message}. {hint}" if hint else message

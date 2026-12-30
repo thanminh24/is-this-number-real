@@ -7,6 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115,<1",
     "httpx>=0.27,<1",
+    "psycopg[binary]>=3.2,<4",
     "uvicorn>=0.32,<1",
 ]
 
@@ -43,5 +44,5 @@ convention = "google"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "tests"]
 markers = ["live: tests that call a live model API and need NVIDIA_API_KEY"]

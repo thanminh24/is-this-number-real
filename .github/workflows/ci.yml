@@ -10,6 +10,18 @@ permissions:
 jobs:
   python:
     runs-on: ubuntu-latest
+    services:
+      database:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: company
+          POSTGRES_USER: owner
+          POSTGRES_PASSWORD: local-only
+        ports:
+          - "5440:5432"
+        options: >-
+          --health-cmd "pg_isready -U owner -d company"
+          --health-interval 2s --health-retries 30
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
