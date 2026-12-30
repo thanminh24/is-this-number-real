@@ -127,6 +127,7 @@ def describe_settings(chosen: argparse.Namespace, model: str) -> dict:
 
 
 def main() -> None:
+    """Run or continue one label, then save and print its total."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("part", choices=PARTS)
     parser.add_argument("system")

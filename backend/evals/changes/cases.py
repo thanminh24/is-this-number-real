@@ -18,6 +18,7 @@ class Scope:
 
     @property
     def label(self) -> str:
+        """The words for this part of the company in a question."""
         if self.column is None:
             return "Total sales"
         if self.column == "county":
@@ -27,6 +28,8 @@ class Scope:
 
 @dataclass(frozen=True)
 class Note:
+    """One internal document of the company."""
+
     published: date
     title: str
     author: str
@@ -34,6 +37,7 @@ class Note:
 
     @property
     def file_name(self) -> str:
+        """The file name, made from the date and the title."""
         words = "".join(
             letter if letter.isalnum() else " " for letter in self.title
         )
@@ -41,6 +45,7 @@ class Note:
 
     @property
     def text(self) -> str:
+        """The whole document, as an agent reads it."""
         return (
             f"# {self.title}\n\nDate: {self.published}\n"
             f"From: {self.author}\n\n{self.body}\n"
@@ -63,18 +68,22 @@ class Case:
 
     @property
     def schema(self) -> str:
+        """The name of the private copy of the tables."""
         return f"case_{self.case_id}"
 
     @property
     def first_day(self) -> date:
+        """The Monday of the first week in the copy."""
         return self.week - timedelta(weeks=WEEKS_SHOWN - 1)
 
     @property
     def last_day(self) -> date:
+        """The Sunday of the week in the question."""
         return self.week + timedelta(days=DAYS_IN_WEEK - 1)
 
     @property
     def question(self) -> str:
+        """The question a system gets, without a hint about the cause."""
         week = f"{self.week.day} {self.week:%B %Y}"
         return (
             f"{self.scope.label} in the week of Monday {week} look different"
@@ -83,6 +92,7 @@ class Case:
 
 
 def save_cases(cases: list[Case], path: Path) -> None:
+    """Write the cases, with their truth, to one JSON file."""
     path.parent.mkdir(parents=True, exist_ok=True)
     entries = [asdict(case) for case in cases]
     text = json.dumps(entries, indent=2, default=str, sort_keys=True)
@@ -90,10 +100,12 @@ def save_cases(cases: list[Case], path: Path) -> None:
 
 
 def load_cases(path: Path) -> list[Case]:
+    """Read the cases back from a JSON file."""
     return [to_case(entry) for entry in json.loads(path.read_text())]
 
 
 def to_case(entry: dict) -> Case:
+    """Turn one saved entry back into a case."""
     notes = tuple(
         Note(**(note | {"published": date.fromisoformat(note["published"])}))
         for note in entry["notes"]

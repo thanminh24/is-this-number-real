@@ -30,6 +30,8 @@ RATES = (1, 5, 20, 50, 90)
 
 @dataclass(frozen=True)
 class Question:
+    """One question with its computed answer."""
+
     question_id: str
     shape: str
     text: str
@@ -65,6 +67,7 @@ def draw_values(shape: Shape, dataset: Dataset, chance: random.Random) -> dict:
 
 
 def write_answer(shape: Shape, value: object) -> str:
+    """Write a computed value the way an answer should look."""
     answer_type, decimals = shape.answer
     if answer_type == LIST:
         return ", ".join(str(item) for item in sorted(value))
@@ -80,6 +83,16 @@ def is_useful(shape: Shape, value: object) -> bool:
 
 
 def make_shape(shape: Shape, dataset: Dataset, count: int) -> list[Question]:
+    """Make different questions of one shape.
+
+    Args:
+        shape: The way to ask.
+        dataset: The payments, merchants and fee rules.
+        count: How many questions to make.
+
+    Raises:
+        RuntimeError: Too few useful questions were found.
+    """
     chance = random.Random(f"{SEED}-{shape.name}")
     questions: dict[str, Question] = {}
     answers: set[str] = set()
@@ -120,10 +133,12 @@ def is_right(question: Question, answer: str) -> bool:
 
 
 def split_list(text: str) -> set[str]:
+    """Split a list written with commas. Order and repeats are lost."""
     return {part.strip() for part in text.split(",") if part.strip()}
 
 
 def is_same_number(given: str, question: Question) -> bool:
+    """Compare at the decimals asked for, with a little room."""
     try:
         number = float(given)
     except ValueError:
@@ -135,11 +150,13 @@ def is_same_number(given: str, question: Question) -> bool:
 
 
 def load_questions(name: str) -> list[Question]:
+    """Read one saved set of questions."""
     text = (QUESTIONS_FOLDER / f"{name}.json").read_text()
     return [Question(**entry) for entry in json.loads(text)]
 
 
 def main() -> None:
+    """Make one set of questions and save it."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("set_name", choices=SETS)
     name = parser.parse_args().set_name

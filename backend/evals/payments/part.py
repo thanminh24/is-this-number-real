@@ -20,6 +20,7 @@ RULES_FILE = Path(__file__).with_name("fee-rules.md")
 
 
 def write_task(question: Question) -> str:
+    """Add the form of the answer to the question."""
     form = "Answer with the value only."
     if question.answer_type == LIST:
         form = "Answer with a comma-separated list."
@@ -32,8 +33,11 @@ def write_task(question: Question) -> str:
 
 
 class PaymentQuestions:
+    """The payment questions, in the form the test runner needs."""
+
     @cached_property
     def sources(self) -> Sources:
+        """The payment tables and the manual, opened once."""
         company = load_company(COMPANIES / "payments" / "company.toml")
         notes = (*company.notes, RULES_FILE.read_text())
         reader = make_conninfo(
@@ -44,13 +48,16 @@ class PaymentQuestions:
         )
 
     def load(self) -> list[Task]:
+        """List the development questions. The locked ones stay closed."""
         questions = load_questions("development")
         return [Task(item.question_id, item.shape, item) for item in questions]
 
     def open(self, task: Task) -> AbstractContextManager[View]:
+        """Lend out the question. The tables are the same for all."""
         return nullcontext(View(write_task(task.truth), self.sources))
 
     def score(self, task: Task, report: dict) -> dict:
+        """Compare the answer with our own computed answer."""
         given = str(report.get("answer", ""))
         return {
             "score": {"right": is_right(task.truth, given)},
@@ -58,6 +65,7 @@ class PaymentQuestions:
         }
 
     def summarize(self, entries: list[dict]) -> dict:
+        """Return the share of right answers, in all and per kind."""
         kinds: dict[str, list[bool]] = {}
         for entry in entries:
             is_correct = entry["score"]["right"]

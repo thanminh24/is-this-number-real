@@ -9,6 +9,8 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class Payment:
+    """One card payment."""
+
     merchant: str
     card_scheme: str
     month: int
@@ -22,6 +24,8 @@ class Payment:
 
 @dataclass(frozen=True)
 class Merchant:
+    """One merchant, with the details that decide its fees."""
+
     name: str
     account_type: str
     category_code: int
@@ -47,11 +51,13 @@ class FeeRule:
 
 
 def month_of(year: int, day_of_year: int) -> int:
+    """Find the month of a day counted from 1 January."""
     day = date(year, 1, 1) + timedelta(days=day_of_year - 1)
     return day.month
 
 
 def to_payment(row: dict[str, str]) -> Payment:
+    """Turn one line of the payments file into a payment."""
     day_of_year = int(row["day_of_year"])
     return Payment(
         merchant=row["merchant"],
@@ -67,6 +73,7 @@ def to_payment(row: dict[str, str]) -> Payment:
 
 
 def to_rule(entry: dict) -> FeeRule:
+    """Turn one entry of the fees file into a rule."""
     domestic = entry["intracountry"]
     return FeeRule(
         rule_id=entry["ID"],
@@ -85,16 +92,19 @@ def to_rule(entry: dict) -> FeeRule:
 
 
 def load_payments(folder: Path) -> list[Payment]:
+    """Read all payments."""
     with (folder / "payments.csv").open(newline="") as file:
         return [to_payment(row) for row in csv.DictReader(file)]
 
 
 def load_rules(folder: Path) -> list[FeeRule]:
+    """Read all fee rules."""
     entries = json.loads((folder / "fees.json").read_text())
     return [to_rule(entry) for entry in entries]
 
 
 def load_merchants(folder: Path) -> dict[str, Merchant]:
+    """Read all merchants, by name."""
     entries = json.loads((folder / "merchant_data.json").read_text())
     merchants = [
         Merchant(

@@ -36,10 +36,12 @@ class MakeError(RuntimeError):
 
 
 def in_words(day: date) -> str:
+    """Write a date out in full, such as Monday 1 July 2024."""
     return f"{day:%A} {day.day} {day:%B %Y}"
 
 
 def make_note(entry: dict, week: date, values: dict) -> Note:
+    """Fill in the wording of one note and give it its date."""
     return Note(
         published=week + timedelta(days=entry["days"]),
         title=entry["title"],
@@ -49,6 +51,7 @@ def make_note(entry: dict, week: date, values: dict) -> Note:
 
 
 def note_values(scope: Scope, week: date, planted: dict) -> dict:
+    """Collect the names and dates that the wordings can mention."""
     days = [date.fromisoformat(day) for day in planted.get("workdays", ())]
     area = scope.value or "the state"
     if scope.column == "county":
@@ -101,6 +104,7 @@ def other_places(setting: Setting) -> dict[str, str]:
 
 
 def small_gap(setting: Setting) -> dict:
+    """Choose a harmless difference between expected and loaded rows."""
     return {
         "gap": round(setting.chance.uniform(*SMALL_GAPS), 4),
         "gap_day": setting.day(setting.chance.randrange(GAP_DAYS)),
@@ -110,6 +114,7 @@ def small_gap(setting: Setting) -> dict:
 def make_notes(
     entries: list[dict], setting: Setting, planted: dict, cause: str
 ) -> tuple[Note, ...]:
+    """Mix the true notes with ordinary ones and false leads."""
     background_path = NOTES_FOLDER / "background.toml"
     background = tomllib.loads(background_path.read_text())["notes"]
     chosen = setting.chance.sample(background, BACKGROUND_NOTES)
@@ -143,12 +148,14 @@ def belongs_to_locked(scope: Scope, week: date) -> bool:
 
 
 def is_open_to(scope: Scope, week: date, kind: Kind) -> bool:
+    """Check that a place suits this kind and belongs to its set."""
     if scope.column not in kind.scope_columns:
         return False
     return belongs_to_locked(scope, week) == (kind in SETS["locked"])
 
 
 def is_possible_week(week: date, kind: Kind) -> bool:
+    """Keep one kind to the weeks right after a holiday week."""
     if kind.name != "after_odd_week":
         return True
     return str(week - timedelta(weeks=1)) in HOLIDAY_WEEKS
@@ -184,6 +191,17 @@ def mix_scopes(settings: list[Setting], chance: random.Random) -> list[Setting]:
 def try_case(
     kind: Kind, setting: Setting, entries: list[dict], case_id: str
 ) -> Case | None:
+    """Build one case and keep it only when its change is clear.
+
+    Args:
+        kind: The kind of cause to plant.
+        setting: The part and the week to plant it in.
+        entries: The wordings of the notes about the true cause.
+        case_id: The name of the new case.
+
+    Returns:
+        The case, or None when this place does not suit it.
+    """
     planted = kind.recipe(setting)
     if planted is None:
         return None
@@ -211,6 +229,7 @@ def try_case(
 
 
 def measure_case(connection: psycopg.Connection, case: Case) -> Change | None:
+    """Build the tables of a case for a moment, to measure its change."""
     build_tables(connection, case)
     totals = weekly_totals(connection, case.schema, case.scope)
     drop_tables(connection, case)
@@ -259,6 +278,7 @@ def make_case_id(kind: Kind, number: int) -> str:
 
 
 def make_set(name: str, source: Source) -> list[Case]:
+    """Make every kind of case in one set, in an order without meaning."""
     cases: list[Case] = []
     for kind in SETS[name]:
         chance = random.Random(f"{SEED}-{kind.name}")
@@ -267,10 +287,12 @@ def make_set(name: str, source: Source) -> list[Case]:
 
 
 def checksum(path: Path) -> str:
+    """Return the SHA-256 checksum of a file."""
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def main() -> None:
+    """Make one set of cases and print its checksum."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("set_name", choices=SETS)
     name = parser.parse_args().set_name

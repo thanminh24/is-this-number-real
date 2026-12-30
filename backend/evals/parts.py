@@ -29,6 +29,7 @@ MEASURES = {"changes": "right_verdict", "payments": "right"}
 
 
 def average(values: Iterable[float]) -> float:
+    """Return the average, or 0 when there is nothing to average."""
     numbers = list(values)
     return sum(numbers) / len(numbers) if numbers else 0.0
 

@@ -11,12 +11,16 @@ ALARMS = ("business", "data")
 
 @dataclass(frozen=True)
 class Answer:
+    """The two fields of a report that are scored."""
+
     verdict: str
     cause: str
 
 
 @dataclass(frozen=True)
 class CaseScore:
+    """How one answer compares with the truth."""
+
     case_id: str
     truth: str
     answer: Answer
@@ -27,6 +31,8 @@ class CaseScore:
 
 @dataclass(frozen=True)
 class SetScore:
+    """The scores of a whole set, each as a share between 0 and 1."""
+
     cases: int
     right_verdicts: float
     right_causes: float
@@ -49,10 +55,12 @@ def score_case(case: Case, answer: Answer) -> CaseScore:
 
 
 def share(values: Sequence[bool]) -> float:
+    """Return the share of true values, or 0 for an empty list."""
     return sum(values) / len(values) if values else 0.0
 
 
 def score_set(scores: Sequence[CaseScore]) -> SetScore:
+    """Add up the scores. False alarms count only where none was due."""
     quiet = [score for score in scores if score.truth not in ALARMS]
     by_verdict = {
         verdict: share(

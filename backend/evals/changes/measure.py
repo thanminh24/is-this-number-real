@@ -23,6 +23,7 @@ class Change:
 
     @property
     def is_normal(self) -> bool:
+        """Whether the change lies inside the usual range."""
         return self.low <= self.change <= self.high
 
 
@@ -66,6 +67,7 @@ def scope_filter(scope: Scope) -> sql.Composable:
 def weekly_totals(
     connection: psycopg.Connection, schema: str, scope: Scope
 ) -> dict[date, float]:
+    """Add up sales per week for one part of the company."""
     statement = sql.SQL(
         "SELECT date_trunc('week', ordered_on)::date, sum(amount)"
         " FROM {}.sales WHERE {} GROUP BY 1"
@@ -78,6 +80,7 @@ def weekly_totals(
 def totals_by_value(
     connection: psycopg.Connection, schema: str, column: str
 ) -> dict[str, dict[date, float]]:
+    """Add up sales per week for every value of one column."""
     statement = sql.SQL(
         "SELECT {column}, date_trunc('week', ordered_on)::date, sum(amount)"
         " FROM {schema}.sales WHERE {column} IS NOT NULL GROUP BY 1, 2"

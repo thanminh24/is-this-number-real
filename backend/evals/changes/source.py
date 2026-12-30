@@ -35,6 +35,7 @@ class Source:
     """Keep weekly totals in memory, because every case needs them."""
 
     def __init__(self, connection: psycopg.Connection) -> None:
+        """Add up every week of every part of the company once."""
         self.connection = connection
         self.totals = {
             Scope(): weekly_totals(connection, SOURCE_SCHEMA, Scope())
@@ -86,6 +87,7 @@ class Source:
         return [(value, float(share)) for value, share in rows]
 
     def store_name(self, store_no: str, week: date) -> str:
+        """Find the name a store had in one week."""
         statement = sql.SQL(
             "SELECT max(store_name) FROM {}.sales WHERE store_no = %s"
             " AND ordered_on BETWEEN %s AND %s"

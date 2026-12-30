@@ -28,6 +28,7 @@ class Shape:
 
     @property
     def inputs(self) -> set[str]:
+        """The names of the values that must be drawn for the text."""
         names = set(re.findall(r"{(\w+)}", self.text))
         if "month_name" in names or self.needs_used_rule:
             names = names - {"month_name"} | {"month"}
@@ -60,10 +61,13 @@ def fitting(values: dict) -> solver.Fits:
 
 
 def fees(data: Dataset, values: dict) -> float:
+    """Add up the fees of a merchant in the time asked about."""
     return solver.total_fees(data, values["merchant"], during(values))
 
 
 def fees_where(keep: Callable[[solver.Payment, dict], bool]) -> Solve:
+    """Build a solver that adds up the fees of some payments only."""
+
     def solve(data: Dataset, values: dict) -> float:
         in_time = during(values)
         return solver.total_fees(
@@ -76,17 +80,21 @@ def fees_where(keep: Callable[[solver.Payment, dict], bool]) -> Solve:
 
 
 def average(data: Dataset, values: dict) -> float:
+    """Average the fee over every rule that fits the question."""
     rules = solver.rules_that_fit(data, fitting(values))
     return average_fee(rules, values["amount"])
 
 
 def average_credit(data: Dataset, values: dict) -> float:
+    """Average the fee over the rules that allow credit cards."""
     rules = solver.rules_that_fit(data, fitting(values))
     credit = [rule for rule in rules if rule.is_credit is not False]
     return average_fee(credit, values["amount"])
 
 
 def scheme_with(choose: Callable) -> Solve:
+    """Build a solver that picks a card scheme by its average fee."""
+
     def solve(data: Dataset, values: dict) -> str:
         fits, amount = fitting(values), values["amount"]
         averages = solver.scheme_averages(data, fits, amount)
@@ -96,15 +104,18 @@ def scheme_with(choose: Callable) -> Solve:
 
 
 def rules_used(data: Dataset, values: dict) -> set[int]:
+    """Find the rules that applied to a merchant's payments."""
     return solver.rule_ids(data, values["merchant"], during(values))
 
 
 def rules_fitting(data: Dataset, values: dict) -> set[int]:
+    """Find the rules that fit the values in the question."""
     rules = solver.rules_that_fit(data, fitting(values))
     return {rule.rule_id for rule in rules}
 
 
 def new_rate(wanted: Callable[[dict], solver.Wanted]) -> Solve:
+    """Build a solver for the extra cost of a new rate."""
     return lambda data, v: solver.rate_change(
         data, v["merchant"], (v["rule"], v["rate"]), wanted(v)
     )
@@ -126,15 +137,18 @@ def new_details(wanted: Callable[[dict], solver.Wanted]) -> Solve:
 
 
 def whole_year(values: dict) -> solver.Wanted:
+    """Keep every payment, because all of them are from 2023."""
     return every
 
 
 def charged(data: Dataset, values: dict) -> set[str]:
+    """Find the merchants that paid under the rule in the question."""
     wanted = during(values) if "month" in values else every
     return solver.merchants_charged(data, values["rule"], wanted)
 
 
 def charged_of_type(data: Dataset, values: dict) -> set[str]:
+    """Keep only the charged merchants of one account type."""
     return {
         name
         for name in charged(data, values)
@@ -143,6 +157,7 @@ def charged_of_type(data: Dataset, values: dict) -> set[str]:
 
 
 def month_total(name: str) -> Solve:
+    """Build a solver that reads one monthly total."""
     return lambda data, v: getattr(data.totals[v["merchant"], v["month"]], name)
 
 
@@ -392,8 +407,10 @@ SETS = {"development": DEVELOPMENT, "locked": LOCKED}
 
 
 def shapes_in(name: str) -> list[Shape]:
+    """List every shape in one set."""
     return [shape for shapes in SETS[name].values() for shape in shapes]
 
 
 def month_name(number: int) -> str:
+    """Return the English name of a month."""
     return calendar.month_name[number]

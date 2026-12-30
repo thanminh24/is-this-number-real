@@ -14,6 +14,7 @@ SMALLEST_FULL_LOAD = 0.95
 
 
 def answer(verdict: str, cause: str) -> dict:
+    """Build a report with only the two fields that are scored."""
     return {"verdict": verdict, "cause": cause}
 
 
@@ -34,6 +35,7 @@ WHERE sales_day BETWEEN %(first)s AND %(last)s
 
 
 def always_unknown(view: CaseView, run: Run) -> dict:
+    """Say for every case that the evidence is not enough."""
     return UNKNOWN
 
 
@@ -48,6 +50,7 @@ def fixed_rules(view: CaseView, run: Run) -> dict:
 
 
 def measure(view: CaseView) -> Change | None:
+    """Compare the week with the weeks before, or return None."""
     first_week = view.week - timedelta(weeks=WEEKS_SHOWN - 1)
     totals = {
         first_week + timedelta(weeks=number): week_total(
@@ -59,6 +62,7 @@ def measure(view: CaseView) -> Change | None:
 
 
 def week_total(database: Database, view: CaseView, week: date) -> float:
+    """Add up one week of sales for the part in the question."""
     column = view.scope.column
     scope = f"{column} = %(value)s" if column else "true"
     result = database.query(
@@ -74,6 +78,11 @@ def week_total(database: Database, view: CaseView, week: date) -> float:
 
 
 def check_records(view: CaseView) -> dict | None:
+    """Look for a fault in the load records of the five workdays.
+
+    Returns:
+        The answer the records point to, or None when they look right.
+    """
     last_day = view.week + timedelta(days=WORKDAYS - 1)
     values = {"first": view.week, "last": last_day}
     records = view.sources.checker.query(RECORDS_QUERY, values).rows
@@ -92,6 +101,7 @@ def check_records(view: CaseView) -> dict | None:
 
 
 def search_notes(view: CaseView) -> dict:
+    """Name a business cause when the recent notes point to only one."""
     causes = {
         cause
         for text in recent_notes(view)
@@ -104,6 +114,7 @@ def search_notes(view: CaseView) -> dict:
 
 
 def recent_notes(view: CaseView) -> list[str]:
+    """Read the notes from shortly before the week, or later."""
     earliest = view.week - timedelta(days=NOTE_DAYS)
     return [
         path.read_text()

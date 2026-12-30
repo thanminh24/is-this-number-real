@@ -11,14 +11,19 @@ from companies.iowa.load import OWNER_ADDRESS
 
 
 class ChangeCases:
+    """The change cases, in the form the test runner needs."""
+
     def load(self) -> list[Task]:
+        """List the development cases. The locked ones stay closed."""
         cases = load_cases(CASES_FOLDER / "development.json")
         return [Task(case.case_id, case.kind, case) for case in cases]
 
     def open(self, task: Task) -> AbstractContextManager[CaseView]:
+        """Build the private tables of a case and lend them out."""
         return open_case(OWNER_ADDRESS, task.truth)
 
     def score(self, task: Task, report: dict) -> dict:
+        """Compare the verdict and the cause with the truth."""
         answer = Answer(report.get("verdict", ""), report.get("cause", ""))
         return {"score": asdict(score_case(task.truth, answer))}
 

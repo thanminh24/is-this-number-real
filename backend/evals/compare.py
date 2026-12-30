@@ -30,6 +30,11 @@ def load_cases(folder: Path, measure: str) -> dict[tuple[str, str], float]:
 def differences_by_kind(
     first: dict[tuple[str, str], float], second: dict[tuple[str, str], float]
 ) -> dict[str, list[float]]:
+    """Subtract the scores case by case, grouped by kind.
+
+    Raises:
+        ValueError: The two sets hold different cases.
+    """
     if first.keys() != second.keys():
         raise ValueError("The two sets hold different cases")
     groups: dict[str, list[float]] = {}
@@ -54,6 +59,12 @@ def find_range(groups: dict[str, list[float]]) -> tuple[float, float]:
 
 
 def compare(part: str, first: str, second: str) -> dict:
+    """Compare two labels of one part.
+
+    Returns:
+        Both scores, their difference with its range, and the difference per
+        kind. The difference is clear when its range leaves out zero.
+    """
     folder, measure = RUNS / part, MEASURES[part]
     before = load_cases(folder / first, measure)
     after = load_cases(folder / second, measure)
@@ -74,6 +85,7 @@ def compare(part: str, first: str, second: str) -> dict:
 
 
 def main() -> None:
+    """Print the comparison of two saved sets of runs."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("part", choices=MEASURES)
     parser.add_argument("first")

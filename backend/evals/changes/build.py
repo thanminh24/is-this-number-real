@@ -61,6 +61,7 @@ class CaseView(View):
 def run_steps(
     connection: psycopg.Connection, case: Case, steps: tuple[str, ...]
 ) -> None:
+    """Run SQL steps with the names and values of one case filled in."""
     values = {
         "first_day": case.first_day,
         "last_day": case.last_day,
@@ -92,11 +93,13 @@ def build_tables(connection: psycopg.Connection, case: Case) -> None:
 
 
 def drop_tables(connection: psycopg.Connection, case: Case) -> None:
+    """Remove the tables and the database users of a case."""
     with connection.transaction():
         run_steps(connection, case, DROP_STEPS)
 
 
 def login(address: str, case: Case, role: str) -> Database:
+    """Open the tables of a case as one of its read-only users."""
     reader = make_conninfo(
         address, user=f"{case.schema}_{role}", password=LOCAL_PASSWORD
     )

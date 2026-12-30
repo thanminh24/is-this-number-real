@@ -36,14 +36,17 @@ class Setting:
     chance: random.Random
 
     def removes_enough(self, share: float) -> bool:
+        """Check that losing this share makes the fall unusual."""
         changed = (1 + self.change.change) * (1 - share) - 1
         return changed < self.change.low - self.margin
 
     def adds_enough(self, factor: float) -> bool:
+        """Check that this factor makes the rise unusual."""
         changed = (1 + self.change.change) * factor - 1
         return changed > self.change.high + self.margin
 
     def day(self, number: int) -> str:
+        """Return a day of the week, where 0 is Monday."""
         return str(self.week + timedelta(days=number))
 
 
@@ -51,10 +54,12 @@ Recipe = Callable[[Setting], dict | None]
 
 
 def no_change(setting: Setting) -> dict:
+    """Plant nothing, for weeks that are normal."""
     return {}
 
 
 def one_store(setting: Setting) -> dict | None:
+    """Choose a store that is large enough to notice when it stops."""
     shares = setting.source.shares(setting.scope, setting.week, "store_no")
     fitting = [
         store_no
@@ -69,6 +74,7 @@ def one_store(setting: Setting) -> dict | None:
 
 
 def one_product(setting: Setting) -> dict | None:
+    """Take away the best-selling product."""
     shares = setting.source.shares(setting.scope, setting.week, "product_name")
     name, share = shares[0]
     if share > LARGEST_SHARE or not setting.removes_enough(share):
@@ -77,6 +83,7 @@ def one_product(setting: Setting) -> dict | None:
 
 
 def higher_price(setting: Setting) -> dict | None:
+    """Raise prices just enough to make the week unusual."""
     target = 1 + setting.change.high + setting.margin
     factor = round(target / (1 + setting.change.change) + 0.01, 2)
     if factor > LARGEST_PRICE_RISE:
@@ -85,12 +92,14 @@ def higher_price(setting: Setting) -> dict | None:
 
 
 def canadian_dollars(setting: Setting) -> dict | None:
+    """Store the amounts in the wrong currency."""
     if not setting.adds_enough(CANADIAN_RATE):
         return None
     return {"factor": CANADIAN_RATE}
 
 
 def workday_shares(setting: Setting) -> list[tuple[str, float]]:
+    """List Monday to Friday by their share, the largest first."""
     shares = setting.source.shares(setting.scope, setting.week, "ordered_on")
     last_workday = setting.day(WORKDAYS - 1)
     return [item for item in shares if item[0] <= last_workday]
@@ -108,6 +117,7 @@ def part_of_day(setting: Setting) -> dict | None:
 
 
 def whole_day_again(setting: Setting) -> dict | None:
+    """Load the largest workday a second time."""
     day, share = workday_shares(setting)[0]
     if not setting.adds_enough(1 + share):
         return None
@@ -129,6 +139,7 @@ def last_workdays(setting: Setting) -> dict | None:
 
 
 def three_week_offer(setting: Setting) -> dict | None:
+    """Lift the three weeks before, so the end of an offer shows."""
     if not setting.removes_enough(1 - 1 / PROMOTION_FACTOR):
         return None
     start = setting.week - timedelta(weeks=PROMOTION_WEEKS)
@@ -136,6 +147,7 @@ def three_week_offer(setting: Setting) -> dict | None:
 
 
 def many_stores(setting: Setting) -> dict | None:
+    """Close more than half of the stores."""
     shares = setting.source.shares(setting.scope, setting.week, "store_no")
     if len(shares) < FEWEST_STORES:
         return None
@@ -147,6 +159,7 @@ def many_stores(setting: Setting) -> dict | None:
 
 
 def one_county(setting: Setting) -> dict | None:
+    """Take away the county with the most sales."""
     county, share = setting.source.shares(
         setting.scope, setting.week, "county"
     )[0]

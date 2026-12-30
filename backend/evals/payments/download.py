@@ -23,6 +23,7 @@ FILES = (
 
 
 def download(client: httpx.Client, remote_path: str) -> Path:
+    """Save one file and return where it was saved."""
     reply = client.get(f"{BASE_URL}/{remote_path}")
     reply.raise_for_status()
     local_path = TARGET / Path(remote_path).name
@@ -31,6 +32,7 @@ def download(client: httpx.Client, remote_path: str) -> Path:
 
 
 def main() -> None:
+    """Download every file the payment questions need."""
     TARGET.mkdir(parents=True, exist_ok=True)
     options = {"follow_redirects": True, "timeout": TIMEOUT_SECONDS}
     with httpx.Client(**options) as client:

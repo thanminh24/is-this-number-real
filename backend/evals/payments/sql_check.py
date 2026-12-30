@@ -89,6 +89,7 @@ RATE_CHANGE = "SELECT coalesce(sum(amount * ($rate - rate) / 10000), 0)"
 
 
 def difference(changed: str, where: str) -> str:
+    """Write the query for the extra fees after a change."""
     return (
         f"SELECT ({FEE_SUM} FROM {changed} WHERE {where})"
         f" - ({FEE_SUM} FROM {OF_MERCHANT} WHERE {where})"
@@ -96,6 +97,7 @@ def difference(changed: str, where: str) -> str:
 
 
 def best_scheme(where: str, order: str) -> str:
+    """Write the query for the first scheme in order of average fee."""
     return (
         f"SELECT card_scheme FROM rules WHERE {where} GROUP BY 1"
         f" ORDER BY {AVERAGE_FEE} {order} LIMIT 1"
@@ -150,6 +152,7 @@ QUERIES = {
 
 
 def connect(folder: Path) -> duckdb.DuckDBPyConnection:
+    """Load the files into a database in memory."""
     connection = duckdb.connect()
     files = {
         "payments_file": "payments.csv",
@@ -166,6 +169,7 @@ def connect(folder: Path) -> duckdb.DuckDBPyConnection:
 def rule_ids_by_day(
     connection: duckdb.DuckDBPyConnection,
 ) -> dict[tuple[str, int], set[int]]:
+    """Find the rules each merchant paid under, day by day."""
     rows = connection.execute(RULES_BY_DAY).fetchall()
     return {(merchant, day): set(ids) for merchant, day, ids in rows}
 

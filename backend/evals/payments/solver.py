@@ -34,11 +34,14 @@ Fits = Callable[[FeeRule], bool]
 
 
 def every(item: object) -> bool:
+    """Keep everything. Used where nothing needs to be left out."""
     return True
 
 
 @dataclass(frozen=True)
 class Dataset:
+    """All records, with the totals and groups that solvers need."""
+
     payments: list[Payment]
     rules: list[FeeRule]
     merchants: dict[str, Merchant]
@@ -47,6 +50,7 @@ class Dataset:
 
 
 def load_dataset(folder: Path) -> Dataset:
+    """Read the files and prepare the monthly totals."""
     payments = load_payments(folder)
     by_month = defaultdict(list)
     for payment in payments:
@@ -83,14 +87,17 @@ def find_charges(
 
 
 def rule_ids(data: Dataset, merchant: str, wanted: Wanted) -> set[int]:
+    """Find the rules that applied to the wanted payments."""
     return {rule.rule_id for _, rule in find_charges(data, merchant, wanted)}
 
 
 def rules_that_fit(data: Dataset, fits: Fits) -> list[FeeRule]:
+    """List the rules that pass a check."""
     return [rule for rule in data.rules if fits(rule)]
 
 
 def total_fees(data: Dataset, merchant: str, wanted: Wanted) -> float:
+    """Add up all fees for the wanted payments of a merchant."""
     charges = find_charges(data, merchant, wanted)
     return sum(fee_for(rule, payment.amount) for payment, rule in charges)
 
@@ -142,16 +149,19 @@ def scheme_averages(
 
 
 def fraud_band(data: Dataset, merchant: str, month: int) -> str:
+    """Find the fraud level a merchant fell in for one month."""
     percent = data.totals[merchant, month].fraud_percent
     return next(band for band in FRAUD_BANDS if fits_range(band, percent))
 
 
 def credit_percent(data: Dataset, merchant: str, month: int) -> float:
+    """Return the percentage of payments made by credit card."""
     flags = [payment.is_credit for payment in data.by_month[merchant, month]]
     return PERCENT * sum(flags) / len(flags)
 
 
 def payment_count(data: Dataset, merchant: str, scheme: str) -> int:
+    """Count the payments of a merchant with one card scheme."""
     return sum(
         payment.merchant == merchant and payment.card_scheme == scheme
         for payment in data.payments
