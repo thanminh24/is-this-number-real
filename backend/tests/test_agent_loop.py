@@ -81,9 +81,11 @@ def test_a_list_sent_as_text_is_unpacked() -> None:
     assert report == REPORT
 
 
-def test_a_report_packed_inside_its_own_list_is_unpacked() -> None:
+@pytest.mark.parametrize("last", ["}", "", "]", "}]"])
+def test_a_report_packed_inside_its_own_list_is_unpacked(last: str) -> None:
+    """Models often close the packed text with the wrong bracket."""
     rest = {name: REPORT[name] for name in REPORT if name != "claims"}
-    inside = f"{json.dumps(REPORT['claims'])}, {json.dumps(rest)[1:]}"
+    inside = f"{json.dumps(REPORT['claims'])}, {json.dumps(rest)[1:-1]}{last}"
     model = ScriptedModel(
         reply_with(("echo", {"word": "closed"})),
         reply_with(("submit_report", {"claims": inside})),

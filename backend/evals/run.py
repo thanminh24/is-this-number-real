@@ -101,6 +101,26 @@ class Experiment:
         print(path.stem, entry["score"], flush=True)
 
 
+def choose_tasks(
+    tasks: list[Task], first: int | None, only: list[str] | None
+) -> list[Task]:
+    """Pick the questions to run, to repeat a few of them many times.
+
+    Args:
+        tasks: Every development question.
+        first: How many to take from the start, or None for all.
+        only: The names to take, or None for all.
+
+    Raises:
+        ValueError: A name in only does not exist.
+    """
+    unknown = set(only or ()) - {task.name for task in tasks}
+    if unknown:
+        raise ValueError(f"No such question: {', '.join(sorted(unknown))}")
+    chosen = [task for task in tasks if only is None or task.name in only]
+    return chosen[:first]
+
+
 def describe_use(entries: Iterable[dict]) -> dict:
     """Show time and tokens, with the highest use beside the average."""
     traces = [entry["trace"] for entry in entries]
@@ -121,6 +141,7 @@ def describe_settings(chosen: argparse.Namespace, model: str) -> dict:
         "system": chosen.system,
         "model": model,
         "tries": chosen.times,
+        "only": chosen.only,
         "token_limit": DEFAULT_TOKEN_LIMIT,
         **find_versions(),
     }
@@ -134,6 +155,7 @@ def main() -> None:
     parser.add_argument("label", help="Name of the folder for the runs")
     parser.add_argument("--times", type=int, default=3)
     parser.add_argument("--first", type=int, help="Only the first questions")
+    parser.add_argument("--only", nargs="+", help="Only the questions named")
     chosen = parser.parse_args()
     if chosen.system not in SYSTEMS[chosen.part]:
         parser.error(f"systems: {', '.join(SYSTEMS[chosen.part])}")
@@ -148,7 +170,7 @@ def main() -> None:
         chosen.times,
     )
     settings = describe_settings(chosen, experiment.client.model_name)
-    tasks = experiment.part.load()[: chosen.first]
+    tasks = choose_tasks(experiment.part.load(), chosen.first, chosen.only)
     with ThreadPoolExecutor(AT_ONCE) as pool:
         groups = list(pool.map(experiment.run_task, tasks))
     entries = [entry for group in groups for entry in group]

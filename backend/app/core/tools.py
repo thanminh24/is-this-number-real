@@ -12,6 +12,7 @@ BROKEN_CALL = (
     "The call was too long and was cut, or it is not valid JSON. Send a much"
     " shorter one."
 )
+ENDINGS = ("}", "", "]}")
 CUT_MESSAGE = "\n(cut here: ask for less, or add up in SQL)"
 
 
@@ -104,6 +105,9 @@ class Tool:
 def unpack_text(name: str, text: str) -> dict:
     """Read a list that was sent as text.
 
+    Models often close such a text with the wrong bracket. The last character
+    is then replaced; nothing that the model wrote inside is changed.
+
     Args:
         name: The argument the text was sent for.
         text: A JSON list, perhaps followed by the rest of the arguments.
@@ -112,11 +116,13 @@ def unpack_text(name: str, text: str) -> dict:
         The list under its name, with the arguments that followed it. Text
         that cannot be read is returned unchanged.
     """
-    for packed in (f'{{"{name}": {text}}}', f'{{"{name}": {text}'):
-        try:
-            return json.loads(packed)
-        except json.JSONDecodeError:
-            continue
+    written = text.rstrip()
+    for body in (written, written[:-1]):
+        for ending in ENDINGS:
+            try:
+                return json.loads(f'{{"{name}": {body}{ending}')
+            except json.JSONDecodeError:
+                continue
     return {name: text}
 
 
