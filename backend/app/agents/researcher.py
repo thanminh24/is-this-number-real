@@ -5,6 +5,7 @@ from app.core.specialist import Specialist
 
 
 def hire(sources: Sources) -> Specialist:
+    """Give the researcher the documents."""
     return Specialist(
         "researcher",
         "Searches and reads the company's documents.",

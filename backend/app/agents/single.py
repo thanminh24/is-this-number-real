@@ -40,6 +40,20 @@ You answer a manager's question about their company's data, in a chat.
 
 
 def explain_change(question: str, sources: Sources, run: Run) -> dict:
+    """Find out why a number changed, alone.
+
+    Args:
+        question: What the person wants to know.
+        sources: What the agents may read.
+        run: Where steps, evidence and tokens are recorded.
+
+    Returns:
+        The claims, the verdict, the cause, a summary and a next step.
+
+    Raises:
+        AgentError: The agent gave no usable answer.
+        ModelError: The model server failed.
+    """
     instructions = "\n\n".join(
         (
             f"{EXPLAIN}\n{SHARED_RULES}",
@@ -53,6 +67,20 @@ def explain_change(question: str, sources: Sources, run: Run) -> dict:
 
 
 def answer_question(question: str, sources: Sources, run: Run) -> dict:
+    """Answer a question with one exact value, alone.
+
+    Args:
+        question: What the person wants to know.
+        sources: What the agents may read.
+        run: Where steps, evidence and tokens are recorded.
+
+    Returns:
+        The answer and the claims behind it.
+
+    Raises:
+        AgentError: The agent gave no usable answer.
+        ModelError: The model server failed.
+    """
     company = describe_company(sources.company, sources.analyst)
     instructions = f"{ANSWER}\n{SHARED_RULES}\n\n{company}"
     agent = Agent(NAME, instructions, source_tools(sources), answer_tool(run))
@@ -60,7 +88,20 @@ def answer_question(question: str, sources: Sources, run: Run) -> dict:
 
 
 def reply(question: str, sources: Sources, run: Run) -> dict:
-    """Answer any question about the data that is not about a cause."""
+    """Answer any question about the data that is not about a cause.
+
+    Args:
+        question: What the person wants to know.
+        sources: What the agents may read.
+        run: Where steps, evidence and tokens are recorded.
+
+    Returns:
+        The text, its claims, and the result to draw as a chart.
+
+    Raises:
+        AgentError: The agent gave no usable answer.
+        ModelError: The model server failed.
+    """
     company = describe_company(sources.company, sources.analyst)
     instructions = f"{REPLY}\n{SHARED_RULES}\n\n{company}"
     agent = Agent(NAME, instructions, source_tools(sources), reply_tool(run))

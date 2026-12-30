@@ -34,7 +34,14 @@ NOTHING_LEFT = (
 
 @dataclass(frozen=True)
 class Specialist:
-    """One member of the team, and the tools only that member has."""
+    """One member of the team, and the tools only that member has.
+
+    Attributes:
+        name: The name shown in the steps.
+        job: What the lead reads when it chooses whom to ask.
+        role: What the specialist reads about itself.
+        tools: What only this specialist may use.
+    """
 
     name: str
     job: str
@@ -43,6 +50,13 @@ class Specialist:
 
 
 def ask_tool(person: Specialist, background: str, run: Run) -> Tool:
+    """Build the tool with which the lead gives a task to a specialist.
+
+    Args:
+        person: The specialist.
+        background: What every member is told about the company.
+        run: The whole run, whose token limit everybody shares.
+    """
     instructions = "\n\n".join(
         (SPECIALIST.format(role=person.role) + SHARED_RULES, background)
     )
@@ -75,6 +89,7 @@ def ask_tool(person: Specialist, background: str, run: Run) -> Tool:
 
 
 def write_findings(report: dict) -> str:
+    """Write a report as short lines, each with its evidence."""
     lines = [
         f"- {finding['text']} ({', '.join(finding['evidence'])})"
         for finding in report["findings"]

@@ -49,7 +49,15 @@ CLAIMS = {
 
 
 def check_claims(claims: object, run: Run | TaskRun) -> None:
-    """Every claim must name evidence that a real call produced."""
+    """Check that every claim names evidence that a real call produced.
+
+    Args:
+        claims: What the model sent, which can be of any type.
+        run: The run, or the part of it, whose evidence counts.
+
+    Raises:
+        ToolError: There are no claims, or one names no real evidence.
+    """
     if not isinstance(claims, list) or not claims:
         raise ToolError("Give at least one claim, as a list.")
     for claim in claims:
@@ -67,6 +75,11 @@ def check_claims(claims: object, run: Run | TaskRun) -> None:
 
 
 def check_verdict(verdict: str, cause: str) -> None:
+    """Check that the verdict and the cause exist and belong together.
+
+    Raises:
+        ToolError: One is unknown, or they do not go together.
+    """
     if verdict not in VERDICTS:
         raise ToolError(f"verdict must be one of: {', '.join(VERDICTS)}")
     if cause not in CAUSES:
@@ -79,6 +92,8 @@ def check_verdict(verdict: str, cause: str) -> None:
 
 
 def explanation_tool(run: Run) -> Tool:
+    """Build the tool that ends a why question with a verdict."""
+
     def submit(arguments: dict) -> str:
         check_claims(arguments["claims"], run)
         check_verdict(arguments["verdict"], arguments["cause"])
@@ -101,6 +116,8 @@ def explanation_tool(run: Run) -> Tool:
 
 
 def answer_tool(run: Run) -> Tool:
+    """Build the tool that ends a question with one exact value."""
+
     def submit(arguments: dict) -> str:
         if not str(arguments["answer"]).strip():
             raise ToolError("The answer is empty.")
@@ -115,11 +132,18 @@ def answer_tool(run: Run) -> Tool:
 
 
 def check_chart(chart: str, run: Run) -> None:
+    """Check that the chart is one of the results.
+
+    Raises:
+        ToolError: There is no result with this number.
+    """
     if chart != NO_CHART and chart not in run.evidence:
         raise ToolError(f"chart must be {NO_CHART} or an evidence number.")
 
 
 def reply_tool(run: Run) -> Tool:
+    """Build the tool that ends a question from the chat."""
+
     def submit(arguments: dict) -> str:
         if not str(arguments["text"]).strip():
             raise ToolError("The text is empty.")
@@ -136,6 +160,8 @@ def reply_tool(run: Run) -> Tool:
 
 
 def findings_tool(run: TaskRun) -> Tool:
+    """Build the tool with which a specialist reports to the lead."""
+
     def submit(arguments: dict) -> str:
         if arguments["findings"] != []:
             check_claims(arguments["findings"], run)
