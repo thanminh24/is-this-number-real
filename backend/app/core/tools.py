@@ -14,6 +14,13 @@ BROKEN_CALL = (
 )
 ENDINGS = ("}", "", "]}")
 CUT_MESSAGE = "\n(cut here: ask for less, or add up in SQL)"
+MOST_CUT_IN_A_ROW = 2
+STOP_PAGING = (
+    "This result is too long as well, so it is not shown. Do not read a table"
+    " piece by piece. Let one query do the work: join the tables, write every"
+    " condition in SQL, and return only the total or the few rows that you"
+    " need. A long list of numbers fits in one cell with string_agg."
+)
 
 
 class ToolError(ValueError):
@@ -150,17 +157,29 @@ def write_table(result: QueryResult) -> str:
 def sql_tool(name: str, description: str, database: Database) -> Tool:
     """Build a tool that runs SQL with one login.
 
+    An agent that prints a long table page by page uses up its budget before
+    it can answer. After two cut results in a row, the tool shows no more of
+    them until a query returns a result that fits.
+
     Args:
         name: What the model calls.
         description: Which tables it is for.
         database: The login. It decides what can be read.
     """
+    cut_in_a_row = 0
 
     def run(arguments: dict) -> str:
+        nonlocal cut_in_a_row
         try:
-            return write_table(database.query(str(arguments["query"])))
+            result = database.query(str(arguments["query"]))
         except DatabaseError as error:
             raise ToolError(f"The database says: {error}") from None
+        text = write_table(result)
+        is_cut = result.has_more or text.endswith(CUT_MESSAGE)
+        cut_in_a_row = cut_in_a_row + 1 if is_cut else 0
+        if cut_in_a_row > MOST_CUT_IN_A_ROW:
+            raise ToolError(STOP_PAGING)
+        return text
 
     query = {"type": "string", "description": "One PostgreSQL SELECT"}
     return Tool(name, description, {"query": query}, run, is_source=True)

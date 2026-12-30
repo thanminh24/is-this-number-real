@@ -11,7 +11,13 @@ from app.core.documents import DocumentFolder
 from app.core.loop import MOST_FAILED_STEPS, Agent, AgentError, run_agent
 from app.core.reports import check_verdict, explanation_tool
 from app.core.run import Run
-from app.core.tools import Tool, ToolError, document_tools, sql_tool
+from app.core.tools import (
+    MOST_CUT_IN_A_ROW,
+    Tool,
+    ToolError,
+    document_tools,
+    sql_tool,
+)
 from app.company.database import Database
 
 ECHO = Tool("echo", "Repeat.", {"word": {}}, lambda given: given["word"], True)
@@ -166,3 +172,19 @@ def test_sql_tool_explains_mistakes(bike_company: BikeCompany) -> None:
     assert text == "rides\n120"
     with pytest.raises(ToolError, match="does not exist"):
         tool.run({"query": "SELECT nothing_here FROM rides"})
+
+
+def test_a_long_table_cannot_be_read_page_by_page(
+    bike_company: BikeCompany,
+) -> None:
+    """A result that fits starts the count again."""
+    database = Database(bike_company.reader_address, bike_company.schema)
+    tool = sql_tool("query_data", "Query.", database)
+    page = {"query": 'SELECT ride_id FROM "Rides"'}
+    total = {"query": 'SELECT count(*) AS rides FROM "Rides"'}
+    for _ in range(MOST_CUT_IN_A_ROW):
+        assert "only the first 50 rows" in tool.run(page)
+    with pytest.raises(ToolError, match="piece by piece"):
+        tool.run(page)
+    assert tool.run(total) == "rides\n120"
+    assert "only the first 50 rows" in tool.run(page)
