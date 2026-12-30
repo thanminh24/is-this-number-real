@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from evals.dabstep import solver
-from evals.dabstep.sql_check import rule_ids_by_day
+from evals.dabstep.sql_check import connect, rule_ids_by_day
 
 FOLDER = Path(__file__).resolve().parents[1] / "data" / "dabstep"
 MERCHANT = "Belles_cookbook_store"
@@ -61,7 +61,7 @@ def test_amounts_match_public_answers(
 def test_sql_and_python_agree_on_every_merchant_and_day(
     dataset: solver.Dataset,
 ) -> None:
-    from_sql = rule_ids_by_day(FOLDER)
+    from_sql = rule_ids_by_day(connect(FOLDER))
     merchant_days = {
         (payment.merchant, payment.day_of_year) for payment in dataset.payments
     }

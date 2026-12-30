@@ -1,7 +1,7 @@
 # Capstone (working title)
 
-**Status: starter only.** The server and page run. There is no agent yet, and no
-results to show. The problem is a proposal: see the [brief](docs/brief.md).
+**Status: no agent yet.** The database connection, the example company, the test
+cases and the scoring work. See the [design](docs/design.md).
 
 ## Run it
 
@@ -27,9 +27,12 @@ npm --prefix web run build
 
 | File | What it answers |
 |---|---|
-| [docs/brief.md](docs/brief.md) | What problem, for whom, and what already exists |
+| [docs/design.md](docs/design.md) | What we build, how we measure it, and in which order |
+| [examples/iowa](examples/iowa/README.md) | How to load the example company |
+| [evals](evals/README.md) | The test cases and the first scores |
+| [docs/brief.md](docs/brief.md) | The first idea. The design replaces it |
 | [docs/parts-to-take.md](docs/parts-to-take.md) | What could come from the two earlier agents |
 | [docs/ui-style.md](docs/ui-style.md) | How the page should look |
 
-Keys live in `.env`, which git ignores. The names the starter uses are in
+Keys live in `.env`, which git ignores. The names are in
 `.env.example`.
