@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from capstone.api import create_app
+from capstone.settings import KEY_NAME
 
 FAKE_KEY = "test-key-value"
 
@@ -11,7 +12,7 @@ FAKE_KEY = "test-key-value"
 def test_health_reports_key_presence_without_the_key(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("MODEL_API_KEY", FAKE_KEY)
+    monkeypatch.setenv(KEY_NAME, FAKE_KEY)
     reply = TestClient(create_app(tmp_path / "missing")).get("/api/health")
     assert reply.json()["model_key_set"] is True
     assert FAKE_KEY not in reply.text
@@ -20,7 +21,7 @@ def test_health_reports_key_presence_without_the_key(
 def test_health_says_when_the_key_is_missing(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.delenv("MODEL_API_KEY", raising=False)
+    monkeypatch.delenv(KEY_NAME, raising=False)
     reply = TestClient(create_app(tmp_path / "missing")).get("/api/health")
     assert reply.json() == {
         "status": "ok",
