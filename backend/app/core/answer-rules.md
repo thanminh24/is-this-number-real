@@ -19,7 +19,9 @@ Every system gets these rules, so no system has to guess them.
   of the company in the question.** Losing a few rows in a load is common.
 - A guess, a rumour or a plan is not proof.
 - A day with far too few rows is a data fault only if its load record or a note
-  shows it. Rows that are stored twice are proof in themselves.
+  shows it. When that day has no load record at all, nothing shows whether the
+  load was complete, so the verdict is `not_enough_evidence`.
+- Rows that are stored twice are proof in themselves.
 - A store that stops ordering is a real event only if something shows why it
   stopped.
 

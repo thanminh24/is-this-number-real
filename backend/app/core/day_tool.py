@@ -1,5 +1,7 @@
 """The tool that checks two weeks of data day by day, for the data checker."""
 
+import re
+from dataclasses import dataclass
 from datetime import date, timedelta
 
 from psycopg import sql
@@ -16,20 +18,31 @@ each day, the usual rows for that weekday, copied rows, and the load record. \
 Always use this first."""
 WEEKS_COMPARED = 2
 WEEKS_OF_HISTORY = 8
-NO_RECORD = "no load record"
+NO_RECORD = "no load record, so nothing shows whether the load was complete"
 DAY_OFF = "no load record, as usual on a day without rows"
+ODD_BELOW, ODD_ABOVE = 0.6, 1.6
+SMALLEST_EFFECT = 0.05
+ADDS_UP = re.compile(r"\s*(sum|count)\s*\((?!\s*distinct)[^()]*\)\s*", re.I)
+WHAT_IF = (
+    "If {day:%a} {day} had its usual {metric} of {usual:,.0f}, the week in"
+    " question would differ by {repaired:+.1%} from the week before, instead"
+    " of {change:+.1%}."
+)
 HEADER = "day | rows | usual rows | {metric} | copied rows | load record"
 
 DAYS_QUERY = """
 WITH counts AS (
-    SELECT day::date AS day, count({date}) AS rows, {formula} AS total
+    SELECT day::date AS day, count({date}) AS rows,
+        CASE WHEN count({date}) > 0 THEN {formula} END AS total
     FROM generate_series(%(oldest)s::date, %(last)s::date, '1 day') AS day
     LEFT JOIN {table} ON {date}::date = day::date AND {scope}
     GROUP BY 1
 )
 SELECT shown.day, shown.rows,
-    percentile_cont(0.5) WITHIN GROUP (ORDER BY earlier.rows) AS usual,
-    coalesce(shown.total, 0) AS total
+    percentile_cont(0.5) WITHIN GROUP (ORDER BY earlier.rows) AS usual_rows,
+    coalesce(shown.total, 0)::float AS total,
+    percentile_cont(0.5) WITHIN GROUP
+        (ORDER BY coalesce(earlier.total, 0)::float) AS usual_total
 FROM counts AS shown
 JOIN counts AS earlier ON extract(dow FROM earlier.day)
     = extract(dow FROM shown.day) AND earlier.day < %(first)s
@@ -47,6 +60,23 @@ RECORDS_QUERY = """
 SELECT * FROM {records}
 WHERE {day} >= %(first)s AND {day} < %(end)s ORDER BY {day}
 """
+
+
+@dataclass(frozen=True)
+class Day:
+    """What was counted for one day, beside the median of that weekday."""
+
+    date: date
+    rows: int
+    usual_rows: float
+    total: float
+    usual_total: float
+
+    @property
+    def is_odd(self) -> bool:
+        """Whether the day has far fewer or far more rows than usual."""
+        low, high = self.usual_rows * ODD_BELOW, self.usual_rows * ODD_ABOVE
+        return not low <= self.rows <= high
 
 
 def read_dates(scope: Scope) -> dict[str, object]:
@@ -96,26 +126,69 @@ def read_records(
 
 
 def write_days(database: Database, scope: Scope, table: str) -> str:
-    """Return one line for each of the fourteen days."""
+    """Return one line for each of the fourteen days, then what they mean."""
     dates = read_dates(scope)
-    days = database.query(fill(DAYS_QUERY, scope), dates).rows
+    found = database.query(fill(DAYS_QUERY, scope), dates).rows
+    days = [Day(*row) for row in found]
     copies = dict(database.query(fill(COPIES_QUERY, scope), dates).rows)
     records = read_records(database, table, dates)
     lines = [HEADER.format(metric=scope.metric.name)]
-    for day, rows, usual, total in days:
-        without_record = NO_RECORD if rows or usual else DAY_OFF
-        if day == scope.week:
+    for day in days:
+        without_record = NO_RECORD if day.rows or day.usual_rows else DAY_OFF
+        if day.date == scope.week:
             lines.append("--- the week in question ---")
         cells = (
-            f"{day} {day:%a}",
-            f"{rows}",
-            f"{usual:.0f}",
-            f"{total:.2f}",
-            f"{copies.get(day, 0)}",
-            records.get(day, without_record),
+            f"{day.date} {day.date:%a}",
+            f"{day.rows}",
+            f"{day.usual_rows:.0f}",
+            f"{day.total:.2f}",
+            f"{copies.get(day.date, 0)}",
+            records.get(day.date, without_record),
         )
         lines.append(" | ".join(cells))
-    return "\n".join([*lines, "", explain_days(scope)])
+    return "\n".join(
+        [*lines, "", *weigh_days(days, scope), explain_days(scope)]
+    )
+
+
+def weigh_days(days: list[Day], scope: Scope) -> list[str]:
+    """Say what the change would be if each odd day had been a usual one.
+
+    A fault in one day matters only when it is large enough to explain the
+    change. A model that has to work this out often leaves it out.
+
+    Args:
+        days: The days of both weeks.
+        scope: The number, the part of the company and the week.
+
+    Returns:
+        One line for each odd day that makes a clear difference. Nothing when
+        the days do not add up to a week, as with an average.
+    """
+    before = sum(day.total for day in days if day.date < scope.week)
+    after = sum(day.total for day in days if day.date >= scope.week)
+    if not ADDS_UP.fullmatch(scope.metric.formula) or before <= 0:
+        return []
+    change = after / before - 1
+    lines = []
+    for day in filter(lambda day: day.is_odd, days):
+        added = day.usual_total - day.total
+        if day.date >= scope.week:
+            repaired = (after + added) / before - 1
+        elif before + added > 0:
+            repaired = after / (before + added) - 1
+        else:
+            continue
+        if abs(repaired - change) >= SMALLEST_EFFECT:
+            line = WHAT_IF.format(
+                day=day.date,
+                metric=scope.metric.name,
+                usual=day.usual_total,
+                repaired=repaired,
+                change=change,
+            )
+            lines.append(line)
+    return lines
 
 
 def explain_days(scope: Scope) -> str:

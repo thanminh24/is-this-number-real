@@ -6,7 +6,7 @@ from conftest import BikeCompany
 
 from app.company.company_file import Company, Metric
 from app.company.database import Database
-from app.core.day_tool import day_tool
+from app.core.day_tool import NO_RECORD, day_tool
 from app.core.tools import Tool, ToolError
 
 VISITS = """
@@ -61,7 +61,7 @@ def test_shows_two_whole_weeks(tool: Tool) -> None:
         ("2025-03-24", ["20", "10", "10", "loaded 10"]),
         ("2025-03-25", ["10", "10", "0", "loaded 10"]),
         ("2025-03-26", ["2", "10", "0", "loaded 10"]),
-        ("2025-03-27", ["10", "10", "0", "no load record"]),
+        ("2025-03-27", ["10", "10", "0", NO_RECORD]),
     ],
 )
 def test_every_fault_is_visible(
@@ -73,8 +73,34 @@ def test_every_fault_is_visible(
 
 def test_a_day_that_is_always_empty_is_not_a_fault(tool: Tool) -> None:
     cells = read_day(tool.run(WHOLE), "2025-03-30")
-    assert cells[0] == "0"
+    assert (cells[0], cells[2]) == ("0", "0.00")
     assert cells[-1].endswith("as usual on a day without rows")
+
+
+def test_says_how_much_of_the_change_each_odd_day_explains(tool: Tool) -> None:
+    lines = [
+        line for line in tool.run(WHOLE).splitlines() if line.startswith("If")
+    ]
+    monday, wednesday = lines
+    assert "Mon 2025-03-24 had its usual visits of 10" in monday
+    assert "by -13.3% from the week before, instead of +3.3%" in monday
+    assert "Wed 2025-03-26" in wednesday
+    assert "by +16.7%" in wednesday
+
+
+def test_does_not_add_up_the_days_of_an_average(
+    bike_company: BikeCompany, tool: Tool
+) -> None:
+    average = Metric(
+        "visits", "Visits", "visits", "visited_on", "avg(visit_no)", ("city",)
+    )
+    company = Company(
+        "Bikes", bike_company.schema, (average,), (), "visit_loads", None
+    )
+    owner_login = Database(bike_company.owner_address, bike_company.schema)
+    text = day_tool(company, owner_login).run(WHOLE)
+    assert read_day(text, "2025-03-24")
+    assert "had its usual" not in text
 
 
 def test_counts_only_the_part_that_was_asked_for(tool: Tool) -> None:
