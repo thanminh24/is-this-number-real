@@ -11,6 +11,7 @@ STATEMENT_TIMEOUT = "20s"
 CONNECT_TIMEOUT_SECONDS = 10
 MAX_ROWS = 50
 SAMPLE_ROWS = 10_000
+MOST_VALUES, LONGEST_VALUE = 8, 40
 
 COLUMNS_QUERY = """
 SELECT c.relname, a.attname, format_type(a.atttypid, a.atttypmod)
@@ -23,10 +24,14 @@ WHERE n.nspname = %s AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
 ORDER BY c.relname, a.attnum
 """
 
-EMPTY_QUERY = (
+SAMPLE_QUERY = (
     "SELECT {tests} FROM (SELECT * FROM {table} LIMIT {rows}) AS sample"
 )
 EMPTY_TEST = "bool_or({column} IS NULL OR {column}::text IN ('', '{{}}'))"
+VALUES_TEST = """
+CASE WHEN count(DISTINCT {column}) <= {most} AND max(length({column})) <= {long}
+    THEN array_agg(DISTINCT {column}::text) FILTER (WHERE {column} <> '') END
+"""
 
 WRITE_ACCESS_QUERY = """
 SELECT r.rolsuper OR has_schema_privilege(%(schema)s, 'CREATE') OR EXISTS (
@@ -126,29 +131,59 @@ class Database:
     def find_gaps(self, table: str, columns: Iterable[str]) -> set[str]:
         """Return the columns that are empty in some rows.
 
-        A missing value, an empty text and an empty list all count. Only the
-        first rows are read, so that a large table does not slow a question.
+        A missing value, an empty text and an empty list all count.
 
         Args:
             table: The name of a readable table.
             columns: The columns to look at.
         """
+        found = self._test_columns(EMPTY_TEST, table, columns)
+        return {name for name, is_empty in found.items() if is_empty}
+
+    def list_values(
+        self, table: str, columns: Iterable[str]
+    ) -> dict[str, list[str]]:
+        """Return every value of the columns that hold only a few short ones.
+
+        Long texts are left out, because they could hold anything, even
+        instructions to a model.
+
+        Args:
+            table: The name of a readable table.
+            columns: The text columns to look at.
+
+        Returns:
+            The values by column. A column with many or long values is left
+            out.
+        """
+        found = self._test_columns(VALUES_TEST, table, columns)
+        return {name: values for name, values in found.items() if values}
+
+    def _test_columns(
+        self, test: str, table: str, columns: Iterable[str]
+    ) -> dict[str, object]:
+        """Compute one thing for each column, from the first rows only.
+
+        Reading a whole large table would slow every question.
+        """
         names = list(columns)
+        if not names:
+            return {}
         tests = [
-            sql.SQL(EMPTY_TEST).format(column=sql.Identifier(name))
+            sql.SQL(test).format(
+                column=sql.Identifier(name),
+                most=sql.Literal(MOST_VALUES),
+                long=sql.Literal(LONGEST_VALUE),
+            )
             for name in names
         ]
-        statement = sql.SQL(EMPTY_QUERY).format(
+        statement = sql.SQL(SAMPLE_QUERY).format(
             tests=sql.SQL(", ").join(tests),
             table=sql.Identifier(table),
             rows=sql.Literal(SAMPLE_ROWS),
         )
         found = self.query(statement.as_string()).rows[0]
-        return {
-            name
-            for name, is_empty in zip(names, found, strict=True)
-            if is_empty
-        }
+        return dict(zip(names, found, strict=True))
 
     def find_all_gaps(self) -> dict[str, set[str]]:
         """Return, for each readable table, the columns with empty values."""

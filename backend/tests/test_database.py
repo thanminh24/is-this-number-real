@@ -41,6 +41,24 @@ def test_finds_columns_with_empty_values(bike_company: BikeCompany) -> None:
     assert '"id" integer, "Top Price" integer (sometimes empty)' in text
 
 
+def test_lists_the_values_of_columns_with_only_a_few(
+    bike_company: BikeCompany,
+) -> None:
+    with connect_as_owner() as owner:
+        owner.execute(
+            f"CREATE TABLE {bike_company.schema}.plans AS"
+            " SELECT 'plan ' || n AS name, repeat('long ', 20) AS remark,"
+            " CASE WHEN n > 5 THEN '100k-1m' WHEN n > 2 THEN '<100k' END"
+            " AS volume FROM generate_series(1, 20) AS n"
+        )
+    database = Database(bike_company.owner_address, bike_company.schema)
+    columns = database.read_tables()["plans"]
+    assert describe_columns(database, "plans", columns) == (
+        '"name" text, "remark" text,'
+        ' "volume" text (values: 100k-1m, <100k; sometimes empty)'
+    )
+
+
 def test_percent_signs_need_no_escaping(database: Database) -> None:
     statement = "SELECT count(*) FROM \"Rides\" WHERE city LIKE '%noi'"
     assert database.query(statement).rows == ((60,),)

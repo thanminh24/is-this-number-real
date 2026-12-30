@@ -6,7 +6,8 @@ from app.company.company_file import Company
 from app.company.database import Database
 
 RULES_FILE = Path(__file__).with_name("answer-rules.md")
-GAP_MARK = " (sometimes empty)"
+GAP_MARK = "sometimes empty"
+TEXT_TYPES = ("text", "character")
 
 
 SHARED_RULES = """\
@@ -19,8 +20,8 @@ SHARED_RULES = """\
 def describe_tables(database: Database) -> str:
     """Write one line for each table with its columns and types.
 
-    Columns with empty values are marked. A model that only reads a note about
-    empty values forgets it when it writes the query.
+    Columns with empty values are marked, and columns with only a few values
+    list them. A model that has to look for this writes its query without it.
     """
     return "\n".join(
         f'- "{table}": {describe_columns(database, table, columns)}'
@@ -31,12 +32,26 @@ def describe_tables(database: Database) -> str:
 def describe_columns(
     database: Database, table: str, columns: dict[str, str]
 ) -> str:
-    """Write each column with its type, and mark those with empty values."""
+    """Write each column with its type and what is known about its values."""
     gaps = database.find_gaps(table, columns)
+    texts = [
+        name
+        for name, kind in columns.items()
+        if kind.startswith(TEXT_TYPES) and not kind.endswith("[]")
+    ]
+    values = database.list_values(table, texts)
     return ", ".join(
-        f'"{name}" {kind}{GAP_MARK if name in gaps else ""}'
+        f'"{name}" {kind}{write_marks(name in gaps, values.get(name, []))}'
         for name, kind in columns.items()
     )
+
+
+def write_marks(has_gaps: bool, values: list[str]) -> str:
+    """Write what is known about the values of a column, in brackets."""
+    marks = [f"values: {', '.join(values)}"] if values else []
+    if has_gaps:
+        marks.append(GAP_MARK)
+    return f" ({'; '.join(marks)})" if marks else ""
 
 
 def describe_company(company: Company, database: Database) -> str:
