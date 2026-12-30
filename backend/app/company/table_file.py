@@ -38,10 +38,20 @@ class Column:
 
 @dataclass(frozen=True)
 class Table:
+    """An uploaded table, with every cell still as text."""
+
     columns: tuple[Column, ...]
     rows: list[list[str]]
 
     def find(self, name: str) -> tuple[int, Column]:
+        """Find a column by name.
+
+        Returns:
+            The place of the column in each row, and the column.
+
+        Raises:
+            FileError: There is no such column.
+        """
         for place, column in enumerate(self.columns):
             if column.name == name:
                 return place, column
@@ -49,6 +59,18 @@ class Table:
 
 
 def read_table(file_name: str, content: bytes) -> Table:
+    """Read an uploaded file and describe its columns.
+
+    Args:
+        file_name: Used only for its ending: .xlsx, or anything else for text.
+        content: The bytes of the file.
+
+    Returns:
+        The columns and the rows, without empty rows.
+
+    Raises:
+        FileError: The file is damaged, empty or too wide.
+    """
     is_excel = PurePath(file_name).suffix.lower() == ".xlsx"
     lines = read_excel(content) if is_excel else read_csv(content)
     lines = [line for line in lines if any(line)]
@@ -64,6 +86,7 @@ def read_table(file_name: str, content: bytes) -> Table:
 
 
 def read_csv(content: bytes) -> list[list[str]]:
+    """Read text cells, and guess the character set and the separator."""
     try:
         text = content.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -92,6 +115,7 @@ def read_excel(content: bytes) -> list[list[str]]:
 
 
 def write_cell(value: object) -> str:
+    """Write an Excel value as text, and a time as its date."""
     if value is None:
         return ""
     if isinstance(value, datetime):
@@ -114,12 +138,14 @@ def clean_names(header: list[str]) -> list[str]:
 
 
 def fit_row(row: list[str], width: int) -> list[str]:
+    """Fill a short row with empty cells, and refuse a long one."""
     if any(row[width:]):
         raise FileError(f"A row has more than {width} cells: {row[:3]}")
     return row[:width] + [""] * (width - len(row))
 
 
 def describe_column(name: str, values: set[str]) -> Column:
+    """Work out from its values whether a column holds dates."""
     values = values - {""}
     if values and all(NUMBER.fullmatch(value) for value in values):
         return Column(name, "number")
@@ -128,10 +154,12 @@ def describe_column(name: str, values: set[str]) -> Column:
 
 
 def all_fit(values: set[str], order: str) -> bool:
+    """Tell whether every value is a date in this order."""
     return bool(values) and all(read_date(item, order) for item in values)
 
 
 def read_date(text: str, order: str) -> str | None:
+    """Write a date as year-month-day, or None when it does not fit."""
     for form in DATE_FORMATS[order]:
         try:
             return datetime.strptime(text, form).date().isoformat()
@@ -141,4 +169,5 @@ def read_date(text: str, order: str) -> str | None:
 
 
 def read_number(text: str) -> str | None:
+    """Remove money signs and commas, or None when nothing is left."""
     return text.translate(SIGNS) or None

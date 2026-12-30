@@ -27,6 +27,15 @@ LONGEST_THREAD = 40
 
 @dataclass(frozen=True)
 class Folders:
+    """Where the server finds what it shows.
+
+    Attributes:
+        page: The built web page.
+        examples: Runs that come with the project.
+        runs: Runs made on this computer.
+        scores: The table on the scores page.
+    """
+
     page: Path = PROJECT / "frontend" / "dist"
     examples: Path = PROJECT / "backend" / "replays"
     runs: Path = RUNS
@@ -34,6 +43,15 @@ class Folders:
 
 
 class Question(BaseModel):
+    """One message from the page.
+
+    Attributes:
+        text: What the person wrote.
+        system: Who answers a why question.
+        upload_id: The person's own data. None means the example company.
+        thread: The chat it belongs to. None starts a new one.
+    """
+
     text: str = Field(min_length=2, max_length=LONGEST_QUESTION)
     system: Literal["single", "team"] = "team"
     upload_id: str | None = None
@@ -41,6 +59,8 @@ class Question(BaseModel):
 
 
 class Label(BaseModel):
+    """A person's note on one saved run."""
+
     name: str
     text: str = Field(max_length=LONGEST_LABEL)
 
@@ -50,6 +70,16 @@ def create_app(
     runner: LiveRunner | None = None,
     uploads: Uploads | None = None,
 ) -> FastAPI:
+    """Build the server.
+
+    Args:
+        folders: Where to read files. Tests give their own.
+        runner: What runs the live questions.
+        uploads: Where uploaded data is kept.
+
+    Returns:
+        The application, with the web page when it has been built.
+    """
     folders = folders or Folders()
     uploads = uploads or Uploads()
     app = FastAPI(title="Capstone")
@@ -67,6 +97,8 @@ def create_app(
 
 
 def add_basics(app: FastAPI, folders: Folders) -> None:
+    """Add the health check and the scores."""
+
     @app.get("/api/health")
     def health() -> dict[str, str | bool]:
         """Say only whether a key is set, never the key itself."""
@@ -80,6 +112,8 @@ def add_basics(app: FastAPI, folders: Folders) -> None:
 
 
 def add_live(app: FastAPI, runner: LiveRunner, uploads: Uploads) -> None:
+    """Add starting a question and following its steps."""
+
     @app.post("/api/live")
     def start(question: Question) -> dict[str, str]:
         chosen = question.upload_id
@@ -108,6 +142,8 @@ def add_live(app: FastAPI, runner: LiveRunner, uploads: Uploads) -> None:
 
 
 def add_saved(app: FastAPI, group: str, saved: SavedRuns) -> None:
+    """Add a list of saved runs, and reading one of them."""
+
     @app.get(f"/api/{group}", name=f"list_{group}")
     def listed() -> list[dict]:
         return saved.listed()
@@ -121,6 +157,8 @@ def add_saved(app: FastAPI, group: str, saved: SavedRuns) -> None:
 
 
 def add_labels(app: FastAPI, saved: SavedRuns) -> None:
+    """Add reading and writing the notes on saved runs."""
+
     @app.get("/api/labels")
     def labels() -> dict[str, str]:
         return saved.labels()
@@ -135,4 +173,5 @@ def add_labels(app: FastAPI, saved: SavedRuns) -> None:
 
 
 def main() -> None:
+    """Start the server on this computer only."""
     uvicorn.run(create_app(), host=HOST, port=PORT)

@@ -38,6 +38,8 @@ data cannot show |
 
 
 def sort_tool() -> Tool:
+    """Build the tool that returns the kind and the full question."""
+
     def submit(arguments: dict) -> str:
         kind = arguments["kind"]
         if kind not in KINDS:
@@ -58,7 +60,17 @@ def sort_tool() -> Tool:
 def sort_message(
     message: str, conversation: str, sources: Sources, run: Run
 ) -> dict:
-    """Return the kind, the complete question, and a reply for small talk."""
+    """Find out what the person wants.
+
+    Args:
+        message: What the person wrote.
+        conversation: The last turns of the chat as text, or nothing.
+        sources: The company, so that names in the message make sense.
+        run: Where steps and tokens are recorded.
+
+    Returns:
+        The kind, the complete question, and a reply for small talk.
+    """
     company = describe_company(sources.company, sources.analyst)
     agent = Agent(NAME, SORT.format(company=company), (), sort_tool())
     task = f"Last message: {message}"

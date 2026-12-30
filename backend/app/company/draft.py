@@ -11,6 +11,7 @@ MAX_GROUPS = 6
 
 
 def columns_of_type(columns: dict[str, str], types: tuple) -> list[str]:
+    """List the columns whose type starts with one of these words."""
     return [
         name
         for name, column_type in columns.items()
@@ -19,6 +20,7 @@ def columns_of_type(columns: dict[str, str], types: tuple) -> list[str]:
 
 
 def draft_metric(table: str, columns: dict[str, str]) -> list[str]:
+    """Guess one number for a table. Nothing when it has no date."""
     dates = columns_of_type(columns, DATE_TYPES)
     numbers = columns_of_type(columns, NUMBER_TYPES)
     if not dates:

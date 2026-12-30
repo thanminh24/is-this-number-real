@@ -28,6 +28,7 @@ def read_turns(chats: Path, thread: str) -> list[dict]:
 
 
 def write_conversation(turns: list[dict]) -> str:
+    """Write the last turns as text for the front desk."""
     lines = []
     for turn in turns[-REMEMBERED_TURNS:]:
         report = turn["report"]
@@ -49,6 +50,7 @@ def find_queries(turn: dict) -> list[dict]:
 
 
 def show_queries(turns: list[dict]) -> dict:
+    """Return the queries of the latest turn that has any."""
     for turn in reversed(turns):
         if queries := find_queries(turn):
             return {"text": QUERIES, "claims": [], "queries": queries}
@@ -58,7 +60,22 @@ def show_queries(turns: list[dict]) -> dict:
 def answer_message(
     message: str, system: str, turns: list[dict], sources: Sources, run: Run
 ) -> dict:
-    """A why question gets a verdict. Every other one gets a plain reply."""
+    """Answer one message. Only a why question gets a verdict.
+
+    Args:
+        message: What the person wrote.
+        system: Who explains a change: "single" or "team".
+        turns: The earlier turns of this chat, oldest first.
+        sources: What the agents may read.
+        run: Where steps and tokens are recorded.
+
+    Returns:
+        A report with a verdict, or a reply with only a text.
+
+    Raises:
+        AgentError: An agent gave no usable answer.
+        ModelError: The model server failed.
+    """
     conversation = write_conversation(turns)
     sorted_message = front_desk.sort_message(
         message, conversation, sources, run

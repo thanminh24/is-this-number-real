@@ -12,9 +12,11 @@ class SavedRuns:
     """A folder of run files, one level or more deep."""
 
     def __init__(self, folder: Path) -> None:
+        """Read runs from this folder and the folders in it."""
         self.folder = folder
 
     def listed(self) -> list[dict]:
+        """Return a short line about every run."""
         entries = []
         for path in sorted(self.folder.glob("**/*-[0-9]*.json")):
             entry = json.loads(path.read_text())
@@ -24,7 +26,11 @@ class SavedRuns:
         return entries
 
     def read(self, name: str) -> dict:
-        """Raise KeyError for any name that leaves the folder."""
+        """Return one run in full.
+
+        Raises:
+            KeyError: There is no such run, or the name leaves the folder.
+        """
         parts = name.split("/")
         if not all(is_safe(part) for part in parts):
             raise KeyError(name)
@@ -34,10 +40,16 @@ class SavedRuns:
         return json.loads(path.read_text()) | {"name": name}
 
     def labels(self) -> dict[str, str]:
+        """Return the notes, by the name of the run."""
         path = self.folder / LABELS_NAME
         return json.loads(path.read_text()) if path.exists() else {}
 
     def save_label(self, name: str, text: str) -> None:
+        """Write a note on one run.
+
+        Raises:
+            KeyError: There is no such run.
+        """
         self.read(name)
         labels = self.labels() | {name: text}
         path = self.folder / LABELS_NAME
@@ -45,15 +57,18 @@ class SavedRuns:
 
 
 def is_safe(part: str) -> bool:
+    """Accept plain names only, never '..' or a hidden file."""
     return bool(SAFE_NAME.fullmatch(part)) and not part.startswith(".")
 
 
 def is_right(entry: dict) -> bool | None:
+    """Return the main score, or None for a run without one."""
     score = entry.get("score", {})
     return score.get("right_verdict", score.get("right"))
 
 
 def shorten(name: str, entry: dict) -> dict:
+    """Keep only what the list on the page shows."""
     return {
         "name": name,
         "thread": entry.get("thread") or name,

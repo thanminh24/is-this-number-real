@@ -18,6 +18,15 @@ ADDRESS_NAME = "DATABASE_URL"
 
 
 def check_company(path: Path, address: str) -> list[str]:
+    """Check a company file against its database.
+
+    Args:
+        path: Where company.toml is.
+        address: The PostgreSQL address with a read-only login.
+
+    Returns:
+        One sentence for each problem. Empty when the company is ready.
+    """
     company = load_company(path)
     database = Database(address, company.schema)
     if database.can_write():
@@ -29,6 +38,7 @@ def check_company(path: Path, address: str) -> list[str]:
 
 
 def formula_problems(metrics: tuple, database: Database) -> list[str]:
+    """Try each formula on one row, and list those that fail."""
     problems = []
     for metric in metrics:
         try:
@@ -39,6 +49,16 @@ def formula_problems(metrics: tuple, database: Database) -> list[str]:
 
 
 def write_draft(path: Path, address: str, schema: str) -> None:
+    """Write a first company.toml for the user to correct.
+
+    Args:
+        path: Where to write the file.
+        address: The PostgreSQL address with a read-only login.
+        schema: The schema that holds the tables.
+
+    Raises:
+        CompanyError: The login can change data, which is not safe.
+    """
     database = Database(address, schema)
     if database.can_write():
         raise CompanyError("This login can change data. Use a read-only login.")
@@ -47,6 +67,7 @@ def write_draft(path: Path, address: str, schema: str) -> None:
 
 
 def main() -> int:
+    """Draft the file when it is missing, and check it when it exists."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", type=Path, help="where company.toml is")
     parser.add_argument("--schema", default="public")

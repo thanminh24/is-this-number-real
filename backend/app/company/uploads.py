@@ -60,14 +60,33 @@ class Choice:
 
 
 class Uploads:
+    """Every upload, with its files, its schema and its login.
+
+    Attributes:
+        folder: Where the files of each upload are kept.
+        owner: The database address that may create schemas and logins.
+    """
+
     def __init__(
         self, folder: Path = DATA / "uploads", owner: str | None = None
     ) -> None:
+        """Use the local folder and database unless others are given."""
         self.folder = folder
         self.owner = owner or os.environ.get("DATABASE_OWNER_URL", LOCAL_OWNER)
 
     def add_table(self, file_name: str, content: bytes) -> dict:
-        """Save the file and describe it. Nothing is in the database yet."""
+        """Save the file and describe it. Nothing is in the database yet.
+
+        Args:
+            file_name: The name the person's file had.
+            content: The bytes of the file.
+
+        Returns:
+            The new upload_id, the columns, the row count and a few sample rows.
+
+        Raises:
+            FileError: The file has the wrong ending or cannot be read.
+        """
         ending = PurePath(file_name).suffix.lower()
         if ending not in TABLE_ENDINGS:
             raise FileError(f"Use one of these: {', '.join(TABLE_ENDINGS)}")
@@ -86,7 +105,19 @@ class Uploads:
         }
 
     def finish(self, upload_id: str, choice: Choice) -> dict:
-        """Load the table with the chosen date and amount."""
+        """Load the table with the chosen date and amount.
+
+        Args:
+            upload_id: What add_table returned.
+            choice: Which columns hold the date and the amount.
+
+        Returns:
+            The same description as describe.
+
+        Raises:
+            MissingUploadError: There is no such upload.
+            FileError: It is already loaded, or the choice does not fit.
+        """
         place = self._place(upload_id)
         if (place / "company.toml").exists():
             raise FileError("This data is already loaded.")
@@ -101,6 +132,12 @@ class Uploads:
         return self.describe(upload_id)
 
     def add_note(self, upload_id: str, file_name: str, content: bytes) -> dict:
+        """Save a document beside the table, as text.
+
+        Raises:
+            MissingUploadError: There is no such upload.
+            FileError: The document has the wrong ending or holds no text.
+        """
         path = PurePath(file_name)
         if path.suffix.lower() not in NOTE_ENDINGS:
             raise FileError(f"Use one of these: {', '.join(NOTE_ENDINGS)}")
@@ -111,17 +148,20 @@ class Uploads:
         return self.describe(upload_id)
 
     def describe(self, upload_id: str) -> dict:
+        """Return the id, the name and the note names of an upload."""
         place = self._place(upload_id)
         company = load_company(place / "company.toml")
         notes = sorted(path.name for path in place.glob("documents/*.md"))
         return {"upload_id": upload_id, "name": company.name, "notes": notes}
 
     def listed(self) -> list[dict]:
+        """Describe every loaded upload, newest first."""
         files = self.folder.glob("*/company.toml")
         newest = sorted(files, key=lambda path: -path.stat().st_mtime)
         return [self.describe(path.parent.name) for path in newest]
 
     def open(self, upload_id: str) -> Sources:
+        """Return what the agents may read, with this upload's own login."""
         place = self._place(upload_id)
         company = load_company(place / "company.toml")
         address = make_conninfo(
@@ -132,6 +172,7 @@ class Uploads:
         return Sources(company, Database(address, company.schema))
 
     def remove(self, upload_id: str) -> None:
+        """Delete the schema, the login and the files of an upload."""
         place = self._place(upload_id)
         name = sql.Identifier(schema_name(upload_id))
         with psycopg.connect(self.owner) as connection:
@@ -150,12 +191,14 @@ class Uploads:
                 shutil.rmtree(place)
 
     def _place(self, upload_id: str) -> Path:
+        """Return the folder of an upload, and refuse any other path."""
         place = self.folder / upload_id
         if not UPLOAD_ID.fullmatch(upload_id) or not place.is_dir():
             raise MissingUploadError(upload_id)
         return place
 
     def _load(self, upload_id: str, table: Table, password: str) -> None:
+        """Create the schema, the table and its login, then fill it."""
         name = sql.Identifier(schema_name(upload_id))
         target = sql.SQL("{}.{}").format(name, sql.Identifier(TABLE_NAME))
         columns = sql.SQL(", ").join(
@@ -182,6 +225,7 @@ class Uploads:
 def copy_rows(
     connection: psycopg.Connection, target: sql.Composed, table: Table
 ) -> None:
+    """Send every row to the new table."""
     command = sql.SQL("COPY {} FROM STDIN").format(target)
     with connection.cursor() as cursor, cursor.copy(command) as copy:
         for row in convert_rows(table):
@@ -189,6 +233,7 @@ def copy_rows(
 
 
 def convert_rows(table: Table) -> Iterator[list[str | None]]:
+    """Give each cell the form its column needs, row by row."""
     for row in table.rows:
         yield [
             convert(cell, column)
@@ -197,6 +242,7 @@ def convert_rows(table: Table) -> Iterator[list[str | None]]:
 
 
 def convert(cell: str, column: Column) -> str | None:
+    """Write one cell for the database. An empty cell becomes None."""
     if not cell:
         return None
     if column.kind == "number":
@@ -207,10 +253,16 @@ def convert(cell: str, column: Column) -> str | None:
 
 
 def schema_name(upload_id: str) -> str:
+    """Return the name of the schema and of the login of an upload."""
     return f"upload_{upload_id}"
 
 
 def check_choice(table: Table, choice: Choice) -> None:
+    """Refuse a date or amount column that does not hold what it should.
+
+    Raises:
+        FileError: The column is missing, or its values are of another kind.
+    """
     _, date = table.find(choice.date)
     if choice.date_order not in date.date_orders:
         raise FileError(f"{choice.date} does not hold dates in that order.")
@@ -231,6 +283,7 @@ def set_kinds(table: Table, choice: Choice) -> Table:
 
 
 def write_company(table: Table, choice: Choice, schema: str) -> str:
+    """Write company.toml with two numbers: the total and the rows."""
     groups = [item.name for item in table.columns if item.kind == "text"]
     shared = [
         f'table = "{TABLE_NAME}"',
@@ -258,10 +311,20 @@ def write_company(table: Table, choice: Choice, schema: str) -> str:
 
 
 def quote(value: str | list[str]) -> str:
+    """Write a text or a list so that TOML can read it."""
     return json.dumps(value, ensure_ascii=False)
 
 
 def read_note(ending: str, content: bytes) -> str:
+    """Read a document as text.
+
+    Args:
+        ending: The file ending, such as .pdf.
+        content: The bytes of the file.
+
+    Raises:
+        FileError: The PDF is damaged, or holds pictures only.
+    """
     if ending != ".pdf":
         return content.decode("utf-8", errors="replace")
     try:

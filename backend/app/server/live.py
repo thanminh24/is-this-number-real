@@ -40,7 +40,15 @@ class NotReadyError(RuntimeError):
 
 @dataclass
 class LiveRun:
-    """What the page reads while the agents work."""
+    """What the page reads while the agents work.
+
+    Attributes:
+        run_id: The time of the start, which is also the file name.
+        events: Every step so far. The agents add to it.
+        result: The report and the full record, once finished.
+        error: Why it stopped without an answer.
+        started: The clock at the start, for counting seconds.
+    """
 
     run_id: str
     question: str
@@ -55,6 +63,7 @@ class LiveRun:
 
     @property
     def is_over(self) -> bool:
+        """Whether the run ended, with or without an answer."""
         return self.result is not None or self.error is not None
 
     def describe(self, after: int) -> dict:
@@ -66,7 +75,12 @@ class LiveRun:
 
 
 def open_company() -> Sources:
-    """Open the company named in the settings, or the local example."""
+    """Open the company named in the settings, or the local example.
+
+    Raises:
+        NotReadyError: The database cannot be reached, a login can write, or
+            company.toml does not match the tables.
+    """
     company_file = os.environ.get("COMPANY_FILE", str(DEFAULT_COMPANY))
     company = load_company(Path(company_file))
     analyst = open_login("ANALYST_DATABASE_URL", "analyst", company.schema)
@@ -83,6 +97,7 @@ def open_company() -> Sources:
 
 
 def open_login(name: str, user: str, schema: str) -> Database:
+    """Use the address from the environment, or the local database."""
     address = os.environ.get(name, LOCAL_DATABASE.format(user=user))
     return Database(address, schema)
 
@@ -98,6 +113,13 @@ class LiveRunner:
         ),
         chats: Path = CHATS,
     ) -> None:
+        """Keep how to open the company and the model, but open neither yet.
+
+        Args:
+            open_sources: Opens the usual company.
+            open_client: Opens the model.
+            chats: The folder for finished chats.
+        """
         self.chats = chats
         self.open_sources = open_sources
         self.open_client = open_client
@@ -105,14 +127,26 @@ class LiveRunner:
         self._busy = threading.Lock()
 
     def current(self) -> LiveRun | None:
-        """The question the agents are working on now."""
+        """Return the question the agents are working on now."""
         working = (run for run in self.runs.values() if not run.is_over)
         return next(working, None)
 
     def start(
         self, asked: Asked, open_sources: Callable[[], Sources] | None = None
     ) -> LiveRun:
-        """Use the usual company, unless another one is given."""
+        """Start one question in the background.
+
+        Args:
+            asked: The message.
+            open_sources: Opens other data than the usual company.
+
+        Returns:
+            The run, which changes while the agents work.
+
+        Raises:
+            NotReadyError: Another question is running, or a setting is wrong.
+            MissingUploadError: The chosen upload was removed.
+        """
         if not self._busy.acquire(blocking=False):
             raise NotReadyError("Another question is running. Try again soon.")
         try:
@@ -141,6 +175,7 @@ class LiveRunner:
         return live
 
     def _work(self, live: LiveRun, sources: Sources, run: Run) -> None:
+        """Answer the question, save it, and let the next one in."""
         try:
             turns = read_turns(self.chats, live.thread)
             report = answer_message(
@@ -160,6 +195,7 @@ class LiveRunner:
             self._busy.release()
 
     def _save(self, live: LiveRun, result: dict) -> None:
+        """Write the finished run as one turn of its chat."""
         about = {
             "title": live.question,
             "question": live.question,

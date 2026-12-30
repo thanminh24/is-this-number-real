@@ -17,6 +17,8 @@ Content = Annotated[bytes, Body(media_type="application/octet-stream")]
 
 
 class Setup(BaseModel):
+    """The person's choice of columns, as the page sends it."""
+
     name: str = Field(min_length=1, max_length=LONGEST_NAME)
     date: str
     date_order: str
@@ -24,11 +26,14 @@ class Setup(BaseModel):
 
 
 def check_size(content: bytes) -> None:
+    """Refuse a file that is too large to read into memory."""
     if len(content) > LARGEST_FILE:
         raise FileError("The file is larger than 50 MB.")
 
 
 def add_problems(app: FastAPI) -> None:
+    """Turn each known error into a clear answer for the page."""
+
     @app.exception_handler(FileError)
     def explain(request: Request, error: FileError) -> JSONResponse:
         return JSONResponse({"detail": str(error)}, UNUSABLE)
@@ -44,6 +49,7 @@ def add_problems(app: FastAPI) -> None:
 
 
 def add_uploads(app: FastAPI, uploads: Uploads) -> None:
+    """Add uploading, choosing columns, adding notes and removing."""
     add_problems(app)
 
     @app.get("/api/uploads")

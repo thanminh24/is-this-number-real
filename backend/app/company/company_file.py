@@ -25,6 +25,17 @@ class Metric:
 
 @dataclass(frozen=True)
 class Company:
+    """What company.toml says about one company.
+
+    Attributes:
+        name: The company name, as people know it.
+        schema: The PostgreSQL schema that holds its tables.
+        metrics: The numbers that people ask about.
+        notes: Facts every agent is told, such as how a week is counted.
+        load_records: The table that records each data load, if there is one.
+        documents: The folder with the company's notes, if there is one.
+    """
+
     name: str
     schema: str
     metrics: tuple[Metric, ...]
@@ -34,6 +45,7 @@ class Company:
 
 
 def to_metric(name: str, entry: dict) -> Metric:
+    """Turn one [metrics.name] block of the file into a metric."""
     return Metric(
         name=name,
         description=entry["description"],
@@ -45,6 +57,17 @@ def to_metric(name: str, entry: dict) -> Metric:
 
 
 def load_company(path: Path) -> Company:
+    """Read company.toml.
+
+    Args:
+        path: Where the file is. Its documents folder is relative to it.
+
+    Returns:
+        The company, not yet checked against a database.
+
+    Raises:
+        CompanyError: A required setting is missing.
+    """
     entries = tomllib.loads(path.read_text())
     folder = entries.get("documents")
     try:
@@ -64,6 +87,15 @@ def load_company(path: Path) -> Company:
 
 
 def find_problems(company: Company, tables: Tables) -> list[str]:
+    """Compare the settings with the real tables and folders.
+
+    Args:
+        company: What company.toml says.
+        tables: Each table with its columns, from the database.
+
+    Returns:
+        One sentence for each problem. Empty when all is well.
+    """
     problems = [
         problem
         for metric in company.metrics
@@ -77,6 +109,7 @@ def find_problems(company: Company, tables: Tables) -> list[str]:
 
 
 def metric_problems(metric: Metric, tables: Tables) -> list[str]:
+    """List the table or columns of a metric that do not exist."""
     if metric.table not in tables:
         return [f"{metric.name}: no table {metric.table}"]
     columns = tables[metric.table]

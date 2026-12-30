@@ -38,6 +38,14 @@ class DatabaseError(RuntimeError):
 
 @dataclass(frozen=True)
 class QueryResult:
+    """The rows of one query.
+
+    Attributes:
+        columns: The column names.
+        rows: At most MAX_ROWS rows.
+        has_more: Whether rows were left out.
+    """
+
     columns: tuple[str, ...]
     rows: tuple[tuple, ...]
     has_more: bool
@@ -47,6 +55,12 @@ class Database:
     """Open a short read-only connection for each query."""
 
     def __init__(self, address: str, schema: str = "public") -> None:
+        """Remember where to connect. No connection is opened yet.
+
+        Args:
+            address: The PostgreSQL address with a read-only login.
+            schema: The schema whose tables may be read.
+        """
         self._address = address
         self.schema = schema
 
@@ -67,7 +81,18 @@ class Database:
     def query(
         self, statement: str, values: tuple | dict | None = None
     ) -> QueryResult:
-        """Run one SELECT. A cursor cannot hold any other kind of command."""
+        """Run one SELECT. A cursor cannot hold any other kind of command.
+
+        Args:
+            statement: The SQL text.
+            values: Values for the placeholders in the text.
+
+        Returns:
+            The first rows, and whether there were more.
+
+        Raises:
+            DatabaseError: The query is wrong, took too long, or was refused.
+        """
         try:
             with self._cursor() as cursor:
                 cursor.execute(statement.strip().rstrip(";"), values)
@@ -92,11 +117,13 @@ class Database:
         return tables
 
     def can_write(self) -> bool:
+        """Tell whether this login could change any data."""
         values = {"schema": self.schema}
         return self.query(WRITE_ACCESS_QUERY, values).rows[0][0]
 
 
 def describe(error: psycopg.Error) -> str:
+    """Turn a database error into one line without private details."""
     message = error.diag.message_primary
     if message is None:
         return "Cannot reach the database"
