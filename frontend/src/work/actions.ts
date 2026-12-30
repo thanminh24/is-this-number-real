@@ -1,0 +1,31 @@
+import type { Step } from "../api";
+
+export type Action = { step: Step; outcome?: Step; triedAgain: boolean };
+
+function callKey(step: Step): string {
+  return `${step.agent}/${step.tool}/${step.call_id}`;
+}
+
+export function listActions(steps: Step[]): Action[] {
+  const outcomes = new Map(
+    steps
+      .filter((step) => step.call_id && step.kind !== "called")
+      .map((step) => [callKey(step), step]),
+  );
+  return steps
+    .filter((step) => step.kind === "said" || step.kind === "called" || !step.call_id)
+    .map((step) => {
+      const outcome = step.call_id ? outcomes.get(callKey(step)) : undefined;
+      return {
+        step,
+        outcome,
+        triedAgain: outcome?.kind === "failed" && workedLater(steps, outcome),
+      };
+    });
+}
+
+function workedLater(steps: Step[], failed: Step): boolean {
+  return steps
+    .slice(steps.indexOf(failed) + 1)
+    .some((step) => step.kind === "got" && step.agent === failed.agent && step.tool === failed.tool);
+}

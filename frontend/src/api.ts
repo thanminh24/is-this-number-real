@@ -68,7 +68,9 @@ export async function load<T>(path: string, body?: unknown): Promise<T> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   };
-  const reply = await fetch(path, options);
+  const reply = await fetch(path, options).catch(() => {
+    throw new Error("The server cannot be reached. Check that it is running.");
+  });
   if (reply.ok) return reply.json() as Promise<T>;
   const problem = await reply.json().catch(() => ({}));
   const detail = typeof problem.detail === "string" ? problem.detail : null;
