@@ -50,7 +50,7 @@ class DocumentFolder:
 
         Returns:
             How many documents match, then the name and first lines of the best
-            ones. The more different words a document holds, the higher it comes.
+            ones. A document that holds more of the words comes higher.
         """
         wanted = split_words(words)
         counts = {
