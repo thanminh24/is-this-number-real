@@ -40,8 +40,4 @@ def query_tool(sources: Sources) -> Tool:
 
 
 def source_tools(sources: Sources) -> tuple[Tool, ...]:
-    return (
-        query_tool(sources),
-        *load_tool(sources),
-        *reading_tools(sources),
-    )
+    return (query_tool(sources), *load_tool(sources), *reading_tools(sources))

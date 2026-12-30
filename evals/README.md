@@ -16,7 +16,7 @@ Load the [Iowa example](../examples/iowa/README.md) first.
 uv run python -m evals.changes.make development    # then: locked
 uv run python -m evals.dabstep.download
 uv run python -m evals.dabstep.questions development    # then: locked
-uv run python -m evals.changes.run fixed-rules
+uv run python -m evals.run changes fixed-rules my-rules --times 1
 ```
 
 The same code and data always give the same cases. They are saved in `data/`,
@@ -29,8 +29,8 @@ Every run is saved in `runs/`. Start the same label again to continue.
 
 ```bash
 uv run python -m examples.payments.load
-uv run python -m evals.changes.run_agents single my-label
-uv run python -m evals.dabstep.run_agents single my-label
+uv run python -m evals.run changes single my-label
+uv run python -m evals.run payments single my-label
 ```
 
 ## Rules every system gets

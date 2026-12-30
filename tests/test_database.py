@@ -45,9 +45,7 @@ def test_refuses_anything_but_one_allowed_select(
         database.query(statement)
 
 
-def test_owner_login_is_also_held_to_reading(
-    bike_company: BikeCompany,
-) -> None:
+def test_owner_login_is_also_held_to_reading(bike_company: BikeCompany) -> None:
     database = Database(bike_company.owner_address, bike_company.schema)
     with pytest.raises(DatabaseError):
         database.query('SELECT 1; COMMIT; DELETE FROM "Rides"')

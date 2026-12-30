@@ -35,9 +35,7 @@ def test_set_is_complete_and_balanced(
     assert set(verdicts.values()) == {SIZES[name] // len(VERDICTS)}
 
 
-def test_sets_share_no_kind_part_or_place(
-    sets: dict[str, list[Case]],
-) -> None:
+def test_sets_share_no_kind_part_or_place(sets: dict[str, list[Case]]) -> None:
     development, locked = sets["development"], sets["locked"]
     for shared in (
         {case.kind for case in development} & {case.kind for case in locked},

@@ -1,5 +1,6 @@
 """Check the loop, the tools and the proof rules without a model server."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -70,6 +71,16 @@ def test_bad_calls_become_messages_not_crashes() -> None:
     ]
 
 
+def test_a_list_sent_as_text_is_unpacked() -> None:
+    as_text = REPORT | {"claims": json.dumps(REPORT["claims"])}
+    model = ScriptedModel(
+        reply_with(("echo", {"word": "closed"})),
+        reply_with(("submit_report", as_text)),
+    )
+    report, _ = work(model)
+    assert report == REPORT
+
+
 def test_near_the_limit_only_the_finish_tool_is_left() -> None:
     model = ScriptedModel(
         reply_with(("echo", {"word": "closed"})),
@@ -108,18 +119,18 @@ def test_documents_outside_the_folder_stay_closed(tmp_path: Path) -> None:
     (folder / "strike.md").write_text("# Drivers strike\n\nNo deliveries.")
     (folder / "truth.json").write_text("strike")
     search, read = document_tools(DocumentFolder(folder))
-    found = search.call({"words": "strike deliveries"})
+    found = search.run({"words": "strike deliveries"})
     assert found.startswith("1 of 1 documents match.\n\n[strike.md]")
-    assert "No deliveries" in read.call({"name": "strike.md"})
+    assert "No deliveries" in read.run({"name": "strike.md"})
     for name in ("../secret.md", "truth.json"):
         with pytest.raises(ToolError, match="No such document"):
-            read.call({"name": name})
+            read.run({"name": name})
 
 
 def test_sql_tool_explains_mistakes(bike_company: BikeCompany) -> None:
     database = Database(bike_company.reader_address, bike_company.schema)
     tool = sql_tool("query_data", "Query.", database)
-    text = tool.call({"query": 'SELECT count(*) AS rides FROM "Rides"'})
+    text = tool.run({"query": 'SELECT count(*) AS rides FROM "Rides"'})
     assert text == "rides\n120"
     with pytest.raises(ToolError, match="does not exist"):
-        tool.call({"query": "SELECT nothing_here FROM rides"})
+        tool.run({"query": "SELECT nothing_here FROM rides"})

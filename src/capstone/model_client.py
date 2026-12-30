@@ -1,6 +1,7 @@
 """Send chat requests with tools to an OpenAI-style model server."""
 
 import json
+import threading
 import time
 from dataclasses import dataclass
 
@@ -11,9 +12,14 @@ from capstone.settings import ModelSettings
 TIMEOUT_SECONDS = 60
 MAX_ATTEMPTS = 6
 FIRST_WAIT_SECONDS = 2
+TOO_MANY_REQUESTS = 429
+LONGER_WHEN_REFUSED = 5
+REQUESTS_PER_MINUTE = 30
+SECONDS_PER_MINUTE = 60
 MAX_OUTPUT_TOKENS = 1_500
 MAX_ERROR_LENGTH = 300
-RETRY_STATUS_CODES = (408, 429, 500, 502, 503, 504)
+NO_REPLY = 0
+RETRY_STATUS_CODES = (NO_REPLY, 408, TOO_MANY_REQUESTS, 500, 502, 503, 504)
 
 
 class ModelError(RuntimeError):
@@ -66,6 +72,22 @@ def parse_reply(body: dict) -> ModelReply:
     )
 
 
+class Pace:
+    """Spread requests evenly, because the free service refuses bursts."""
+
+    def __init__(self, per_minute: float) -> None:
+        self._gap = SECONDS_PER_MINUTE / per_minute
+        self._next_start = 0.0
+        self._lock = threading.Lock()
+
+    def wait(self) -> None:
+        with self._lock:
+            now = time.monotonic()
+            start = max(now, self._next_start)
+            self._next_start = start + self._gap
+        time.sleep(start - now)
+
+
 class ModelClient:
     """Keep one connection and retry only when the server is at fault."""
 
@@ -76,6 +98,7 @@ class ModelClient:
         first_wait: float = FIRST_WAIT_SECONDS,
     ) -> None:
         self.model_name = settings.name
+        self.pace = Pace(REQUESTS_PER_MINUTE)
         self.first_wait = first_wait
         self.http = httpx.Client(
             base_url=settings.base_url,
@@ -99,19 +122,26 @@ class ModelClient:
         return parse_reply(self._post(request))
 
     def _post(self, request: dict) -> dict:
-        problem = ""
-        for attempt in range(MAX_ATTEMPTS):
-            if attempt:
-                time.sleep(self.first_wait * 2 ** (attempt - 1))
-            try:
-                reply = self.http.post("/chat/completions", json=request)
-            except httpx.TransportError as error:
-                problem = type(error).__name__
-                continue
-            if reply.is_success:
-                return reply.json()
-            problem = f"HTTP {reply.status_code}"
-            problem += f": {reply.text[:MAX_ERROR_LENGTH]}"
-            if reply.status_code not in RETRY_STATUS_CODES:
+        wait = self.first_wait
+        for _ in range(MAX_ATTEMPTS):
+            self.pace.wait()
+            body, problem, code = self._send(request)
+            if body is not None:
+                return body
+            if code not in RETRY_STATUS_CODES:
                 break
+            is_refused = code == TOO_MANY_REQUESTS
+            time.sleep(wait * (LONGER_WHEN_REFUSED if is_refused else 1))
+            wait *= 2
         raise ModelError(problem)
+
+    def _send(self, request: dict) -> tuple[dict | None, str, int]:
+        """Return the reply, or the problem and its status code."""
+        try:
+            reply = self.http.post("/chat/completions", json=request)
+        except httpx.TransportError as error:
+            return None, type(error).__name__, NO_REPLY
+        if reply.is_success:
+            return reply.json(), "", reply.status_code
+        problem = f"HTTP {reply.status_code}: {reply.text[:MAX_ERROR_LENGTH]}"
+        return None, problem, reply.status_code

@@ -9,7 +9,15 @@ from pathlib import Path
 
 from evals.dabstep import solver
 from evals.dabstep.download import TARGET
-from evals.dabstep.shapes import LIST, NUMBER, SETS, Shape, month_name
+from evals.dabstep.shapes import (
+    LIST,
+    NUMBER,
+    SETS,
+    Shape,
+    during,
+    month_name,
+    shapes_in,
+)
 from evals.dabstep.solver import Dataset, load_dataset
 
 QUESTIONS_FOLDER = Path(__file__).resolve().parents[2] / "data" / "questions"
@@ -49,31 +57,26 @@ def draw_values(shape: Shape, dataset: Dataset, chance: random.Random) -> dict:
         "type": chance.choice(types),
         "rule": chance.choice(dataset.rules).rule_id,
     }
-    if "rule_used" in shape.inputs:
-        used = solver.rule_ids_for_month(
-            dataset, payment.merchant, payment.month
-        )
+    if shape.needs_used_rule:
+        wanted = during({"month": payment.month})
+        used = solver.rule_ids(dataset, payment.merchant, wanted)
         values["rule"] = chance.choice(sorted(used))
-    wanted = {name.split("_")[-1] for name in shape.inputs}
-    wanted |= {"rule"} if "rule_used" in shape.inputs else set()
-    return {name: values[name] for name in sorted(wanted) if name in values}
+    return {name: values[name] for name in sorted(shape.inputs)}
 
 
 def write_answer(shape: Shape, value: object) -> str:
-    if shape.answer_type == LIST:
+    answer_type, decimals = shape.answer
+    if answer_type == LIST:
         return ", ".join(str(item) for item in sorted(value))
-    if shape.answer_type == NUMBER:
-        return f"{value:.{shape.decimals}f}"
-    return str(value)
+    return f"{value:.{decimals}f}" if answer_type == NUMBER else str(value)
 
 
 def is_useful(shape: Shape, value: object) -> bool:
     """Leave out empty lists and changes that change nothing."""
-    if shape.answer_type == LIST:
-        return bool(value)
-    if shape.answer_type == NUMBER and shape.decimals:
-        return abs(value) >= 10**-shape.decimals
-    return True
+    answer_type, decimals = shape.answer
+    if answer_type == NUMBER and decimals:
+        return abs(value) >= 10**-decimals
+    return answer_type != LIST or bool(value)
 
 
 def make_shape(shape: Shape, dataset: Dataset, count: int) -> list[Question]:
@@ -97,8 +100,8 @@ def make_shape(shape: Shape, dataset: Dataset, count: int) -> list[Question]:
             shape=shape.name,
             text=text,
             values=values,
-            answer_type=shape.answer_type,
-            decimals=shape.decimals,
+            answer_type=shape.answer[0],
+            decimals=shape.answer[1],
             answer=answer,
         )
     if len(questions) < count:
@@ -143,7 +146,7 @@ def main() -> None:
     dataset = load_dataset(TARGET)
     questions = [
         question
-        for shape in SETS[name]
+        for shape in shapes_in(name)
         for question in make_shape(shape, dataset, PER_SHAPE[name])
     ]
     QUESTIONS_FOLDER.mkdir(parents=True, exist_ok=True)

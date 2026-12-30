@@ -2,13 +2,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from evals.changes.cases import (
-    Case,
-    Note,
-    Scope,
-    load_cases,
-    save_cases,
-)
+from evals.changes.cases import Case, Note, Scope, load_cases, save_cases
 from evals.changes.measure import measure_change
 from evals.changes.score import Answer, score_case, score_set
 

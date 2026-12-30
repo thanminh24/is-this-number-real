@@ -4,7 +4,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from capstone.model_client import ModelClient, ModelError, parse_arguments
+from capstone import model_client
+from capstone.model_client import ModelClient, ModelError, Pace, parse_arguments
 from capstone.settings import (
     KEY_NAME,
     NVIDIA_URL,
@@ -63,6 +64,24 @@ def test_reads_tool_calls_and_token_counts() -> None:
     assert reply.tool_calls[0].arguments == {"query": "SELECT 1"}
     assert (reply.input_tokens, reply.output_tokens) == (12, 5)
     assert reply.text == ""
+
+
+@pytest.fixture(autouse=True)
+def no_pause(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> None:
+    if "live" not in request.keywords:
+        monkeypatch.setattr(model_client, "REQUESTS_PER_MINUTE", 60_000)
+
+
+def test_pace_spreads_requests(monkeypatch: pytest.MonkeyPatch) -> None:
+    pauses: list[float] = []
+    monkeypatch.setattr(model_client.time, "monotonic", lambda: 100.0)
+    monkeypatch.setattr(model_client.time, "sleep", pauses.append)
+    pace = Pace(per_minute=30)
+    for _ in range(3):
+        pace.wait()
+    assert pauses == [0, 2, 4]
 
 
 def test_retries_when_the_server_is_busy() -> None:

@@ -13,11 +13,11 @@ from evals.dabstep.questions import (
     load_questions,
     write_answer,
 )
-from evals.dabstep.shapes import LIST, SETS
+from evals.dabstep.shapes import LIST, SETS, shapes_in
 from evals.dabstep.sql_check import QUERIES, answer_in_sql, connect
 
 SIZES = {"development": 20, "locked": 60}
-SHAPES = {shape.name: shape for shapes in SETS.values() for shape in shapes}
+SHAPES = [shape for name in SETS for shape in shapes_in(name)]
 
 needs_files = pytest.mark.skipif(
     not all((QUESTIONS_FOLDER / f"{name}.json").exists() for name in SETS),
@@ -31,10 +31,8 @@ def connection() -> duckdb.DuckDBPyConnection:
 
 
 def test_every_shape_has_a_second_solver_and_one_set() -> None:
-    names = [shape.name for shapes in SETS.values() for shape in shapes]
-    families = [{shape.family for shape in shapes} for shapes in SETS.values()]
-    assert sorted(names) == sorted(QUERIES)
-    assert families[0] & families[1] == set()
+    assert sorted(shape.name for shape in SHAPES) == sorted(QUERIES)
+    assert SETS["development"].keys() & SETS["locked"].keys() == set()
 
 
 @needs_files
@@ -44,10 +42,11 @@ def test_both_solvers_agree(
 ) -> None:
     questions = load_questions(name)
     assert len(questions) == SIZES[name]
+    shapes = {shape.name: shape for shape in SHAPES}
     for question in questions:
         found = answer_in_sql(connection, question.shape, question.values)
-        shape = SHAPES[question.shape]
-        value = found if shape.answer_type == LIST else found[0]
+        shape = shapes[question.shape]
+        value = found if question.answer_type == LIST else found[0]
         answer = write_answer(shape, value)
         assert is_right(question, answer), (question.text, answer)
 

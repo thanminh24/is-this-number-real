@@ -1,5 +1,6 @@
 """What a tool is, and the tools that read a company's data."""
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -39,13 +40,28 @@ class Tool:
             },
         }
 
-    def call(self, arguments: dict | None) -> str:
+    def read(self, arguments: dict | None) -> dict:
+        """Check the arguments. Unpack a list that was sent as text."""
         if arguments is None:
             raise ToolError("The arguments are not valid JSON.")
         missing = [name for name in self.properties if name not in arguments]
         if missing:
             raise ToolError(f"Missing: {', '.join(missing)}.")
-        return self.run(arguments)
+        return {
+            name: unpack_list(value)
+            if self.properties.get(name, {}).get("type") == "array"
+            else value
+            for name, value in arguments.items()
+        }
+
+
+def unpack_list(value: object) -> object:
+    if not isinstance(value, str):
+        return value
+    try:
+        return json.loads(value)
+    except json.JSONDecodeError:
+        return value
 
 
 def write_table(result: QueryResult) -> str:

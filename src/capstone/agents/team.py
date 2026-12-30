@@ -2,17 +2,9 @@
 
 from dataclasses import dataclass
 
-from capstone.agents.briefing import (
-    RULES_FILE,
-    SHARED_RULES,
-    describe_company,
-)
+from capstone.agents.briefing import RULES_FILE, SHARED_RULES, describe_company
 from capstone.agents.loop import Agent, AgentError, run_agent
-from capstone.agents.reports import (
-    answer_tool,
-    explanation_tool,
-    findings_tool,
-)
+from capstone.agents.reports import answer_tool, explanation_tool, findings_tool
 from capstone.agents.run import Run
 from capstone.agents.sources import (
     Sources,

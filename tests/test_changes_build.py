@@ -101,7 +101,7 @@ def case_with(plant: str, case_id: str = "small") -> Case:
 @pytest.mark.parametrize("plant", PLANTS)
 def test_plant_changes_the_week_as_planned(plant: str, tmp_path: Path) -> None:
     with open_case(OWNER_ADDRESS, case_with(plant), tmp_path) as view:
-        total = view.analyst.query(WEEK_TOTAL).rows[0][0]
+        total = view.sources.analyst.query(WEEK_TOTAL).rows[0][0]
     assert total == EXPECTED_TOTALS.get(plant, UNCHANGED_TOTAL)
 
 
@@ -112,12 +112,14 @@ def test_each_login_sees_only_its_own_case(tmp_path: Path) -> None:
         open_case(OWNER_ADDRESS, first, tmp_path) as view,
         open_case(OWNER_ADDRESS, second, tmp_path),
     ):
-        assert view.checker.query("SELECT 1 FROM load_records LIMIT 1").rows
+        assert view.sources.checker.query(
+            "SELECT 1 FROM load_records LIMIT 1"
+        ).rows
         for reader, statement in (
-            (view.analyst, "SELECT 1 FROM load_records"),
-            (view.analyst, "SELECT 1 FROM case_two.sales"),
-            (view.checker, "SELECT 1 FROM case_two.sales"),
-            (view.checker, f"SELECT 1 FROM {SOURCE}.sales"),
+            (view.sources.analyst, "SELECT 1 FROM load_records"),
+            (view.sources.analyst, "SELECT 1 FROM case_two.sales"),
+            (view.sources.checker, "SELECT 1 FROM case_two.sales"),
+            (view.sources.checker, f"SELECT 1 FROM {SOURCE}.sales"),
         ):
             with pytest.raises(DatabaseError, match="permission denied"):
                 reader.query(statement)

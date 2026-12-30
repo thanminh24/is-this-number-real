@@ -9,7 +9,8 @@ import json
 import random
 from pathlib import Path
 
-from evals.repeat import RUNS_FOLDER, average
+from evals.parts import average
+from evals.run import RUNS_FOLDER
 
 DRAWS = 10_000
 SEED = 11

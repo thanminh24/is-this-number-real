@@ -11,12 +11,7 @@ from pathlib import Path
 import psycopg
 
 from evals.changes.build import CASES_FOLDER, build_tables, drop_tables
-from evals.changes.cases import (
-    Case,
-    Note,
-    Scope,
-    save_cases,
-)
+from evals.changes.cases import Case, Note, Scope, save_cases
 from evals.changes.kinds import HOLIDAY_WEEKS, SETS, Kind
 from evals.changes.measure import Change, measure_change, weekly_totals
 from evals.changes.recipes import Setting
@@ -199,10 +194,7 @@ def try_case(
         week=setting.week,
         verdict=kind.verdict,
         cause=kind.cause,
-        plant={
-            "name": kind.plant,
-            "values": small_gap(setting) | planted,
-        },
+        plant={"name": kind.plant, "values": small_gap(setting) | planted},
         notes=make_notes(entries, setting, planted, kind.cause),
     )
     change = measure_case(setting.source.connection, case)

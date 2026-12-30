@@ -59,10 +59,7 @@ def add_basics(app: FastAPI, folders: Folders) -> None:
     @app.get("/api/health")
     def health() -> dict[str, str | bool]:
         """Say only whether a key is set, never the key itself."""
-        return {
-            "status": "ok",
-            "model_key_set": bool(os.environ.get(KEY_NAME)),
-        }
+        return {"status": "ok", "model_key_set": bool(os.environ.get(KEY_NAME))}
 
     @app.get("/api/scores")
     def scores() -> dict:

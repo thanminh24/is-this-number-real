@@ -1,10 +1,6 @@
 """One agent with every tool. This is the baseline."""
 
-from capstone.agents.briefing import (
-    RULES_FILE,
-    SHARED_RULES,
-    describe_company,
-)
+from capstone.agents.briefing import RULES_FILE, SHARED_RULES, describe_company
 from capstone.agents.loop import Agent, run_agent
 from capstone.agents.reports import answer_tool, explanation_tool
 from capstone.agents.run import Run

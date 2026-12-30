@@ -63,41 +63,42 @@ def take_step(
         messages.append(user_message(USE_A_TOOL, agent))
         return None
 
-    def do_call(call: ToolCall) -> tuple[str, bool]:
+    def do_call(call: ToolCall) -> tuple[str, dict | None]:
         return run_call(agent, call, offered.get(call.name), run)
 
     with ThreadPoolExecutor(CALLS_AT_ONCE) as pool:
         results = list(pool.map(do_call, reply.tool_calls))
     answer = None
-    for call, (text, worked) in zip(reply.tool_calls, results, strict=True):
+    for call, (text, given) in zip(reply.tool_calls, results, strict=True):
         messages.append(
             {"role": "tool", "tool_call_id": call.call_id, "content": text}
         )
-        if worked and call.name == agent.finish.name and answer is None:
-            answer = call.arguments
+        if call.name == agent.finish.name and answer is None:
+            answer = given
     return answer
 
 
 def run_call(
     agent: Agent, call: ToolCall, tool: Tool | None, run: Run
-) -> tuple[str, bool]:
-    """Return the text for the model, and whether the call worked."""
+) -> tuple[str, dict | None]:
+    """Return the text for the model, and the arguments if the call worked."""
     shared = {"call_id": call.call_id, "tool": call.name}
     run.record(agent.name, "called", **shared, arguments=call.arguments)
     try:
         if tool is None:
             raise ToolError(f"There is no tool {call.name} now.")
-        text = tool.call(call.arguments)
+        arguments = tool.read(call.arguments)
+        text = tool.run(arguments)
     except ToolError as error:
         text = f"Error: {error}"
         run.record(agent.name, "failed", **shared, text=text)
-        return text, False
+        return text, None
     number = None
     if tool.is_source:
-        number = run.keep(agent.name, call.name, call.arguments, text)
+        number = run.keep(agent.name, call.name, arguments, text)
         text = f"Evidence {number}\n{text}"
     run.record(agent.name, "got", **shared, evidence=number, text=text)
-    return text, True
+    return text, arguments
 
 
 def user_message(text: str, agent: Agent) -> dict:

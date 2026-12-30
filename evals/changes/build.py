@@ -11,10 +11,13 @@ import psycopg
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
+from capstone.agents.sources import Sources
+from capstone.company import load_company
 from capstone.database import Database
 from evals.changes.cases import Case, Scope
 from evals.changes.measure import scope_filter
 from evals.changes.plants import PLANTS
+from evals.parts import View
 
 SOURCE_SCHEMA = "iowa"
 LOCAL_PASSWORD = "local-only"
@@ -49,15 +52,11 @@ DROP_STEPS = (
 
 
 @dataclass(frozen=True)
-class CaseView:
-    """Everything a system may use to answer. It holds no truth."""
+class CaseView(View):
+    """The part and the week are given apart, for systems without a model."""
 
-    question: str
     scope: Scope
     week: date
-    folder: Path
-    analyst: Database
-    checker: Database
 
 
 def run_steps(
@@ -117,20 +116,18 @@ def open_case(
         connection.execute(LOCK_CASE, (case.schema,))
         build_tables(connection, case)
         try:
-            yield CaseView(
-                question=case.question,
-                scope=case.scope,
-                week=case.week,
-                folder=write_files(case, folder),
-                analyst=login(address, case, "analyst"),
-                checker=login(address, case, "checker"),
+            sources = Sources(
+                load_company(write_files(case, folder)),
+                login(address, case, "analyst"),
+                login(address, case, "checker"),
             )
+            yield CaseView(case.question, sources, case.scope, case.week)
         finally:
             drop_tables(connection, case)
 
 
 def write_files(case: Case, folder: Path = CASES_FOLDER) -> Path:
-    """Write only what an agent may see: settings and documents."""
+    """Write only what an agent may see. Return the settings file."""
     case_folder = folder / case.case_id
     documents = case_folder / "documents"
     if documents.exists():
@@ -142,5 +139,6 @@ def write_files(case: Case, folder: Path = CASES_FOLDER) -> Path:
         f'schema = "{SOURCE_SCHEMA}"',
         f'schema = "{case.schema}"\ndocuments = "documents"',
     )
-    (case_folder / "company.toml").write_text(settings)
-    return case_folder
+    path = case_folder / "company.toml"
+    path.write_text(settings)
+    return path

@@ -1,399 +1,398 @@
 """List the payment question shapes, each with its text and its solver."""
 
 import calendar
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
-from evals.dabstep import costs, solver
-from evals.dabstep.fees import fits_list
-from evals.dabstep.solver import Dataset
+from evals.dabstep import solver
+from evals.dabstep.fees import average_fee, fits_list
+from evals.dabstep.solver import Dataset, every
 
-NUMBER = "number"
-WORD = "word"
-LIST = "list"
-MONEY_DECIMALS = 2
-FEE_DECIMALS = 6
+NUMBER, WORD, LIST = "number", "word", "list"
+COUNT, MONEY, FEE = (NUMBER, 0), (NUMBER, 2), (NUMBER, 6)
+NAME, NAMES = (WORD, 0), (LIST, 0)
+MONTHS = range(1, 13)
 Solve = Callable[[Dataset, dict], object]
 
 
 @dataclass(frozen=True)
 class Shape:
-    """One way to ask. inputs names the values that fill the text."""
+    """One way to ask. The names in the text are the values it needs."""
 
     name: str
-    family: str
+    answer: tuple[str, int]
     text: str
-    inputs: tuple[str, ...]
-    answer_type: str
     solve: Solve
-    decimals: int = 0
+    needs_used_rule: bool = False
+
+    @property
+    def inputs(self) -> set[str]:
+        names = set(re.findall(r"{(\w+)}", self.text))
+        if "month_name" in names or self.needs_used_rule:
+            names = names - {"month_name"} | {"month"}
+        return names
 
 
-def in_month(values: dict):
+def during(values: dict) -> solver.Wanted:
+    """Keep the payments of the month or day in the question."""
+    if "day" in values:
+        return lambda payment: payment.day_of_year == values["day"]
     return lambda payment: payment.month == values["month"]
 
 
-def on_day(values: dict):
-    return lambda payment: payment.day_of_year == values["day"]
+def fitting(values: dict) -> solver.Fits:
+    """Keep the rules that fit every value in the question."""
+
+    def fits(rule: solver.FeeRule) -> bool:
+        allowed = {
+            "scheme": (rule.card_scheme,),
+            "type": rule.account_types,
+            "code": rule.category_codes,
+            "aci": rule.acis,
+        }
+        return all(
+            fits_list(allowed[name], values[name])
+            for name in allowed.keys() & values.keys()
+        )
+
+    return fits
 
 
-def new_code(data: Dataset, values: dict):
-    merchant = data.merchants[values["merchant"]]
-    return replace(merchant, category_code=values["code"])
+def fees(data: Dataset, values: dict) -> float:
+    return solver.total_fees(data, values["merchant"], during(values))
 
 
-def new_type(data: Dataset, values: dict):
-    merchant = data.merchants[values["merchant"]]
-    return replace(merchant, account_type=values["type"])
+def fees_where(keep: Callable[[solver.Payment, dict], bool]) -> Solve:
+    def solve(data: Dataset, values: dict) -> float:
+        in_time = during(values)
+        return solver.total_fees(
+            data,
+            values["merchant"],
+            lambda payment: in_time(payment) and keep(payment, values),
+        )
+
+    return solve
 
 
-def of_type(values: dict):
-    return lambda rule: fits_list(rule.account_types, values["type"])
+def average(data: Dataset, values: dict) -> float:
+    rules = solver.rules_that_fit(data, fitting(values))
+    return average_fee(rules, values["amount"])
 
 
-def of_code(values: dict):
-    return lambda rule: fits_list(rule.category_codes, values["code"])
+def average_credit(data: Dataset, values: dict) -> float:
+    rules = solver.rules_that_fit(data, fitting(values))
+    credit = [rule for rule in rules if rule.is_credit is not False]
+    return average_fee(credit, values["amount"])
 
 
-def pick_scheme(averages: dict[str, float], choose: Callable) -> str:
-    return choose(sorted(averages), key=averages.get)
+def scheme_with(choose: Callable) -> Solve:
+    def solve(data: Dataset, values: dict) -> str:
+        fits, amount = fitting(values), values["amount"]
+        averages = solver.scheme_averages(data, fits, amount)
+        return choose(sorted(averages), key=averages.get)
+
+    return solve
 
 
-def charged_of_type(data: Dataset, values: dict, same: bool) -> set[str]:
-    charged = costs.merchants_charged(data, values["rule"], lambda _: True)
+def rules_used(data: Dataset, values: dict) -> set[int]:
+    return solver.rule_ids(data, values["merchant"], during(values))
+
+
+def rules_fitting(data: Dataset, values: dict) -> set[int]:
+    rules = solver.rules_that_fit(data, fitting(values))
+    return {rule.rule_id for rule in rules}
+
+
+def new_rate(wanted: Callable[[dict], solver.Wanted]) -> Solve:
+    return lambda data, v: solver.rate_change(
+        data, v["merchant"], (v["rule"], v["rate"]), wanted(v)
+    )
+
+
+def new_details(wanted: Callable[[dict], solver.Wanted]) -> Solve:
+    """Give the merchant the type or category code in the question."""
+
+    def solve(data: Dataset, values: dict) -> float:
+        merchant = data.merchants[values["merchant"]]
+        changed = replace(
+            merchant,
+            account_type=values.get("type", merchant.account_type),
+            category_code=values.get("code", merchant.category_code),
+        )
+        return solver.fee_change(data, changed, wanted(values))
+
+    return solve
+
+
+def whole_year(values: dict) -> solver.Wanted:
+    return every
+
+
+def charged(data: Dataset, values: dict) -> set[str]:
+    wanted = during(values) if "month" in values else every
+    return solver.merchants_charged(data, values["rule"], wanted)
+
+
+def charged_of_type(data: Dataset, values: dict) -> set[str]:
     return {
         name
-        for name in charged
-        if (data.merchants[name].account_type == values["type"]) is same
+        for name in charged(data, values)
+        if data.merchants[name].account_type == values["type"]
     }
 
 
-DEVELOPMENT = (
-    Shape(
-        "rules_day",
-        "rule lookup",
-        "Which fee IDs applied to {merchant} on day {day} of 2023?",
-        ("merchant", "day"),
-        LIST,
-        lambda data, v: solver.rule_ids_for_day(data, v["merchant"], v["day"]),
-    ),
-    Shape(
-        "rules_month",
-        "rule lookup",
-        "Which fee IDs applied to {merchant} in {month_name} 2023?",
-        ("merchant", "month"),
-        LIST,
-        lambda data, v: solver.rule_ids_for_month(
-            data, v["merchant"], v["month"]
-        ),
-    ),
-    Shape(
-        "rules_type",
-        "rule lookup",
-        "Which fee IDs fit account type {type} together with ACI {aci}?",
-        ("type", "aci"),
-        LIST,
-        lambda data, v: solver.rule_ids_for_type(data, v["type"], v["aci"]),
-    ),
-    Shape(
-        "average_credit",
-        "average fee",
-        "What is the average fee {scheme} charges for a credit payment of"
-        " {amount} EUR?",
-        ("scheme", "amount"),
-        NUMBER,
-        lambda data, v: solver.average_credit_fee(
-            data, v["scheme"], v["amount"]
-        ),
-        FEE_DECIMALS,
-    ),
-    Shape(
-        "average_type",
-        "average fee",
-        "What is the average fee {scheme} charges account type {type} for a"
-        " payment of {amount} EUR?",
-        ("scheme", "type", "amount"),
-        NUMBER,
-        lambda data, v: solver.average_type_fee(
-            data, v["scheme"], v["type"], v["amount"]
-        ),
-        FEE_DECIMALS,
-    ),
-    Shape(
-        "average_category",
-        "average fee",
-        "What is the average fee {scheme} charges account type {type} with"
-        " merchant category code {code} for a payment of {amount} EUR?",
-        ("scheme", "type", "code", "amount"),
-        NUMBER,
-        lambda data, v: solver.average_category_fee(
-            data, v["scheme"], (v["type"], v["code"]), v["amount"]
-        ),
-        FEE_DECIMALS,
-    ),
-    Shape(
-        "rate_month",
-        "rate change",
-        "How much more would {merchant} have paid in {month_name} 2023 if the"
-        " rate of fee {rule} had been {rate}? Use a minus sign for less.",
-        ("merchant", "month", "rule_used", "rate"),
-        NUMBER,
-        lambda data, v: solver.rate_change_delta(
-            data, v["merchant"], v["month"], (v["rule"], v["rate"])
-        ),
-        FEE_DECIMALS,
-    ),
-    Shape(
-        "rate_year",
-        "rate change",
-        "How much more would {merchant} have paid in all of 2023 if the rate"
-        " of fee {rule} had been {rate}? Use a minus sign for less.",
-        ("merchant", "month", "rule_used", "rate"),
-        NUMBER,
-        lambda data, v: sum(
-            solver.rate_change_delta(
-                data, v["merchant"], month, (v["rule"], v["rate"])
-            )
-            for month in range(1, 13)
-        ),
-        FEE_DECIMALS,
-    ),
-    Shape(
-        "credit_share",
-        "simple count",
-        "What percentage of {merchant}'s payments in {month_name} 2023 were"
-        " made with a credit card?",
-        ("merchant", "month"),
-        NUMBER,
-        lambda data, v: costs.credit_percent(data, v["merchant"], v["month"]),
-        MONEY_DECIMALS,
-    ),
-    Shape(
-        "scheme_count",
-        "simple count",
-        "How many {scheme} payments did {merchant} have in 2023?",
-        ("merchant", "scheme"),
-        NUMBER,
-        lambda data, v: costs.payment_count(data, v["merchant"], v["scheme"]),
-    ),
-)
+def month_total(name: str) -> Solve:
+    return lambda data, v: getattr(data.totals[v["merchant"], v["month"]], name)
 
-LOCKED = (
-    Shape(
-        "fees_day",
-        "total fees",
-        "What are the total fees in EUR for {merchant} on day {day} of 2023?",
-        ("merchant", "day"),
-        NUMBER,
-        lambda data, v: costs.total_fees(data, v["merchant"], on_day(v)),
-        MONEY_DECIMALS,
+
+DEVELOPMENT = {
+    "rule lookup": (
+        Shape(
+            "rules_day",
+            NAMES,
+            "Which fee IDs applied to {merchant} on day {day} of 2023?",
+            rules_used,
+        ),
+        Shape(
+            "rules_month",
+            NAMES,
+            "Which fee IDs applied to {merchant} in {month_name} 2023?",
+            rules_used,
+        ),
+        Shape(
+            "rules_type",
+            NAMES,
+            "Which fee IDs fit account type {type} together with ACI {aci}?",
+            rules_fitting,
+        ),
     ),
-    Shape(
-        "fees_month",
-        "total fees",
-        "What are the total fees in EUR for {merchant} in {month_name} 2023?",
-        ("merchant", "month"),
-        NUMBER,
-        lambda data, v: costs.total_fees(data, v["merchant"], in_month(v)),
-        MONEY_DECIMALS,
+    "average fee": (
+        Shape(
+            "average_credit",
+            FEE,
+            "What is the average fee {scheme} charges for a credit payment of"
+            " {amount} EUR?",
+            average_credit,
+        ),
+        Shape(
+            "average_type",
+            FEE,
+            "What is the average fee {scheme} charges account type {type} for"
+            " a payment of {amount} EUR?",
+            average,
+        ),
+        Shape(
+            "average_category",
+            FEE,
+            "What is the average fee {scheme} charges account type {type} with"
+            " merchant category code {code} for a payment of {amount} EUR?",
+            average,
+        ),
     ),
-    Shape(
-        "fees_scheme",
-        "total fees",
-        "What are the total fees in EUR for {merchant}'s {scheme} payments in"
-        " {month_name} 2023?",
-        ("merchant", "month", "scheme"),
-        NUMBER,
-        lambda data, v: costs.total_fees(
-            data,
-            v["merchant"],
-            lambda payment: (
-                payment.month == v["month"]
-                and payment.card_scheme == v["scheme"]
+    "rate change": (
+        Shape(
+            "rate_month",
+            FEE,
+            "How much more would {merchant} have paid in {month_name} 2023 if"
+            " the rate of fee {rule} had been {rate}? Use a minus sign for"
+            " less.",
+            new_rate(during),
+            needs_used_rule=True,
+        ),
+        Shape(
+            "rate_year",
+            FEE,
+            "How much more would {merchant} have paid in all of 2023 if the"
+            " rate of fee {rule} had been {rate}? Use a minus sign for less.",
+            new_rate(whole_year),
+            needs_used_rule=True,
+        ),
+    ),
+    "simple count": (
+        Shape(
+            "credit_share",
+            MONEY,
+            "What percentage of {merchant}'s payments in {month_name} 2023"
+            " were made with a credit card?",
+            lambda data, v: solver.credit_percent(
+                data, v["merchant"], v["month"]
             ),
         ),
-        MONEY_DECIMALS,
-    ),
-    Shape(
-        "fees_fraud",
-        "total fees",
-        "What are the total fees in EUR for {merchant}'s payments with a"
-        " fraudulent dispute in {month_name} 2023?",
-        ("merchant", "month"),
-        NUMBER,
-        lambda data, v: costs.total_fees(
-            data,
-            v["merchant"],
-            lambda payment: payment.month == v["month"] and payment.is_fraud,
-        ),
-        MONEY_DECIMALS,
-    ),
-    Shape(
-        "cheapest",
-        "scheme choice",
-        "Which card scheme has the lowest average fee for a payment of"
-        " {amount} EUR?",
-        ("amount",),
-        WORD,
-        lambda data, v: pick_scheme(
-            costs.scheme_averages(data, lambda _: True, v["amount"]), min
+        Shape(
+            "scheme_count",
+            COUNT,
+            "How many {scheme} payments did {merchant} have in 2023?",
+            lambda data, v: solver.payment_count(
+                data, v["merchant"], v["scheme"]
+            ),
         ),
     ),
-    Shape(
-        "dearest_code",
-        "scheme choice",
-        "Which card scheme has the highest average fee for merchant category"
-        " code {code} and a payment of {amount} EUR?",
-        ("code", "amount"),
-        WORD,
-        lambda data, v: pick_scheme(
-            costs.scheme_averages(data, of_code(v), v["amount"]), max
+}
+
+LOCKED = {
+    "total fees": (
+        Shape(
+            "fees_day",
+            MONEY,
+            "What are the total fees in EUR for {merchant} on day {day} of"
+            " 2023?",
+            fees,
+        ),
+        Shape(
+            "fees_month",
+            MONEY,
+            "What are the total fees in EUR for {merchant} in {month_name}"
+            " 2023?",
+            fees,
+        ),
+        Shape(
+            "fees_scheme",
+            MONEY,
+            "What are the total fees in EUR for {merchant}'s {scheme} payments"
+            " in {month_name} 2023?",
+            fees_where(lambda payment, v: payment.card_scheme == v["scheme"]),
+        ),
+        Shape(
+            "fees_fraud",
+            MONEY,
+            "What are the total fees in EUR for {merchant}'s payments with a"
+            " fraudulent dispute in {month_name} 2023?",
+            fees_where(lambda payment, v: payment.is_fraud),
         ),
     ),
-    Shape(
-        "cheapest_type",
-        "scheme choice",
-        "Which card scheme has the lowest average fee for account type {type}"
-        " and a payment of {amount} EUR?",
-        ("type", "amount"),
-        WORD,
-        lambda data, v: pick_scheme(
-            costs.scheme_averages(data, of_type(v), v["amount"]), min
+    "scheme choice": (
+        Shape(
+            "cheapest",
+            NAME,
+            "Which card scheme has the lowest average fee for a payment of"
+            " {amount} EUR?",
+            scheme_with(min),
+        ),
+        Shape(
+            "dearest_code",
+            NAME,
+            "Which card scheme has the highest average fee for merchant"
+            " category code {code} and a payment of {amount} EUR?",
+            scheme_with(max),
+        ),
+        Shape(
+            "cheapest_type",
+            NAME,
+            "Which card scheme has the lowest average fee for account type"
+            " {type} and a payment of {amount} EUR?",
+            scheme_with(min),
+        ),
+        Shape(
+            "dearest_type",
+            NAME,
+            "Which card scheme has the highest average fee for account type"
+            " {type} and a payment of {amount} EUR?",
+            scheme_with(max),
         ),
     ),
-    Shape(
-        "dearest_type",
-        "scheme choice",
-        "Which card scheme has the highest average fee for account type {type}"
-        " and a payment of {amount} EUR?",
-        ("type", "amount"),
-        WORD,
-        lambda data, v: pick_scheme(
-            costs.scheme_averages(data, of_type(v), v["amount"]), max
+    "merchants under a rule": (
+        Shape(
+            "charged_year",
+            NAMES,
+            "Which merchants had at least one payment under fee {rule} in"
+            " 2023?",
+            charged,
+        ),
+        Shape(
+            "charged_month",
+            NAMES,
+            "Which merchants had at least one payment under fee {rule} in"
+            " {month_name} 2023?",
+            charged,
+        ),
+        Shape(
+            "charged_type",
+            NAMES,
+            "Which merchants of account type {type} had at least one payment"
+            " under fee {rule} in 2023?",
+            charged_of_type,
+        ),
+        Shape(
+            "rule_narrowed",
+            NAMES,
+            "Suppose fee {rule} had been limited to account type {type} in"
+            " 2023. Which merchants that were charged under it would no longer"
+            " be?",
+            lambda data, v: charged(data, v) - charged_of_type(data, v),
         ),
     ),
-    Shape(
-        "charged_year",
-        "merchants under a rule",
-        "Which merchants had at least one payment under fee {rule} in 2023?",
-        ("any_rule",),
-        LIST,
-        lambda data, v: costs.merchants_charged(
-            data, v["rule"], lambda _: True
+    "changed merchant": (
+        Shape(
+            "code_month",
+            MONEY,
+            "How much more would {merchant} have paid in fees in {month_name}"
+            " 2023 with merchant category code {code}? Use a minus sign for"
+            " less.",
+            new_details(during),
+        ),
+        Shape(
+            "code_year",
+            MONEY,
+            "How much more would {merchant} have paid in fees in all of 2023"
+            " with merchant category code {code}? Use a minus sign for less.",
+            new_details(whole_year),
+        ),
+        Shape(
+            "type_month",
+            MONEY,
+            "How much more would {merchant} have paid in fees in {month_name}"
+            " 2023 as account type {type}? Use a minus sign for less.",
+            new_details(during),
+        ),
+        Shape(
+            "type_day",
+            MONEY,
+            "How much more would {merchant} have paid in fees on day {day} of"
+            " 2023 as account type {type}? Use a minus sign for less.",
+            new_details(during),
         ),
     ),
-    Shape(
-        "charged_month",
-        "merchants under a rule",
-        "Which merchants had at least one payment under fee {rule} in"
-        " {month_name} 2023?",
-        ("any_rule", "month"),
-        LIST,
-        lambda data, v: costs.merchants_charged(data, v["rule"], in_month(v)),
-    ),
-    Shape(
-        "charged_type",
-        "merchants under a rule",
-        "Which merchants of account type {type} had at least one payment under"
-        " fee {rule} in 2023?",
-        ("any_rule", "type"),
-        LIST,
-        lambda data, v: charged_of_type(data, v, True),
-    ),
-    Shape(
-        "rule_narrowed",
-        "merchants under a rule",
-        "Suppose fee {rule} had been limited to account type {type} in 2023."
-        " Which merchants that were charged under it would no longer be?",
-        ("any_rule", "type"),
-        LIST,
-        lambda data, v: charged_of_type(data, v, False),
-    ),
-    Shape(
-        "code_month",
-        "changed merchant",
-        "How much more would {merchant} have paid in fees in {month_name} 2023"
-        " with merchant category code {code}? Use a minus sign for less.",
-        ("merchant", "month", "code"),
-        NUMBER,
-        lambda data, v: costs.fee_change(data, new_code(data, v), in_month(v)),
-        MONEY_DECIMALS,
-    ),
-    Shape(
-        "code_year",
-        "changed merchant",
-        "How much more would {merchant} have paid in fees in all of 2023 with"
-        " merchant category code {code}? Use a minus sign for less.",
-        ("merchant", "code"),
-        NUMBER,
-        lambda data, v: costs.fee_change(
-            data, new_code(data, v), lambda _: True
+    "monthly levels": (
+        Shape(
+            "fraud_band",
+            NAME,
+            "Which fraud level from the fee rules did {merchant} fall in for"
+            " {month_name} 2023: <7.2%, 7.2%-7.7%, 7.7%-8.3% or >8.3%?",
+            lambda data, v: solver.fraud_band(data, v["merchant"], v["month"]),
         ),
-        MONEY_DECIMALS,
-    ),
-    Shape(
-        "type_month",
-        "changed merchant",
-        "How much more would {merchant} have paid in fees in {month_name} 2023"
-        " as account type {type}? Use a minus sign for less.",
-        ("merchant", "month", "type"),
-        NUMBER,
-        lambda data, v: costs.fee_change(data, new_type(data, v), in_month(v)),
-        MONEY_DECIMALS,
-    ),
-    Shape(
-        "type_day",
-        "changed merchant",
-        "How much more would {merchant} have paid in fees on day {day} of 2023"
-        " as account type {type}? Use a minus sign for less.",
-        ("merchant", "day", "type"),
-        NUMBER,
-        lambda data, v: costs.fee_change(data, new_type(data, v), on_day(v)),
-        MONEY_DECIMALS,
-    ),
-    Shape(
-        "fraud_band",
-        "monthly levels",
-        "Which fraud level from the fee rules did {merchant} fall in for"
-        " {month_name} 2023: <7.2%, 7.2%-7.7%, 7.7%-8.3% or >8.3%?",
-        ("merchant", "month"),
-        WORD,
-        lambda data, v: costs.fraud_band(data, v["merchant"], v["month"]),
-    ),
-    Shape(
-        "month_volume",
-        "monthly levels",
-        "What was the monthly volume of {merchant} in {month_name} 2023, in"
-        " EUR?",
-        ("merchant", "month"),
-        NUMBER,
-        lambda data, v: data.totals[v["merchant"], v["month"]].volume,
-        MONEY_DECIMALS,
-    ),
-    Shape(
-        "fraud_months",
-        "monthly levels",
-        "In how many months of 2023 was {merchant} in the fraud level >8.3%?",
-        ("merchant",),
-        NUMBER,
-        lambda data, v: sum(
-            costs.fraud_band(data, v["merchant"], month) == ">8.3%"
-            for month in range(1, 13)
+        Shape(
+            "month_volume",
+            MONEY,
+            "What was the monthly volume of {merchant} in {month_name} 2023,"
+            " in EUR?",
+            month_total("volume"),
+        ),
+        Shape(
+            "fraud_months",
+            COUNT,
+            "In how many months of 2023 was {merchant} in the fraud level"
+            " >8.3%?",
+            lambda data, v: sum(
+                solver.fraud_band(data, v["merchant"], month) == ">8.3%"
+                for month in MONTHS
+            ),
+        ),
+        Shape(
+            "fraud_percent",
+            MONEY,
+            "What was the fraud level of {merchant} in {month_name} 2023, in"
+            " percent?",
+            month_total("fraud_percent"),
         ),
     ),
-    Shape(
-        "fraud_percent",
-        "monthly levels",
-        "What was the fraud level of {merchant} in {month_name} 2023, in"
-        " percent?",
-        ("merchant", "month"),
-        NUMBER,
-        lambda data, v: data.totals[v["merchant"], v["month"]].fraud_percent,
-        MONEY_DECIMALS,
-    ),
-)
+}
 
 SETS = {"development": DEVELOPMENT, "locked": LOCKED}
+
+
+def shapes_in(name: str) -> list[Shape]:
+    return [shape for shapes in SETS[name].values() for shape in shapes]
 
 
 def month_name(number: int) -> str:

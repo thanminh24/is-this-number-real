@@ -2,17 +2,23 @@
 
 from datetime import date, datetime, timedelta
 
+from capstone.agents.run import Run
 from capstone.database import Database
 from evals.changes.build import CaseView
 from evals.changes.cases import WEEKS_SHOWN
 from evals.changes.measure import Change, measure_change
-from evals.changes.score import Answer
 
 NOTE_DAYS = 10
 WORKDAYS = 5
 SMALLEST_FULL_LOAD = 0.95
-UNKNOWN = Answer("not_enough_evidence", "unknown")
-NORMAL = Answer("normal", "none")
+
+
+def answer(verdict: str, cause: str) -> dict:
+    return {"verdict": verdict, "cause": cause}
+
+
+UNKNOWN = answer("not_enough_evidence", "unknown")
+NORMAL = answer("normal", "none")
 WORDS = {
     "customer_stopped": ("closed the shop", "no orders will", "stop buying"),
     "price_change": ("price", "costs"),
@@ -27,11 +33,11 @@ WHERE sales_day BETWEEN %(first)s AND %(last)s
 """
 
 
-def always_unknown(view: CaseView) -> Answer:
+def always_unknown(view: CaseView, run: Run) -> dict:
     return UNKNOWN
 
 
-def fixed_rules(view: CaseView) -> Answer:
+def fixed_rules(view: CaseView, run: Run) -> dict:
     """Measure, then trust the load records, then look for key words."""
     change = measure(view)
     if change is None:
@@ -45,7 +51,7 @@ def measure(view: CaseView) -> Change | None:
     first_week = view.week - timedelta(weeks=WEEKS_SHOWN - 1)
     totals = {
         first_week + timedelta(weeks=number): week_total(
-            view.analyst, view, first_week + timedelta(weeks=number)
+            view.sources.analyst, view, first_week + timedelta(weeks=number)
         )
         for number in range(WEEKS_SHOWN)
     }
@@ -67,25 +73,25 @@ def week_total(database: Database, view: CaseView, week: date) -> float:
     return float(result.rows[0][0])
 
 
-def check_records(view: CaseView) -> Answer | None:
+def check_records(view: CaseView) -> dict | None:
     last_day = view.week + timedelta(days=WORKDAYS - 1)
     values = {"first": view.week, "last": last_day}
-    records = view.checker.query(RECORDS_QUERY, values).rows
+    records = view.sources.checker.query(RECORDS_QUERY, values).rows
     if len(records) < WORKDAYS:
         return UNKNOWN
     for _, expected, loaded in records:
         if expected is None:
             return UNKNOWN
         if loaded > expected:
-            return Answer("data", "repeated_load")
+            return answer("data", "repeated_load")
         if loaded == 0 and expected > 0:
-            return Answer("data", "late_load")
+            return answer("data", "late_load")
         if loaded < expected * SMALLEST_FULL_LOAD:
-            return Answer("data", "incomplete_load")
+            return answer("data", "incomplete_load")
     return None
 
 
-def search_notes(view: CaseView) -> Answer:
+def search_notes(view: CaseView) -> dict:
     causes = {
         cause
         for text in recent_notes(view)
@@ -94,13 +100,13 @@ def search_notes(view: CaseView) -> Answer:
     }
     if len(causes) != 1:
         return UNKNOWN
-    return Answer("business", causes.pop())
+    return answer("business", causes.pop())
 
 
 def recent_notes(view: CaseView) -> list[str]:
     earliest = view.week - timedelta(days=NOTE_DAYS)
     return [
         path.read_text()
-        for path in sorted((view.folder / "documents").glob("*.md"))
+        for path in sorted(view.sources.company.documents.glob("*.md"))
         if datetime.fromisoformat(path.name[:10]).date() >= earliest
     ]
