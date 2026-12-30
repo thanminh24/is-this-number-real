@@ -1,39 +1,129 @@
+"""Check the server without a model: live runs use a scripted one."""
+
+import json
+import time
 from pathlib import Path
 
 import pytest
+from conftest import BikeCompany
 from fastapi.testclient import TestClient
+from scripted_model import ScriptedModel, reply_with
 
-from capstone.api import create_app
+from capstone.agents.sources import Sources
+from capstone.api import Folders, create_app
+from capstone.company import Company
+from capstone.database import Database
+from capstone.live import LiveRunner, NotReadyError
 from capstone.settings import KEY_NAME
 
 FAKE_KEY = "test-key-value"
+CONFLICT, NOT_FOUND = 409, 404
+QUESTION = {"text": "Why did rides fall?", "system": "single"}
+QUERY = {"query": 'SELECT count(*) AS rides FROM "Rides"'}
+REPORT = {
+    "verdict": "normal",
+    "cause": "none",
+    "summary": "It moves this much.",
+    "claims": [{"text": "120 rides.", "evidence": ["E1"]}],
+    "next_step": "Nothing.",
+}
+SAVED = {
+    "kind": "small_fall",
+    "question": "Why?",
+    "report": REPORT,
+    "score": {"right_verdict": False},
+    "trace": {"seconds": 3.0},
+}
 
 
-def test_health_reports_key_presence_without_the_key(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+@pytest.fixture
+def folders(tmp_path: Path) -> Folders:
+    run = tmp_path / "runs" / "changes" / "first" / "abc-1.json"
+    run.parent.mkdir(parents=True)
+    run.write_text(json.dumps(SAVED))
+    (tmp_path / "secret-1.json").write_text(json.dumps(SAVED))
+    return Folders(
+        page=tmp_path / "page",
+        examples=tmp_path / "examples",
+        runs=tmp_path / "runs",
+        scores=tmp_path / "scores.json",
+    )
+
+
+def wait_for_end(client: TestClient, run_id: str) -> dict:
+    for _ in range(100):
+        state = client.get(f"/api/live/{run_id}").json()
+        if state["result"] or state["error"]:
+            return state
+        time.sleep(0.02)
+    raise AssertionError("The run did not end")
+
+
+def test_health_never_shows_the_key(
+    monkeypatch: pytest.MonkeyPatch, folders: Folders
 ) -> None:
+    client = TestClient(create_app(folders))
     monkeypatch.setenv(KEY_NAME, FAKE_KEY)
-    reply = TestClient(create_app(tmp_path / "missing")).get("/api/health")
+    reply = client.get("/api/health")
     assert reply.json()["model_key_set"] is True
     assert FAKE_KEY not in reply.text
 
 
-def test_health_says_when_the_key_is_missing(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    monkeypatch.delenv(KEY_NAME, raising=False)
-    reply = TestClient(create_app(tmp_path / "missing")).get("/api/health")
-    assert reply.json() == {
-        "status": "ok",
-        "agent": "not built",
-        "model_key_set": False,
-    }
-
-
-def test_built_page_is_served_and_does_not_hide_the_api(
-    tmp_path: Path,
-) -> None:
-    (tmp_path / "index.html").write_text("<h1>page</h1>")
-    client = TestClient(create_app(tmp_path))
+def test_page_does_not_hide_the_api(folders: Folders) -> None:
+    folders.page.mkdir()
+    (folders.page / "index.html").write_text("<h1>page</h1>")
+    client = TestClient(create_app(folders))
     assert "page" in client.get("/").text
-    assert client.get("/api/health").json()["status"] == "ok"
+    assert client.get("/api/scores").json() == {"parts": []}
+
+
+def test_live_question_streams_steps_then_the_report(
+    folders: Folders, bike_company: BikeCompany
+) -> None:
+    company = Company("Bikes", bike_company.schema, (), (), None, None)
+    reader = Database(bike_company.reader_address, bike_company.schema)
+    model = ScriptedModel(
+        reply_with(("query_data", QUERY)), reply_with(("submit_report", REPORT))
+    )
+    runner = LiveRunner(lambda: Sources(company, reader), lambda: model)
+    client = TestClient(create_app(folders, runner))
+    run_id = client.post("/api/live", json=QUESTION).json()["run_id"]
+    state = wait_for_end(client, run_id)
+    assert state["result"]["report"] == REPORT
+    assert state["result"]["trace"]["evidence"][0]["result"] == "rides\n120"
+    kinds = [event["kind"] for event in state["events"]]
+    assert kinds == ["called", "got", "called", "got"]
+    later = client.get(f"/api/live/{run_id}", params={"after": 3}).json()
+    assert later["events"] == state["events"][3:]
+
+
+def test_live_says_what_is_missing_and_can_try_again(folders: Folders) -> None:
+    def fail() -> Sources:
+        raise NotReadyError("Cannot reach the database")
+
+    client = TestClient(create_app(folders, LiveRunner(fail)))
+    for _ in range(2):
+        reply = client.post("/api/live", json=QUESTION)
+        assert reply.status_code == CONFLICT
+        assert reply.json()["detail"] == "Cannot reach the database"
+
+
+def test_saved_runs_and_notes(folders: Folders) -> None:
+    client = TestClient(create_app(folders))
+    listed = client.get("/api/runs").json()
+    name = listed[0]["name"]
+    assert (name, listed[0]["right"]) == ("changes/first/abc-1", False)
+    assert client.get(f"/api/runs/{name}").json()["report"] == REPORT
+    label = {"name": name, "text": "Stopped too early"}
+    assert client.post("/api/labels", json=label).json() == {
+        name: "Stopped too early"
+    }
+    assert client.get("/api/labels").json()[name] == "Stopped too early"
+
+
+@pytest.mark.parametrize("name", ["../secret-1", "%2e%2e/secret-1", "nothing"])
+def test_only_runs_inside_the_folder_open(folders: Folders, name: str) -> None:
+    client = TestClient(create_app(folders))
+    assert client.get(f"/api/runs/{name}").status_code == NOT_FOUND
+    label = {"name": name.replace("%2e", "."), "text": "x"}
+    assert client.post("/api/labels", json=label).status_code == NOT_FOUND

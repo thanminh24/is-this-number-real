@@ -1,7 +1,7 @@
 # Capstone (working title)
 
-**Status: no agent yet.** The database connection, the example company, the test
-cases and the scoring work. See the [design](docs/design.md).
+**Status: being tested.** One agent, a team of agents and the web page run. The
+scores are not final. See the [design](docs/design.md).
 
 ## Run it
 
@@ -11,6 +11,17 @@ npm --prefix web ci
 npm --prefix web run build
 uv run --env-file .env run-api      # http://127.0.0.1:8010
 ```
+
+Live questions use the [Iowa example](examples/iowa/README.md) unless you name
+your own company with `COMPANY_FILE`, `ANALYST_DATABASE_URL` and
+`CHECKER_DATABASE_URL`. Both logins must be read-only.
+
+| Page | What it does |
+|---|---|
+| Examples | Replays saved runs. Needs no key and no database |
+| Ask | Runs the agents on a new question |
+| Scores | Compares the systems |
+| Review | Shows failed test runs, and saves a note on what went wrong |
 
 To work on the page with live reload, keep the server running and use
 `npm --prefix web run dev`.
