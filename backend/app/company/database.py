@@ -10,7 +10,7 @@ from psycopg import sql
 STATEMENT_TIMEOUT = "20s"
 CONNECT_TIMEOUT_SECONDS = 10
 MAX_ROWS = 50
-SAMPLE_ROWS = 10_000
+SAMPLE_ROWS = 200_000
 MOST_VALUES, LONGEST_VALUE = 8, 40
 
 COLUMNS_QUERY = """
@@ -26,6 +26,9 @@ ORDER BY c.relname, a.attnum
 
 SAMPLE_QUERY = (
     "SELECT {tests} FROM (SELECT * FROM {table} LIMIT {rows}) AS sample"
+)
+LENGTH_QUERY = (
+    "SELECT count(*) FROM (SELECT 1 FROM {table} LIMIT {rows}) AS seen"
 )
 EMPTY_TEST = "bool_or({column} IS NULL OR {column}::text IN ('', '{{}}'))"
 VALUES_TEST = """
@@ -64,7 +67,11 @@ class QueryResult:
 
 
 class Database:
-    """Open a short read-only connection for each query."""
+    """Open a short read-only connection for each query.
+
+    Every scan starts at the first row. PostgreSQL may otherwise start in the
+    middle of a large table, and the first rows would differ between runs.
+    """
 
     def __init__(self, address: str, schema: str = "public") -> None:
         """Remember where to connect. No connection is opened yet.
@@ -75,6 +82,7 @@ class Database:
         """
         self._address = address
         self.schema = schema
+        self._tested: dict[tuple, dict[str, object]] = {}
 
     @contextmanager
     def _cursor(self) -> Iterator[psycopg.ServerCursor]:
@@ -84,7 +92,8 @@ class Database:
             connection.read_only = True
             connection.execute(
                 "SELECT set_config('statement_timeout', %s, true),"
-                " set_config('search_path', quote_ident(%s), true)",
+                " set_config('search_path', quote_ident(%s), true),"
+                " set_config('synchronize_seqscans', 'off', true)",
                 (STATEMENT_TIMEOUT, self.schema),
             )
             with connection.cursor(name="result") as cursor:
@@ -154,21 +163,31 @@ class Database:
 
         Returns:
             The values by column. A column with many or long values is left
-            out.
+            out. The list may be incomplete when is_sampled says so.
         """
         found = self._test_columns(VALUES_TEST, table, columns)
         return {name: values for name, values in found.items() if values}
+
+    def is_sampled(self, table: str) -> bool:
+        """Tell whether the table is longer than what the column tests read."""
+        statement = sql.SQL(LENGTH_QUERY).format(
+            table=sql.Identifier(table), rows=sql.Literal(SAMPLE_ROWS + 1)
+        )
+        return self.query(statement.as_string()).rows[0][0] > SAMPLE_ROWS
 
     def _test_columns(
         self, test: str, table: str, columns: Iterable[str]
     ) -> dict[str, object]:
         """Compute one thing for each column, from the first rows only.
 
-        Reading a whole large table would slow every question.
+        Reading a whole large table would slow every question. The result is
+        remembered, because several agents ask for the same thing.
         """
-        names = list(columns)
+        names = tuple(columns)
         if not names:
             return {}
+        if (test, table, names) in self._tested:
+            return self._tested[test, table, names]
         tests = [
             sql.SQL(test).format(
                 column=sql.Identifier(name),
@@ -183,7 +202,9 @@ class Database:
             rows=sql.Literal(SAMPLE_ROWS),
         )
         found = self.query(statement.as_string()).rows[0]
-        return dict(zip(names, found, strict=True))
+        tested = dict(zip(names, found, strict=True))
+        self._tested[test, table, names] = tested
+        return tested
 
     def find_all_gaps(self) -> dict[str, set[str]]:
         """Return, for each readable table, the columns with empty values."""

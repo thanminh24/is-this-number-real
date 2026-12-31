@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 
 import pytest
-from conftest import BikeCompany
+from conftest import BikeCompany, connect_as_owner
 
 from app.company.company_file import Company, Metric
 from app.company.database import Database
@@ -88,3 +88,42 @@ def test_the_tool_says_what_it_accepts(
 ) -> None:
     with pytest.raises(ToolError, match=problem):
         tool.run(WHOLE | wrong)
+
+
+def test_a_metric_without_the_column_is_left_out(tool: Tool) -> None:
+    text = tool.run(WHOLE | {"column": "city", "value": "Hue"})
+    assert "money: " not in text
+
+
+@pytest.mark.parametrize(
+    ("formula", "expected"),
+    [
+        ("sum(price_paid) / count(*)", "Hanoi 2 to 2 (+0)"),
+        ("round(sum(price_paid), 2)", "Hanoi 8 to 10 (+2)"),
+    ],
+)
+def test_the_parts_of_a_longer_formula_are_right(
+    bike_company: BikeCompany, formula: str, expected: str
+) -> None:
+    metric = Metric("m", "M", "Rides", "Started On", formula, ("city",))
+    company = Company("Bikes", bike_company.schema, (metric,), (), None, None)
+    reader = Database(bike_company.reader_address, bike_company.schema)
+    text = change_tool(company, reader).run(WHOLE | {"metric": "m"})
+    assert expected in text
+
+
+def test_a_date_column_may_be_called_day(bike_company: BikeCompany) -> None:
+    schema = bike_company.schema
+    with connect_as_owner() as owner:
+        owner.execute(f"CREATE TABLE {schema}.sold (day date, amount integer)")
+        owner.execute(
+            f"INSERT INTO {schema}.sold SELECT date '2025-01-06' + n, 5"
+            " FROM generate_series(0, 69) AS n WHERE n NOT IN (64, 65)"
+        )
+        owner.execute(f"GRANT SELECT ON {schema}.sold TO {schema}")
+    metric = Metric("sold", "Sold", "sold", "day", "sum(amount)", ())
+    company = Company("Shop", schema, (metric,), (), None, None)
+    tool = change_tool(company, Database(bike_company.reader_address, schema))
+    text = tool.run(WHOLE | {"metric": "sold", "week": "2025-03-10"})
+    assert "OUTSIDE" in text
+    assert "Unusual day: Tue 2025-03-11 has 0 rows, usually 1." in text

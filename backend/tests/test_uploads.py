@@ -162,3 +162,10 @@ def test_removing_data_leaves_nothing(client: TestClient) -> None:
     assert left == (0,)
     question = {"text": "Why did it fall?", "upload_id": upload_id}
     assert client.post("/api/live", json=question).status_code == NOT_FOUND
+
+
+def test_a_doubled_quote_late_in_the_file_is_read() -> None:
+    lines = ["Item,Sold", *(f"Pipe {number},1" for number in range(4000))]
+    text = "\n".join([*lines, '"Pipe 6"", steel", 5'])
+    rows = read_table("a.csv", text.encode()).rows
+    assert rows[-1] == ['Pipe 6", steel', "5"]

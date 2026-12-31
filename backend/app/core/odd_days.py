@@ -23,10 +23,11 @@ EXPLAINS_NOT = "This day alone does not explain the change."
 
 DAYS_QUERY = """
 WITH counts AS (
-    SELECT day::date AS day, count({date}) AS rows,
+    SELECT series_of_days.one_day::date AS day, count({date}) AS rows,
         CASE WHEN count({date}) > 0 THEN {formula} END AS total
-    FROM generate_series(%(oldest)s::date, %(last)s::date, '1 day') AS day
-    LEFT JOIN {table} ON {date}::date = day::date AND {scope}
+    FROM generate_series(%(oldest)s::date, %(last)s::date, '1 day')
+        AS series_of_days (one_day)
+    LEFT JOIN {table} ON {date}::date = one_day::date AND {scope}
     GROUP BY 1
 )
 SELECT shown.day, shown.rows,

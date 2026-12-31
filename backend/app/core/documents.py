@@ -5,7 +5,7 @@ from pathlib import Path
 
 MOST_MATCHES = 8
 PREVIEW_LENGTH = 220
-MAX_DOCUMENT_LENGTH = 30_000
+LONGEST_PART = 30_000
 SHORTEST_WORD = 3
 
 
@@ -20,27 +20,52 @@ def split_words(text: str) -> set[str]:
     return {word for word in words if is_useful(word)}
 
 
+def split_long(name: str, text: str) -> dict[str, str]:
+    """Split a long text into parts that can be found and read one by one.
+
+    Args:
+        name: The name of the document.
+        text: All of its text.
+
+    Returns:
+        The text under its name, or each part under a name that tells how
+        many parts there are. A part ends at a line end where it can.
+    """
+    parts = []
+    while len(text) > LONGEST_PART:
+        end = text.rfind("\n", 0, LONGEST_PART) + 1 or LONGEST_PART
+        parts.append(text[:end])
+        text = text[end:]
+    if not parts:
+        return {name: text}
+    parts.append(text)
+    return {
+        f"{name} (part {number} of {len(parts)})": part
+        for number, part in enumerate(parts, start=1)
+    }
+
+
 class DocumentFolder:
     """Only the .md files directly inside the folder can be read."""
 
     def __init__(self, folder: Path) -> None:
         """Read every document once."""
-        self._texts = {
-            path.name: path.read_text() for path in sorted(folder.glob("*.md"))
-        }
+        self._texts: dict[str, str] = {}
+        for path in sorted(folder.glob("*.md")):
+            self._texts |= split_long(path.name, path.read_text())
 
     @property
     def names(self) -> list[str]:
-        """The file names, in order."""
+        """The names of the documents and their parts, in order."""
         return list(self._texts)
 
     def read(self, name: str) -> str:
-        """Return the text of one document, up to the length limit.
+        """Return the text of one document, or of one part of a long one.
 
         Raises:
             KeyError: There is no such document.
         """
-        return self._texts[name][:MAX_DOCUMENT_LENGTH]
+        return self._texts[name]
 
     def search(self, words: str) -> str:
         """Find documents by words.

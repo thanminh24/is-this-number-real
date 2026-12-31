@@ -7,6 +7,7 @@ from app.company.database import Database
 
 RULES_FILE = Path(__file__).with_name("answer-rules.md")
 GAP_MARK = "sometimes empty"
+ALL_VALUES, SOME_VALUES = "values", "some of the values"
 TEXT_TYPES = ("text", "character")
 
 
@@ -40,15 +41,19 @@ def describe_columns(
         if kind.startswith(TEXT_TYPES) and not kind.endswith("[]")
     ]
     values = database.list_values(table, texts)
+    label = SOME_VALUES if values and database.is_sampled(table) else ALL_VALUES
+    known = {
+        name: f"{label}: {', '.join(found)}" for name, found in values.items()
+    }
     return ", ".join(
-        f'"{name}" {kind}{write_marks(name in gaps, values.get(name, []))}'
+        f'"{name}" {kind}{write_marks(name in gaps, known.get(name))}'
         for name, kind in columns.items()
     )
 
 
-def write_marks(has_gaps: bool, values: list[str]) -> str:
+def write_marks(has_gaps: bool, values: str | None) -> str:
     """Write what is known about the values of a column, in brackets."""
-    marks = [f"values: {', '.join(values)}"] if values else []
+    marks = [values] if values else []
     if has_gaps:
         marks.append(GAP_MARK)
     return f" ({'; '.join(marks)})" if marks else ""

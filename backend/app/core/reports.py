@@ -66,7 +66,8 @@ def check_claims(claims: object, run: Run | TaskRun) -> None:
         numbers = claim.get("evidence")
         if not isinstance(numbers, list) or not numbers:
             raise ToolError(f"No evidence for: {claim['text']}")
-        unknown = [str(item) for item in numbers if item not in run.evidence]
+        named = [str(item) for item in numbers]
+        unknown = [name for name in named if name not in run.evidence]
         if unknown:
             raise ToolError(
                 f"No such evidence: {', '.join(unknown)}. Use a tool first,"
@@ -148,7 +149,7 @@ def reply_tool(run: Run) -> Tool:
         if not str(arguments["text"]).strip():
             raise ToolError("The text is empty.")
         check_claims(arguments["claims"], run)
-        check_chart(arguments["chart"], run)
+        check_chart(str(arguments["chart"]), run)
         return "Accepted"
 
     properties = {

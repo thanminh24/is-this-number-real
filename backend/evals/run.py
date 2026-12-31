@@ -23,6 +23,7 @@ from evals.parts import MEASURES, System, Task, average, right_every_time
 from evals.versions import find_versions
 
 AT_ONCE = 4
+FIXED = ("system", "model", "code", "scorer")
 PARTS = {"changes": ChangeCases(), "payments": PaymentQuestions()}
 SYSTEMS: dict[str, dict[str, System]] = {
     "changes": {
@@ -149,6 +150,32 @@ def describe_settings(chosen: argparse.Namespace, model: str) -> dict:
     }
 
 
+def check_label(folder: Path, settings: dict) -> None:
+    """Refuse to mix runs of different systems or versions under one label.
+
+    Args:
+        folder: Where the runs of the label are kept.
+        settings: What is about to run.
+
+    Raises:
+        SystemExit: The label already holds runs that were made differently.
+    """
+    path = folder / "settings.json"
+    if path.exists():
+        saved = json.loads(path.read_text())
+    elif (folder / "total.json").exists():
+        saved = json.loads((folder / "total.json").read_text())["settings"]
+    else:
+        path.write_text(json.dumps(settings, indent=2) + "\n")
+        return
+    changed = [name for name in FIXED if saved.get(name) != settings[name]]
+    if changed:
+        raise SystemExit(
+            f"{folder.name} was made with another {', '.join(changed)}."
+            " Choose a new label."
+        )
+
+
 def main() -> None:
     """Run or continue one label, then save and print its total."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -172,6 +199,7 @@ def main() -> None:
         chosen.times,
     )
     settings = describe_settings(chosen, experiment.client.model_name)
+    check_label(folder, settings)
     tasks = choose_tasks(experiment.part.load(), chosen.first, chosen.only)
     with ThreadPoolExecutor(AT_ONCE) as pool:
         groups = list(pool.map(experiment.run_task, tasks))

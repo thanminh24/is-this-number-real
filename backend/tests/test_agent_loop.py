@@ -9,7 +9,7 @@ from scripted_model import ScriptedModel, reply_with
 
 from app.core.documents import DocumentFolder
 from app.core.loop import MOST_FAILED_STEPS, Agent, AgentError, run_agent
-from app.core.reports import check_verdict, explanation_tool
+from app.core.reports import check_claims, check_verdict, explanation_tool
 from app.core.run import Run
 from app.core.tools import (
     MOST_CUT_IN_A_ROW,
@@ -206,3 +206,20 @@ def test_a_long_table_cannot_be_read_page_by_page(
         tool.run(page)
     assert tool.run(total) == "rides\n120"
     assert "only the first 50 rows" in tool.run(page)
+
+
+def test_every_part_of_a_long_document_can_be_read(tmp_path: Path) -> None:
+    lines = [f"Rule {number} says nothing new." for number in range(2000)]
+    (tmp_path / "manual.md").write_text("\n".join([*lines, "Discount: 7%"]))
+    folder = DocumentFolder(tmp_path)
+    assert folder.names[-1] == "manual.md (part 2 of 2)"
+    assert "[manual.md (part 2 of 2)]" in folder.search("discount")
+    assert folder.read(folder.names[-1]).endswith("Discount: 7%")
+    whole = "".join(folder.read(name) for name in folder.names)
+    assert whole == (tmp_path / "manual.md").read_text()
+
+
+def test_evidence_of_the_wrong_type_goes_back_to_the_agent() -> None:
+    claims = [{"text": "Sales fell.", "evidence": [["E1"]]}]
+    with pytest.raises(ToolError, match="No such evidence"):
+        check_claims(claims, Run(ScriptedModel()))

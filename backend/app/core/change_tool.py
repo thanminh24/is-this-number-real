@@ -128,12 +128,22 @@ def write_report(database: Database, scope: Scope, others: list[Metric]) -> str:
     return "\n".join(lines + write_parts(database, scope))
 
 
+def find_others(company: Company, scope: Scope) -> list[Metric]:
+    """Return the other metrics that can be measured for the same part."""
+    return [
+        metric
+        for metric in company.metrics
+        if metric != scope.metric
+        and (scope.column is None or scope.column in metric.groups)
+    ]
+
+
 def change_tool(company: Company, database: Database) -> Tool:
     """Build the tool for the metrics and parts that this company has."""
 
     def run(arguments: dict) -> str:
         scope = read_scope(arguments, company)
-        others = [item for item in company.metrics if item != scope.metric]
+        others = find_others(company, scope)
         try:
             check_name(database, scope)
             return write_report(database, scope, others)

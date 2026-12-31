@@ -23,17 +23,20 @@ GROUP BY 1 ORDER BY 1
 """
 FIRST_DAY_QUERY = "SELECT min({date})::date FROM {table}"
 PARTS_QUERY = """
-WITH parts AS (
-    SELECT {group}::text AS part,
-        coalesce({formula} FILTER (WHERE {date} < %(week)s), 0) AS before,
-        coalesce({formula} FILTER (WHERE {date} >= %(week)s), 0) AS after
+WITH weekly AS (
+    SELECT {group}::text AS part, {date} >= %(week)s AS is_now,
+        {formula} AS total
     FROM {table}
     WHERE {scope} AND {date} >= %(earlier)s AND {date} < %(end)s
         AND {group} IS NOT NULL
-    GROUP BY 1
+    GROUP BY 1, 2
+), parts AS (
+    SELECT part, coalesce(max(total) FILTER (WHERE NOT is_now), 0) AS before,
+        coalesce(max(total) FILTER (WHERE is_now), 0) AS after
+    FROM weekly GROUP BY part
 )
 SELECT part, before, after FROM parts
-ORDER BY abs(after - before) DESC LIMIT {limit}
+ORDER BY abs(after - before) DESC, part LIMIT {limit}
 """
 
 SAME_NAME_QUERY = "SELECT 1 FROM {table} WHERE {scope} LIMIT 1"

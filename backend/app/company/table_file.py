@@ -92,14 +92,26 @@ def read_csv(content: bytes) -> list[list[str]]:
     except UnicodeDecodeError:
         text = content.decode("cp1252", errors="replace")
     try:
-        style = csv.Sniffer().sniff(text[:SNIFF_LENGTH], delimiters=",;\t|")
-    except csv.Error:
-        style = csv.excel
-    try:
-        reader = csv.reader(io.StringIO(text, newline=""), style)
+        reader = csv.reader(
+            io.StringIO(text, newline=""),
+            delimiter=find_separator(text[:SNIFF_LENGTH]),
+            skipinitialspace=True,
+        )
         return [[cell.strip() for cell in row] for row in reader]
     except csv.Error as error:
         raise FileError(f"The file is not a clean CSV: {error}") from None
+
+
+def find_separator(sample: str) -> str:
+    """Guess only the separator from the first lines.
+
+    The guess about quotes is not used: it is wrong for the whole file when
+    the first doubled quote comes later.
+    """
+    try:
+        return csv.Sniffer().sniff(sample, delimiters=",;\t|").delimiter
+    except csv.Error:
+        return ","
 
 
 def read_excel(content: bytes) -> list[list[str]]:

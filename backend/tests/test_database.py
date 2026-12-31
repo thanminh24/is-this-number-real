@@ -104,3 +104,15 @@ def test_connection_problem_does_not_show_the_password() -> None:
     with pytest.raises(DatabaseError) as caught:
         Database(address).query("SELECT 1")
     assert "secret-word" not in str(caught.value)
+
+
+def test_says_when_only_a_part_of_the_table_was_read(
+    bike_company: BikeCompany, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    database = Database(bike_company.reader_address, bike_company.schema)
+    columns = {"city": "text"}
+    whole = describe_columns(database, "Rides", columns)
+    assert whole == '"city" text (values: Hanoi, Hue)'
+    monkeypatch.setattr("app.company.database.SAMPLE_ROWS", 50)
+    sampled = describe_columns(database, "Rides", columns)
+    assert sampled == '"city" text (some of the values: Hanoi, Hue)'
