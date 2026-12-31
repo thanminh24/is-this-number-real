@@ -2,9 +2,9 @@ import { useState, type ReactNode } from "react";
 import { compact, full } from "../words";
 import { ChartFrame } from "./chart-frame";
 import type { ScatterChart } from "./find-chart";
+import { ValueAxis, WIDTH } from "./plot";
 import { findTicks } from "./ticks";
 
-const WIDTH = 720;
 const HEIGHT = 300;
 const EDGE = { top: 12, right: 16, bottom: 40, left: 56 };
 
@@ -17,12 +17,7 @@ export function ScatterPlot({ chart, menu }: { chart: ScatterChart; menu?: React
   return (
     <ChartFrame title={`${chart.yName} against ${chart.xName.toLowerCase()}`} menu={menu} shown={shown && `${shown.label}: ${full(shown.x)}, ${full(shown.y)}`}>
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`${chart.dots.length} dots`} onMouseLeave={() => setPointed(null)}>
-        {up.ticks.map((tick) => (
-          <g key={tick}>
-            <line className="grid" x1={EDGE.left} x2={WIDTH - EDGE.right} y1={up.place(tick)} y2={up.place(tick)} />
-            <text x={EDGE.left - 8} y={up.place(tick) + 4} textAnchor="end">{compact(tick)}</text>
-          </g>
-        ))}
+        <ValueAxis ticks={up.ticks} place={up.place} />
         {across.ticks.map((tick) => (
           <text key={tick} x={across.place(tick)} y={HEIGHT - EDGE.bottom + 16} textAnchor="middle">{compact(tick)}</text>
         ))}

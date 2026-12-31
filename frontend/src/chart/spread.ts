@@ -4,7 +4,7 @@ const POINTS = 48;
 const SMOOTHING = 0.9;
 const NORMAL_QUARTERS = 1.34;
 
-export type Shape = { value: number; width: number }[];
+type Shape = { value: number; width: number }[];
 
 /** Read the edge below which this share of the values lies. */
 export function edgeAt(edges: number[], share: number): number {

@@ -2,62 +2,46 @@ import { useState, type ReactNode } from "react";
 import { compact, dayName, full } from "../words";
 import { ChartFrame } from "./chart-frame";
 import { isAsked, type TimeChart } from "./find-chart";
+import { ColumnPlot } from "./plot";
 import { findTicks } from "./ticks";
 
-const WIDTH = 720;
-const HEIGHT = 220;
-const EDGE = { top: 22, right: 4, bottom: 24, left: 56 };
 const WIDEST_BAR = 44;
 const CORNER = 4;
 const GAP = 2;
-const MOST_LABELS = 6;
 const LABEL_WIDTH = 40;
 
 type Props = { chart: TimeChart; asked: string | null; odd?: Set<string>; isLine?: boolean; menu?: ReactNode };
 
 /** Bars or a line over time. Odd dates are marked. */
 export function TimeBars({ chart, asked, odd, isLine, menu }: Props) {
-  const { points } = chart;
+  const { points, isWeekly } = chart;
   const [pointed, setPointed] = useState<number | null>(null);
-  const highest = Math.max(0, ...points.map((point) => point.value));
-  const lowest = Math.min(0, ...points.map((point) => point.value));
-  const ticks = findTicks(lowest, highest);
-  const [bottom, top] = [ticks[0], ticks[ticks.length - 1]];
-  const plotHeight = HEIGHT - EDGE.top - EDGE.bottom;
-  const slot = (WIDTH - EDGE.left - EDGE.right) / points.length;
-  const barWidth = Math.min(WIDEST_BAR, slot - GAP);
-  const y = (value: number) => EDGE.top + ((top - value) / (top - bottom)) * plotHeight;
-  const middle = (place: number) => EDGE.left + slot * (place + 0.5);
-  const labelEvery = Math.ceil(points.length / MOST_LABELS);
+  const values = points.map((point) => point.value);
   const marked = points.findIndex((point) => isAsked(chart, point.date, asked));
-  const shown = points[pointed ?? (chart.isWeekly ? marked : -1)];
-  const when = chart.isWeekly ? "Week of " : "";
+  const shown = points[pointed ?? (isWeekly ? marked : -1)];
+  const isMarked = (date: string) => isAsked(chart, date, asked) || odd?.has(date);
 
   return (
-    <ChartFrame title={titleOf(chart)} menu={menu} isPlain={marked < 0 && !odd} shown={shown ? `${when}${dayName(shown.date)}: ${full(shown.value)}` : null}>
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`${chart.name}, ${points.length} values`} onMouseLeave={() => setPointed(null)}>
-        {ticks.map((tick) => (
-          <g key={tick}>
-            <line className={tick === 0 ? "axis" : "grid"} x1={EDGE.left} x2={WIDTH - EDGE.right} y1={y(tick)} y2={y(tick)} />
-            <text x={EDGE.left - 8} y={y(tick) + 4} textAnchor="end">{compact(tick)}</text>
-          </g>
-        ))}
-        {points.map((point, place) => (
-          <g key={point.date} onMouseEnter={() => setPointed(place)} data-asked={isAsked(chart, point.date, asked) || odd?.has(point.date) || undefined} data-pointed={pointed === place || undefined}>
-            <rect className="hit" x={EDGE.left + slot * place} y={EDGE.top} width={slot} height={plotHeight} />
-            {!isLine && <path className="bar" d={barPath(middle(place) - barWidth / 2, barWidth, y(0), y(point.value))} />}
-            {isLine && pointed === place && <circle className="dot" cx={middle(place)} cy={y(point.value)} r={4} />}
-            {place % labelEvery === 0 && <text className="when" x={middle(place)} y={HEIGHT - 6} textAnchor="middle">{dayName(point.date, true)}</text>}
-          </g>
-        ))}
-        {isLine && <polyline className="line" points={points.map((point, place) => `${middle(place)},${y(point.value)}`).join(" ")} />}
-        {isLine && points.map((point, place) => (odd?.has(point.date) || isAsked(chart, point.date, asked)) && (
-          <circle key={point.date} className="dot" cx={middle(place)} cy={y(point.value)} r={4} />
-        ))}
-        {chart.isWeekly && marked >= 0 && slot >= LABEL_WIDTH && (
-          <text className="value" x={middle(marked)} y={y(Math.max(0, points[marked].value)) - 7} textAnchor="middle">{compact(points[marked].value)}</text>
-        )}
-      </svg>
+    <ChartFrame title={titleOf(chart)} menu={menu} isPlain={marked < 0 && !odd} shown={shown ? `${isWeekly ? "Week of " : ""}${dayName(shown.date)}: ${full(shown.value)}` : null}>
+      <ColumnPlot label={`${chart.name}, ${points.length} values`} ticks={findTicks(Math.min(0, ...values), Math.max(0, ...values))} names={points.map((point) => dayName(point.date, true))} onLeave={() => setPointed(null)} onPoint={setPointed}>
+        {({ x, y, slot }) => {
+          const width = Math.min(WIDEST_BAR, slot - GAP);
+          return (
+            <>
+              {isLine && <polyline className="line" points={points.map((point, place) => `${x(place)},${y(point.value)}`).join(" ")} />}
+              {points.map((point, place) => (
+                <g key={point.date} data-asked={isMarked(point.date) || undefined} data-pointed={pointed === place || undefined}>
+                  {!isLine && <path className="bar" d={barPath(x(place) - width / 2, width, y(0), y(point.value))} />}
+                  {isLine && (pointed === place || isMarked(point.date)) && <circle className="dot" cx={x(place)} cy={y(point.value)} r={4} />}
+                </g>
+              ))}
+              {isWeekly && marked >= 0 && slot >= LABEL_WIDTH && (
+                <text className="value" x={x(marked)} y={y(Math.max(0, values[marked])) - 7} textAnchor="middle">{compact(values[marked])}</text>
+              )}
+            </>
+          );
+        }}
+      </ColumnPlot>
     </ChartFrame>
   );
 }

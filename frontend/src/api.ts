@@ -66,7 +66,7 @@ export type LiveState = {
   error: string | null;
 };
 export type CurrentRun = { run_id: string; thread: string; question: string };
-export type Column = { name: string; kind: "date" | "number" | "text"; date_orders: string[] };
+type Column = { name: string; kind: "date" | "number" | "text"; date_orders: string[] };
 export type FoundTable = {
   upload_id: string;
   file_name: string;
@@ -106,7 +106,7 @@ export type Overview = {
     odd_days: { day: string; rows: number; usual_rows: number }[];
   };
 };
-export type ScoreRow = { system: string; values: string[] };
+type ScoreRow = { system: string; values: string[] };
 export type ScorePart = {
   title: string;
   note: string;
