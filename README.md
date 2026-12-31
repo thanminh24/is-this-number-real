@@ -4,8 +4,8 @@ Ask anything about your company's data in a chat. When you ask why a number
 changed, AI agents look for the cause, prove each claim with a real query or
 document, and say so when the proof is missing.
 
-**Status: being tested.** One agent and a team of agents run. Scores are not
-final.
+**Status: tested on the practice questions.** The locked questions are still
+closed, so these scores are not final.
 
 | You ask | Who answers |
 |---|---|
@@ -113,12 +113,35 @@ repo, must pass.
 - Some notes are true but explain nothing, and small loading gaps are normal.
 - Every payment answer is worked out twice, in Python and in SQL.
 
-**Scores on the 24 practice change cases, 2026-12-30**
+**Scores on the practice questions, 2026-12-31**
 
-| System | Right verdict | Right cause | False alarms |
+The agents were improved on these questions, mostly the team, so expect lower
+scores on the locked ones. Model: `nvidia/nemotron-3-ultra-550b-a55b`, 3 tries
+for each question, a limit of 400,000 tokens for each try.
+
+| Change cases (24) | Right verdict | False alarms | Right every time | Tokens |
+|---|---|---|---|---|
+| Always "not enough evidence" | 25% | 0% | 25% | none |
+| Fixed rules, no model | 58% | 17% | 58% | none |
+| Single agent | 85% | 25% | 75% | 193k |
+| Team | **92%** | 3% | **79%** | 216k |
+
+| Payment questions (20) | Right answer | Right every time | Tokens |
 |---|---|---|---|
-| Always "not enough evidence" | 25% | 25% | 0% |
-| Fixed rules, no model | 58% | 54% | 17% |
+| Always zero | 0% | 0% | none |
+| Single agent | 32% | 25% | 53k |
+| Single agent, rules read first | 60% | 40% | 105k |
+| Team | **70%** | **50%** | 110k |
+
+- **What helps most on payments is reading the rules first**, a step fixed in
+  code. It explains 17 of the 23 extra right answers of the team. The rest is
+  too small to be sure of.
+- The difference in right verdicts, 92% against 85%, is also too small to be
+  sure of. The single agent's false alarms come mostly from one kind of case, a
+  store that stops without a note.
+
+`uv run python -m evals.scores_page` writes the page of scores from the saved
+runs.
 
 ## Check the code
 

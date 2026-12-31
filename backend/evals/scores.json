@@ -1,0 +1,105 @@
+{
+  "parts": [
+    {
+      "title": "Why did a number change? 24 practice cases",
+      "note": "Real Iowa sales with causes that we planted, so the cases are cleaner than real life. The difference in right verdicts between the team and the single agent is too small to be sure of. Most false alarms of the single agent come from one kind of case: a store that stops without a note. These are practice questions that the agents were improved on, mostly the team. Expect lower scores on the locked questions, which are still closed. Model: nvidia/nemotron-3-ultra-550b-a55b, 3 tries for each question. The limit is 400,000 tokens for each try; a last answer may go slightly over it.",
+      "columns": [
+        "Right verdict",
+        "False alarms",
+        "Right every time",
+        "Average tokens",
+        "Average time"
+      ],
+      "rows": [
+        {
+          "system": "Always 'not enough evidence'",
+          "values": [
+            "25%",
+            "0%",
+            "25%",
+            "none",
+            "0 s"
+          ]
+        },
+        {
+          "system": "Fixed rules, no model",
+          "values": [
+            "58%",
+            "17%",
+            "58%",
+            "none",
+            "1 s"
+          ]
+        },
+        {
+          "system": "Single agent",
+          "values": [
+            "85%",
+            "25%",
+            "75%",
+            "193k",
+            "106 s"
+          ]
+        },
+        {
+          "system": "Team",
+          "values": [
+            "92%",
+            "3%",
+            "79%",
+            "216k",
+            "188 s"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Questions with one exact answer, 20 practice questions",
+      "note": "Our own questions on the DABstep data. This is not a DABstep score. Reading the rules first explains most of the lead of the team; the rest is too small to be sure of. These are practice questions that the agents were improved on, mostly the team. Expect lower scores on the locked questions, which are still closed. Model: nvidia/nemotron-3-ultra-550b-a55b, 3 tries for each question. The limit is 400,000 tokens for each try; a last answer may go slightly over it.",
+      "columns": [
+        "Right answer",
+        "Right every time",
+        "Average tokens",
+        "Average time"
+      ],
+      "rows": [
+        {
+          "system": "Always zero",
+          "values": [
+            "0%",
+            "0%",
+            "none",
+            "0 s"
+          ]
+        },
+        {
+          "system": "Single agent",
+          "values": [
+            "32%",
+            "25%",
+            "53k",
+            "43 s"
+          ]
+        },
+        {
+          "system": "Single agent, rules read first",
+          "values": [
+            "60%",
+            "40%",
+            "105k",
+            "92 s"
+          ]
+        },
+        {
+          "system": "Team",
+          "values": [
+            "70%",
+            "50%",
+            "110k",
+            "102 s"
+          ]
+        }
+      ]
+    }
+  ]
+}
