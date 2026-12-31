@@ -1,4 +1,8 @@
-"""The causes a report may name, and which way each can move a number."""
+"""Business causes that can move a number in one direction only.
+
+A load fault has no fixed direction: rows that are missing in the week before
+make this week look higher.
+"""
 
 LOWERS = (
     "customer_stopped",
@@ -6,11 +10,7 @@ LOWERS = (
     "promotion_ended",
     "local_event",
     "delivery_problem",
-    "incomplete_load",
-    "late_load",
-    "missing_group",
 )
-RAISES = ("repeated_load", "returns_error")
 
 
 def fits_direction(cause: str, change: float) -> bool:
@@ -20,6 +20,4 @@ def fits_direction(cause: str, change: float) -> bool:
         cause: One of the causes of a report.
         change: The change against the week before, so 0.2 means 20% more.
     """
-    if change > 0:
-        return cause not in LOWERS
-    return cause not in RAISES
+    return change <= 0 or cause not in LOWERS

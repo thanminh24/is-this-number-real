@@ -33,7 +33,7 @@ CASE = Case(
     [
         ("customer_stopped", 0.2, False),
         ("customer_stopped", -0.2, True),
-        ("repeated_load", -0.2, False),
+        ("incomplete_load", 0.2, True),
         ("price_change", 0.2, True),
         ("unknown", 0.2, True),
     ],
