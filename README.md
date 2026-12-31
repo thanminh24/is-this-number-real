@@ -57,10 +57,13 @@ uv run python -m companies.iowa.load
 uv run run-api                             # http://127.0.0.1:8010
 ```
 
-Replaying saved runs needs no key and no database. To use another NVIDIA model,
-start the server with `NVIDIA_MODEL=` and its name.
+The example cases on the page are saved practice runs of the team, one for each
+verdict, chosen because the answer is right. Replaying them needs no key and no
+database. To use another NVIDIA model, start the server with `NVIDIA_MODEL=` and
+its name.
 
-The page shows only what a customer needs. `uv run run-api --with-tests` adds
+The server has no login. It answers only on this computer, and refuses requests
+that other websites send. The page shows only what a customer needs. `uv run run-api --with-tests` adds
 the scores and the failed test runs.
 
 ## Use your own data

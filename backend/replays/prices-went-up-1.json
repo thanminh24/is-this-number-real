@@ -1,35 +1,79 @@
 {
- "case_id": "432b8e",
+ "case_id": "bc12f7",
  "kind": "price_rise",
- "question": "Sales of Supplier 421 products in the week of Monday 10 November 2025 look different from the week before. What happened?",
+ "question": "Sales of Supplier 297 products in the week of Monday 28 July 2025 look different from the week before. What happened?",
  "report": {
-  "verdict": "business",
-  "cause": "price_change",
-  "summary": "Sales of Supplier 421 products rose by $552,773.77 in the week of 10 November 2025 compared with the week before, well outside the usual range of weekly changes (-$348,301.69 to $465,768.03). A company notice dated 4 November 2025 states that Supplier 421 raised all its prices by 43% effective from Monday 10 November 2025, which fully explains the increase.",
+  "next_step": "No action needed; the change reflects a planned price update. Monitor next week to see if volumes adjust to the new prices.",
   "claims": [
    {
-    "text": "Supplier 421 weekly sales were $1,537,656.00 in the week of 3 November and $2,090,429.77 in the week of 10 November 2025, a change of $552,773.77.",
+    "text": "Sales of Supplier 297 products rose 26.2% in the week of 2025-07-28 vs the week before, from $48,372 to $61,041, which is outside the usual range of -12.4% to +16.9%.",
     "evidence": [
-     "E8"
+     "E1"
     ]
    },
    {
-    "text": "The usual range of earlier weekly changes for Supplier 421 runs from -$348,301.69 to $465,768.03 (10th to 90th percentile).",
+    "text": "On 2025-07-28, Supplier 297's entire product range was moved to new prices, 30% above the old ones.",
     "evidence": [
-     "E9"
+     "E5"
     ]
    },
    {
-    "text": "A company notice dated 4 November 2025 states that Supplier 421 raised all its prices by 43%, effective from orders on Monday 10 November 2025.",
+    "text": "All 18 products with sales in both weeks show higher per-bottle prices in the week of 2025-07-28, with increases ranging from $0.52 to $5.40 per bottle.",
     "evidence": [
-     "E6"
+     "E28"
+    ]
+   },
+   {
+    "text": "The top products driving the sales increase (FIVE O'CLOCK VODKA, FIVE STAR) all had significant price increases.",
+    "evidence": [
+     "E26",
+     "E28"
+    ]
+   },
+   {
+    "text": "Total order lines decreased slightly (635 to 616), indicating the sales increase was driven by price, not volume.",
+    "evidence": [
+     "E27"
+    ]
+   },
+   {
+    "text": "Data checks found no repeated rows, and load records for the week of 2025-07-28 show expected rows loaded except for a minor shortfall on 2025-07-29 (82 rows short for the whole table) and zero Supplier 297 rows on 2025-08-03 (Sunday) despite a complete load record.",
+    "evidence": [
+     "E2",
+     "E3"
+    ]
+   },
+   {
+    "text": "The data issues (minor shortfall on 2025-07-29, zero rows on 2025-08-03) are too small to explain a $12,669 sales increase, and no documents mention promotions, out-of-stock, delivery problems, or store closures for Supplier 297.",
+    "evidence": [
+     "E2",
+     "E3",
+     "E4",
+     "E6",
+     "E7",
+     "E8",
+     "E9",
+     "E10",
+     "E11",
+     "E13",
+     "E15",
+     "E16",
+     "E17",
+     "E18",
+     "E19",
+     "E20",
+     "E21",
+     "E22",
+     "E23"
     ]
    }
   ],
-  "next_step": "No further action needed; the change is explained by the announced price increase."
+  "verdict": "business",
+  "cause": "price_change",
+  "summary": "Sales of Supplier 297 products jumped 26% in the week of 28 July 2025 because all its products were repriced 30% higher on 28 July. The price increase is documented and confirmed by per-bottle price data across all products."
  },
  "score": {
-  "case_id": "432b8e",
+  "case_id": "bc12f7",
   "truth": "business",
   "answer": {
    "verdict": "business",
@@ -40,221 +84,938 @@
   "false_alarm": false
  },
  "trace": {
-  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
-  "seconds": 15.1,
-  "input_tokens": 23365,
-  "output_tokens": 1132,
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "seconds": 120.1,
+  "input_tokens": 117272,
+  "output_tokens": 5727,
   "token_limit": 400000,
   "events": [
    {
-    "seconds": 1.9,
-    "agent": "analyst",
+    "seconds": 5.4,
+    "agent": "lead",
     "kind": "called",
-    "call_id": "call-d8c1a682-392c-4b59-a8d7-fd7cd1832b14",
-    "tool": "query_data",
+    "call_id": "call-5fbeb06a-fe53-4302-ba5f-d28c934d037a",
+    "tool": "measure_change",
     "arguments": {
-     "query": "SELECT ordered_on, sum(amount) AS weekly_amount\nFROM sales\nWHERE supplier = '421'\nGROUP BY ordered_on\nORDER BY ordered_on;"
+     "metric": "sales",
+     "week": "2025-07-28",
+     "column": "supplier",
+     "value": "297"
     }
    },
    {
-    "seconds": 1.9,
-    "agent": "analyst",
+    "seconds": 5.9,
+    "agent": "lead",
+    "kind": "failed",
+    "call_id": "call-5fbeb06a-fe53-4302-ba5f-d28c934d037a",
+    "tool": "measure_change",
+    "text": "Error: No supplier is called '297'. Did you mean: Supplier 297?"
+   },
+   {
+    "seconds": 10.5,
+    "agent": "lead",
     "kind": "called",
-    "call_id": "call-80b6f555-f620-4ae2-babd-e19a4bcf6c15",
-    "tool": "check_loads",
+    "call_id": "call-5f0363ee-1dda-4024-bfb7-f135658528a6",
+    "tool": "measure_change",
     "arguments": {
-     "query": "SELECT sales_day, finished_at, rows_expected, rows_loaded\nFROM load_records\nORDER BY sales_day;"
+     "metric": "sales",
+     "week": "2025-07-28",
+     "column": "supplier",
+     "value": "Supplier 297"
     }
    },
    {
-    "seconds": 1.9,
-    "agent": "analyst",
+    "seconds": 11.1,
+    "agent": "lead",
     "kind": "got",
-    "call_id": "call-80b6f555-f620-4ae2-babd-e19a4bcf6c15",
-    "tool": "check_loads",
+    "call_id": "call-5f0363ee-1dda-4024-bfb7-f135658528a6",
+    "tool": "measure_change",
     "evidence": "E1",
-    "text": "Evidence E1\nsales_day | finished_at | rows_expected | rows_loaded\n2025-05-19 | 2025-05-20 03:00:00 | 10379 | 10379\n2025-05-20 | 2025-05-21 03:00:00 | 11540 | 11540\n2025-05-21 | 2025-05-22 03:00:00 | 11150 | 11150\n2025-05-22 | 2025-05-23 03:00:00 | 7417 | 7417\n2025-05-23 | 2025-05-24 03:00:00 | 11568 | 11568\n2025-05-26 | 2025-05-27 03:00:00 | 196 | 196\n2025-05-27 | 2025-05-28 03:00:00 | 12813 | 12813\n2025-05-28 | 2025-05-29 03:00:00 | 11325 | 11325\n2025-05-29 | 2025-05-30 03:00:00 | 11037 | 11037\n2025-05-30 | 2025-05-31 03:00:00 | 9124 | 9124\n2025-06-01 | 2025-06-02 03:00:00 | 2245 | 2245\n2025-06-02 | 2025-06-03 03:00:00 | 9607 | 9607\n2025-06-03 | 2025-06-04 03:00:00 | 9888 | 9888\n2025-06-04 | 2025-06-05 03:00:00 | 10127 | 10127\n2025-06-05 | 2025-06-06 03:00:00 | 7206 | 7206\n2025-06-06 | 2025-06-07 03:00:00 | 10402 | 10402\n2025-06-08 | 2025-06-09 03:00:00 | 839 | 839\n2025-06-09 | 2025-06-10 03:00:00 | 9726 | 9726\n2025-06-10 | 2025-06-11 03:00:00 | 10179 | 10179\n2025-06-11 | 2025-06-12 03:00:00 | 9870 | 9870\n2025-06-12 | 2025-06-13 03:00:00 | 7580 | 7580\n2025-06-13 | 2025-06-14 03:00:00 | 10141 | 10141\n2025-06-15 | 2025-06-16 03:00:00 | 1280 | 1280\n2025-06-16 | 2025-06-17 03:00:00 | 9531 | 9531\n2025-06-17 | 2025-06-18 03:00:00 | 10675 | 10675\n2025-06-18 | 2025-06-19 03:00:00 | 10320 | 10320\n2025-06-19 | 2025-06-20 03:00:00 | 7321 | 7321\n2025-06-20 | 2025-06-21 03:00:00 | 11894 | 11894\n2025-06-22 | 2025-06-23 03:00:00 | 1253 | 1253\n2025-06-23 | 2025-06-24 03:00:00 | 8706 | 8706\n2025-06-24 | 2025-06-25 03:00:00 | 12908 | 12908\n2025-06-25 | 2025-06-26 03:00:00 | 10304 | 10304\n2025-06-26 | 2025-06-27 03:00:00 | 10011 | 10011\n2025-06-27 | 2025-06-28 03:00:00 | 11839 | 11839\n2025-06-29 | 2025-06-30 03:00:00 | 6134 | 6134\n2025-06-30 | 2025-07-01 03:00:00 | 9172 | 9172\n2025-07-01 | 2025-07-02 03:00:00 | 9657 | 9657\n2025-07-02 | 2025-07-03 03:00:00 | 7867 | 7867\n2025-07-03 | 2025-07-04 03:00:00 | 9281 | 9281\n2025-07-06 | 2025-07-07 03:00:00 | 951 | 951\n2025-07-07 | 2025-07-08 03:00:00 | 9389 | 9389\n2025-07-08 | 2025-07-09 03:00:00 | 10835 | 10835\n2025-07-09 | 2025-07-10 03:00:00 | 11639 | 11639\n2025-07-10 | 2025-07-11 03:00:00 | 9572 | 9572\n2025-07-11 | 2025-07-12 03:00:00 | 10945 | 10945\n2025-07-13 | 2025-07-14 03:00:00 | 16 | 16\n2025-07-14 | 2025-07-15 03:00:00 | 8813 | 8813\n2025-07-15 | 2025-07-16 03:00:00 | 11291 | 11291\n2025-07-16 | 2025-07-17 03:00:00 | 8779 | 8779\n2025-07-17 | 2025-07-18 03:00:00 | 7265 | 7265\n(only the first 50 rows are shown)"
+    "text": "Evidence E1\nweek_start | sales\n2025-02-03 | 48330.92\n2025-02-10 | 46575.17\n2025-02-17 | 49791.13\n2025-02-24 | 47476.72\n2025-03-03 | 49669.82\n2025-03-10 | 51071.01\n2025-03-17 | 45932.25\n2025-03-24 | 49816.71\n2025-03-31 | 43220.63\n2025-04-07 | 50990.87\n2025-04-14 | 47253.40\n2025-04-21 | 48038.01\n2025-04-28 | 47048.90\n2025-05-05 | 49468.38\n2025-05-12 | 47196.72\n2025-05-19 | 54027.18\n2025-05-26 | 46364.03\n2025-06-02 | 48360.50\n2025-06-09 | 45871.93\n2025-06-16 | 48327.50\n2025-06-23 | 58331.67\n2025-06-30 | 36551.98\n2025-07-07 | 54434.76\n2025-07-14 | 48813.01\n2025-07-21 | 48372.27\n2025-07-28 | 61040.86\n\nChange against the week before: +26.2%. Usual range (10th to 90th percentile of earlier changes): -12.4% to +16.9%. The change is OUTSIDE the usual range.\norder_lines: 635 before, 616 now\nParts that moved most, week before to this week:\nBy store_name: Store 5293, Arnolds Park 755 to 2,034 (+1,279); Store 2512, Iowa City 0 to 1,034 (+1,034); Store 2644, Fort Dodge 156 to 804 (+648)\nBy city: Arnolds Park 824 to 2,034 (+1,210); Des Moines 1,785 to 2,944 (+1,159); Cedar Falls 1,350 to 2,428 (+1,079)\nBy county: BLACK HAWK 5,085 to 7,068 (+1,983); POLK 2,865 to 4,809 (+1,945); DICKINSON 1,183 to 2,706 (+1,523)\nBy category: AMERICAN VODKAS 26,096 to 33,105 (+7,009); BLENDED WHISKIES 20,295 to 24,847 (+4,553); AMERICAN DRY GINS 1,749 to 2,667 (+918)\nBy product_name: FIVE O'CLOCK VODKA 22,142 to 28,692 (+6,550); FIVE STAR 18,504 to 22,566 (+4,062); FIVE O'CLOCK GIN 1,749 to 2,667 (+918)"
    },
    {
-    "seconds": 2.1,
-    "agent": "analyst",
+    "seconds": 16.2,
+    "agent": "lead",
+    "kind": "called",
+    "call_id": "call-cb3e5987-004f-4066-b841-7bb351d55a48",
+    "tool": "ask_data_checker",
+    "arguments": {
+     "task": "Check the sales data for Supplier 297 products in the week of 2025-07-28 (Monday 28 July to Sunday 3 August 2025) and the week before (2025-07-21 to 2025-07-27). Are any rows missing, repeated, or wrong? Name each unusual day and ask for its load record."
+    }
+   },
+   {
+    "seconds": 19.9,
+    "agent": "data_checker",
+    "kind": "called",
+    "call_id": "call-5e29fd3c-a601-4d20-b484-f1c9c67699ae",
+    "tool": "check_days",
+    "arguments": {
+     "metric": "sales",
+     "week": "2025-07-28",
+     "column": "supplier",
+     "value": "297"
+    }
+   },
+   {
+    "seconds": 20.3,
+    "agent": "data_checker",
+    "kind": "failed",
+    "call_id": "call-5e29fd3c-a601-4d20-b484-f1c9c67699ae",
+    "tool": "check_days",
+    "text": "Error: No supplier is called '297'. Did you mean: Supplier 297?"
+   },
+   {
+    "seconds": 23.3,
+    "agent": "data_checker",
+    "kind": "called",
+    "call_id": "call-1407cbba-98f8-4606-aead-047d9ec4282c",
+    "tool": "check_days",
+    "arguments": {
+     "metric": "sales",
+     "week": "2025-07-28",
+     "column": "supplier",
+     "value": "Supplier 297"
+    }
+   },
+   {
+    "seconds": 23.6,
+    "agent": "data_checker",
     "kind": "got",
-    "call_id": "call-d8c1a682-392c-4b59-a8d7-fd7cd1832b14",
-    "tool": "query_data",
+    "call_id": "call-1407cbba-98f8-4606-aead-047d9ec4282c",
+    "tool": "check_days",
     "evidence": "E2",
-    "text": "Evidence E2\nordered_on | weekly_amount\n(no rows)"
+    "text": "Evidence E2\nday | rows | usual rows | sales | copied rows | load record\n2025-07-21 Mon | 126 | 121 | 9194.99 | 0 | finished_at 2025-07-22 03:00:00, rows_expected 9869, rows_loaded 9869\n2025-07-22 Tue | 161 | 166 | 12078.25 | 0 | finished_at 2025-07-23 03:00:00, rows_expected 9022, rows_loaded 9022\n2025-07-23 Wed | 137 | 137 | 10304.68 | 0 | finished_at 2025-07-24 03:00:00, rows_expected 9539, rows_loaded 9539\n2025-07-24 Thu | 68 | 90 | 5539.08 | 0 | finished_at 2025-07-25 03:00:00, rows_expected 7185, rows_loaded 7185\n2025-07-25 Fri | 134 | 150 | 10395.23 | 0 | finished_at 2025-07-26 03:00:00, rows_expected 10602, rows_loaded 10602\n2025-07-26 Sat | 0 | 0 | 0.00 | 0 | no load record, as usual on a day without rows\n2025-07-27 Sun | 9 | 13 | 860.04 | 0 | finished_at 2025-07-28 03:00:00, rows_expected 1208, rows_loaded 1208\n--- the week in question ---\n2025-07-28 Mon | 120 | 121 | 10933.57 | 0 | finished_at 2025-07-29 03:00:00, rows_expected 9902, rows_loaded 9902\n2025-07-29 Tue | 153 | 166 | 14067.39 | 0 | finished_at 2025-07-30 03:00:00, rows_expected 9592, rows_loaded 9510\n2025-07-30 Wed | 126 | 137 | 14264.91 | 0 | finished_at 2025-07-31 03:00:00, rows_expected 9497, rows_loaded 9497\n2025-07-31 Thu | 78 | 90 | 8344.96 | 0 | finished_at 2025-08-01 03:00:00, rows_expected 6648, rows_loaded 6648\n2025-08-01 Fri | 139 | 150 | 13430.03 | 0 | finished_at 2025-08-02 03:00:00, rows_expected 10456, rows_loaded 10456\n2025-08-02 Sat | 0 | 0 | 0.00 | 0 | no load record, as usual on a day without rows\n2025-08-03 Sun | 0 | 13 | 0.00 | 0 | finished_at 2025-08-04 03:00:00, rows_expected 19, rows_loaded 19\n\nRows are for supplier Supplier 297. Usual rows: the median of the same weekday in the 8 weeks before these two. Copied rows: rows that repeat another row of that day in every column. A load record is about the whole table, not one part of it."
    },
    {
-    "seconds": 4.0,
-    "agent": "analyst",
+    "seconds": 27.7,
+    "agent": "data_checker",
     "kind": "called",
-    "call_id": "call-c1e010f0-51e7-4e1f-bd17-fa4a9dd22898",
-    "tool": "query_data",
+    "call_id": "call-733b12ae-e68e-4c59-a951-2c6ea4f9df0b",
+    "tool": "check_days",
     "arguments": {
-     "query": "SELECT min(ordered_on) AS first_date, max(ordered_on) AS last_date, count(*) AS total_rows, count(DISTINCT supplier) AS distinct_suppliers\nFROM sales;"
+     "metric": "order_lines",
+     "week": "2025-07-28",
+     "column": "supplier",
+     "value": "Supplier 297"
     }
    },
    {
-    "seconds": 4.0,
-    "agent": "analyst",
-    "kind": "called",
-    "call_id": "call-1f69ba7e-9eb4-4997-8082-5035a95470d9",
-    "tool": "query_data",
-    "arguments": {
-     "query": "SELECT DISTINCT supplier\nFROM sales\nORDER BY supplier;"
-    }
-   },
-   {
-    "seconds": 4.0,
-    "agent": "analyst",
-    "kind": "called",
-    "call_id": "call-3598f77b-f752-4467-a7c2-e5525a9cd981",
-    "tool": "search_documents",
-    "arguments": {
-     "words": "Supplier 421"
-    }
-   },
-   {
-    "seconds": 4.0,
-    "agent": "analyst",
+    "seconds": 27.9,
+    "agent": "data_checker",
     "kind": "got",
-    "call_id": "call-3598f77b-f752-4467-a7c2-e5525a9cd981",
-    "tool": "search_documents",
+    "call_id": "call-733b12ae-e68e-4c59-a951-2c6ea4f9df0b",
+    "tool": "check_days",
     "evidence": "E3",
-    "text": "Evidence E3\n3 of 10 documents match.\n\n[2025-11-04-new-price-list.md] # New price list Date: 2025-11-04 From: Pricing Supplier 421 raised all its prices by 43%. The new prices apply to orders from Monday 10 November 2025.\n\n[2025-07-13-price-changes.md] # Price changes Date: 2025-07-13 From: Pricing A supplier may change its prices once a month. We announce every change in a note.\n\n[2025-11-13-currency-question.md] # Currency question Date: 2025-11-13 From: Finance We checked whether invoices from Supplier 779 are in US dollars. They are."
+    "text": "Evidence E3\nday | rows | usual rows | order_lines | copied rows | load record\n2025-07-21 Mon | 126 | 121 | 126.00 | 0 | finished_at 2025-07-22 03:00:00, rows_expected 9869, rows_loaded 9869\n2025-07-22 Tue | 161 | 166 | 161.00 | 0 | finished_at 2025-07-23 03:00:00, rows_expected 9022, rows_loaded 9022\n2025-07-23 Wed | 137 | 137 | 137.00 | 0 | finished_at 2025-07-24 03:00:00, rows_expected 9539, rows_loaded 9539\n2025-07-24 Thu | 68 | 90 | 68.00 | 0 | finished_at 2025-07-25 03:00:00, rows_expected 7185, rows_loaded 7185\n2025-07-25 Fri | 134 | 150 | 134.00 | 0 | finished_at 2025-07-26 03:00:00, rows_expected 10602, rows_loaded 10602\n2025-07-26 Sat | 0 | 0 | 0.00 | 0 | no load record, as usual on a day without rows\n2025-07-27 Sun | 9 | 13 | 9.00 | 0 | finished_at 2025-07-28 03:00:00, rows_expected 1208, rows_loaded 1208\n--- the week in question ---\n2025-07-28 Mon | 120 | 121 | 120.00 | 0 | finished_at 2025-07-29 03:00:00, rows_expected 9902, rows_loaded 9902\n2025-07-29 Tue | 153 | 166 | 153.00 | 0 | finished_at 2025-07-30 03:00:00, rows_expected 9592, rows_loaded 9510\n2025-07-30 Wed | 126 | 137 | 126.00 | 0 | finished_at 2025-07-31 03:00:00, rows_expected 9497, rows_loaded 9497\n2025-07-31 Thu | 78 | 90 | 78.00 | 0 | finished_at 2025-08-01 03:00:00, rows_expected 6648, rows_loaded 6648\n2025-08-01 Fri | 139 | 150 | 139.00 | 0 | finished_at 2025-08-02 03:00:00, rows_expected 10456, rows_loaded 10456\n2025-08-02 Sat | 0 | 0 | 0.00 | 0 | no load record, as usual on a day without rows\n2025-08-03 Sun | 0 | 13 | 0.00 | 0 | finished_at 2025-08-04 03:00:00, rows_expected 19, rows_loaded 19\n\nRows are for supplier Supplier 297. Usual rows: the median of the same weekday in the 8 weeks before these two. Copied rows: rows that repeat another row of that day in every column. A load record is about the whole table, not one part of it."
    },
    {
-    "seconds": 4.2,
-    "agent": "analyst",
-    "kind": "got",
-    "call_id": "call-1f69ba7e-9eb4-4997-8082-5035a95470d9",
-    "tool": "query_data",
-    "evidence": "E4",
-    "text": "Evidence E4\nsupplier\nSupplier 035\nSupplier 065\nSupplier 079\nSupplier 085\nSupplier 090\nSupplier 091\nSupplier 100\nSupplier 109\nSupplier 110\nSupplier 115\nSupplier 116\nSupplier 118\nSupplier 121\nSupplier 125\nSupplier 130\nSupplier 150\nSupplier 154\nSupplier 163\nSupplier 164\nSupplier 187\nSupplier 192\nSupplier 195\nSupplier 198\nSupplier 204\nSupplier 205\nSupplier 212\nSupplier 214\nSupplier 216\nSupplier 217\nSupplier 229\nSupplier 232\nSupplier 235\nSupplier 240\nSupplier 249\nSupplier 255\nSupplier 259\nSupplier 260\nSupplier 261\nSupplier 266\nSupplier 268\nSupplier 273\nSupplier 277\nSupplier 280\nSupplier 283\nSupplier 285\nSupplier 287\nSupplier 293\nSupplier 297\nSupplier 300\nSupplier 301\n(only the first 50 rows are shown)"
-   },
-   {
-    "seconds": 4.7,
-    "agent": "analyst",
-    "kind": "got",
-    "call_id": "call-c1e010f0-51e7-4e1f-bd17-fa4a9dd22898",
-    "tool": "query_data",
-    "evidence": "E5",
-    "text": "Evidence E5\nfirst_date | last_date | total_rows | distinct_suppliers\n2025-05-19 | 2025-11-16 | 1247988 | 211"
-   },
-   {
-    "seconds": 6.8,
-    "agent": "analyst",
+    "seconds": 32.8,
+    "agent": "data_checker",
     "kind": "called",
-    "call_id": "call-9f789396-a7c4-42dc-bbb9-a7e7e78c25ff",
-    "tool": "query_data",
+    "call_id": "call-d04b89b6-d108-41e2-b36c-7824c6c966e4",
+    "tool": "report_findings",
     "arguments": {
-     "query": "SELECT ordered_on, sum(amount) AS daily_amount\nFROM sales\nWHERE supplier = 'Supplier 421'\nGROUP BY ordered_on\nORDER BY ordered_on;"
-    }
-   },
-   {
-    "seconds": 6.8,
-    "agent": "analyst",
-    "kind": "called",
-    "call_id": "call-165fe6c1-911a-42c0-8306-b5d90502dd78",
-    "tool": "read_document",
-    "arguments": {
-     "name": "2025-11-04-new-price-list.md"
-    }
-   },
-   {
-    "seconds": 6.8,
-    "agent": "analyst",
-    "kind": "got",
-    "call_id": "call-165fe6c1-911a-42c0-8306-b5d90502dd78",
-    "tool": "read_document",
-    "evidence": "E6",
-    "text": "Evidence E6\n# New price list\n\nDate: 2025-11-04\nFrom: Pricing\n\nSupplier 421 raised all its prices by 43%. The new prices apply to orders from Monday 10 November 2025.\n"
-   },
-   {
-    "seconds": 6.9,
-    "agent": "analyst",
-    "kind": "got",
-    "call_id": "call-9f789396-a7c4-42dc-bbb9-a7e7e78c25ff",
-    "tool": "query_data",
-    "evidence": "E7",
-    "text": "Evidence E7\nordered_on | daily_amount\n2025-05-19 | 277507.44\n2025-05-20 | 287989.29\n2025-05-21 | 269934.30\n2025-05-22 | 208850.91\n2025-05-23 | 292195.09\n2025-05-26 | 2603.08\n2025-05-27 | 354908.81\n2025-05-28 | 302495.70\n2025-05-29 | 277636.98\n2025-05-30 | 231986.65\n2025-06-01 | 54289.90\n2025-06-02 | 251165.88\n2025-06-03 | 231537.19\n2025-06-04 | 275940.91\n2025-06-05 | 263090.40\n2025-06-06 | 294307.48\n2025-06-08 | 19984.01\n2025-06-09 | 248264.20\n2025-06-10 | 262060.41\n2025-06-11 | 235531.22\n2025-06-12 | 262006.29\n2025-06-13 | 352566.68\n2025-06-15 | 56181.16\n2025-06-16 | 268555.91\n2025-06-17 | 234679.84\n2025-06-18 | 261527.52\n2025-06-19 | 252161.13\n2025-06-20 | 309545.72\n2025-06-22 | 30205.05\n2025-06-23 | 274196.09\n2025-06-24 | 377373.78\n2025-06-25 | 301743.44\n2025-06-26 | 314225.78\n2025-06-27 | 296355.96\n2025-06-29 | 187278.28\n2025-06-30 | 190777.24\n2025-07-01 | 281796.52\n2025-07-02 | 197901.53\n2025-07-03 | 234164.03\n2025-07-06 | 24916.49\n2025-07-07 | 311647.99\n2025-07-08 | 326678.58\n2025-07-09 | 280681.63\n2025-07-10 | 228014.58\n2025-07-11 | 248237.52\n2025-07-13 | 63.54\n2025-07-14 | 204788.51\n2025-07-15 | 288046.74\n2025-07-16 | 307050.18\n2025-07-17 | 292721.73\n(only the first 50 rows are shown)"
-   },
-   {
-    "seconds": 11.0,
-    "agent": "analyst",
-    "kind": "called",
-    "call_id": "call-aca51203-73fc-438b-90cc-21722c7260bc",
-    "tool": "query_data",
-    "arguments": {
-     "query": "WITH daily AS (\n  SELECT ordered_on, sum(amount) AS daily_amount\n  FROM sales\n  WHERE supplier = 'Supplier 421'\n  GROUP BY ordered_on\n),\nweekly AS (\n  SELECT date_trunc('week', ordered_on)::date AS week_start,\n         sum(daily_amount) AS weekly_amount\n  FROM daily\n  GROUP BY 1\n),\nordered_weeks AS (\n  SELECT week_start, weekly_amount,\n         LAG(weekly_amount) OVER (ORDER BY week_start) AS prev_amount\n  FROM weekly\n)\nSELECT week_start, weekly_amount, prev_amount,\n       (weekly_amount - prev_amount) AS change\nFROM ordered_weeks\nWHERE week_start >= '2025-10-27' AND week_start <= '2025-11-16'\nORDER BY week_start;"
-    }
-   },
-   {
-    "seconds": 11.0,
-    "agent": "analyst",
-    "kind": "called",
-    "call_id": "call-cadec843-73a9-4c7a-9a7b-376387280876",
-    "tool": "query_data",
-    "arguments": {
-     "query": "WITH daily AS (\n  SELECT ordered_on, sum(amount) AS daily_amount\n  FROM sales\n  WHERE supplier = 'Supplier 421'\n  GROUP BY ordered_on\n),\nweekly AS (\n  SELECT date_trunc('week', ordered_on)::date AS week_start,\n         sum(daily_amount) AS weekly_amount\n  FROM daily\n  GROUP BY 1\n),\nordered_weeks AS (\n  SELECT week_start, weekly_amount,\n         LAG(weekly_amount) OVER (ORDER BY week_start) AS prev_amount\n  FROM weekly\n)\nSELECT percentile_disc(0.1) WITHIN GROUP (ORDER BY (weekly_amount - prev_amount)) AS p10,\n       percentile_disc(0.9) WITHIN GROUP (ORDER BY (weekly_amount - prev_amount)) AS p90\nFROM ordered_weeks\nWHERE prev_amount IS NOT NULL;"
-    }
-   },
-   {
-    "seconds": 11.2,
-    "agent": "analyst",
-    "kind": "got",
-    "call_id": "call-aca51203-73fc-438b-90cc-21722c7260bc",
-    "tool": "query_data",
-    "evidence": "E8",
-    "text": "Evidence E8\nweek_start | weekly_amount | prev_amount | change\n2025-10-27 | 1342051.22 | 1397229.82 | -55178.60\n2025-11-03 | 1537656.00 | 1342051.22 | 195604.78\n2025-11-10 | 2090429.77 | 1537656.00 | 552773.77"
-   },
-   {
-    "seconds": 11.2,
-    "agent": "analyst",
-    "kind": "got",
-    "call_id": "call-cadec843-73a9-4c7a-9a7b-376387280876",
-    "tool": "query_data",
-    "evidence": "E9",
-    "text": "Evidence E9\np10 | p90\n-348301.69 | 465768.03"
-   },
-   {
-    "seconds": 15.1,
-    "agent": "analyst",
-    "kind": "called",
-    "call_id": "call-3a33f3df-8694-4bd5-adad-737302603746",
-    "tool": "submit_report",
-    "arguments": {
-     "verdict": "business",
-     "cause": "price_change",
-     "summary": "Sales of Supplier 421 products rose by $552,773.77 in the week of 10 November 2025 compared with the week before, well outside the usual range of weekly changes (-$348,301.69 to $465,768.03). A company notice dated 4 November 2025 states that Supplier 421 raised all its prices by 43% effective from Monday 10 November 2025, which fully explains the increase.",
-     "claims": [
+     "findings": [
       {
-       "text": "Supplier 421 weekly sales were $1,537,656.00 in the week of 3 November and $2,090,429.77 in the week of 10 November 2025, a change of $552,773.77.",
+       "text": "Week 2025-07-28 (Mon 28 Jul \u2013 Sun 3 Aug) vs week 2025-07-21 (Mon 21 Jul \u2013 Sun 27 Jul) for Supplier 297: total sales $61,041 vs $48,373 (+26 %), total order lines 616 vs 635 (\u22123 %).",
        "evidence": [
-        "E8"
+        "E2",
+        "E3"
        ]
       },
       {
-       "text": "The usual range of earlier weekly changes for Supplier 421 runs from -$348,301.69 to $465,768.03 (10th to 90th percentile).",
+       "text": "2025-07-29 Tue: load record shows rows_expected 9,592 but rows_loaded 9,510 (82 rows short for the whole table). Supplier 297 rows 153 vs usual 166 (\u221213 rows, \u22128 %).",
        "evidence": [
-        "E9"
+        "E2",
+        "E3"
        ]
       },
       {
-       "text": "A company notice dated 4 November 2025 states that Supplier 421 raised all its prices by 43%, effective from orders on Monday 10 November 2025.",
+       "text": "2025-08-03 Sun: 0 rows and $0 sales for Supplier 297 (usual 13 rows, $860). Load record shows rows_expected 19, rows_loaded 19 for the whole table, so the day was loaded but Supplier 297 had no rows.",
        "evidence": [
-        "E6"
+        "E2",
+        "E3"
+       ]
+      },
+      {
+       "text": "2025-07-24 Thu (week before): 68 rows vs usual 90 (\u221222 rows, \u221224 %). Load record rows_expected 7,185, rows_loaded 7,185 (complete).",
+       "evidence": [
+        "E2",
+        "E3"
+       ]
+      },
+      {
+       "text": "No copied rows on any day in either week for Supplier 297.",
+       "evidence": [
+        "E2",
+        "E3"
+       ]
+      },
+      {
+       "text": "All other days in both weeks have load records with rows_expected = rows_loaded.",
+       "evidence": [
+        "E2",
+        "E3"
        ]
       }
      ],
-     "next_step": "No further action needed; the change is explained by the announced price increase."
+     "not_found": "Whether the 82-row shortfall on 2025-07-29 affected Supplier 297 specifically, and why Supplier 297 had zero rows on 2025-08-03."
     }
    },
    {
-    "seconds": 15.1,
-    "agent": "analyst",
+    "seconds": 32.8,
+    "agent": "data_checker",
     "kind": "got",
-    "call_id": "call-3a33f3df-8694-4bd5-adad-737302603746",
+    "call_id": "call-d04b89b6-d108-41e2-b36c-7824c6c966e4",
+    "tool": "report_findings",
+    "evidence": null,
+    "text": "Accepted"
+   },
+   {
+    "seconds": 32.8,
+    "agent": "lead",
+    "kind": "got",
+    "call_id": "call-cb3e5987-004f-4066-b841-7bb351d55a48",
+    "tool": "ask_data_checker",
+    "evidence": null,
+    "text": "- Week 2025-07-28 (Mon 28 Jul \u2013 Sun 3 Aug) vs week 2025-07-21 (Mon 21 Jul \u2013 Sun 27 Jul) for Supplier 297: total sales $61,041 vs $48,373 (+26 %), total order lines 616 vs 635 (\u22123 %). (E2, E3)\n- 2025-07-29 Tue: load record shows rows_expected 9,592 but rows_loaded 9,510 (82 rows short for the whole table). Supplier 297 rows 153 vs usual 166 (\u221213 rows, \u22128 %). (E2, E3)\n- 2025-08-03 Sun: 0 rows and $0 sales for Supplier 297 (usual 13 rows, $860). Load record shows rows_expected 19, rows_loaded 19 for the whole table, so the day was loaded but Supplier 297 had no rows. (E2, E3)\n- 2025-07-24 Thu (week before): 68 rows vs usual 90 (\u221222 rows, \u221224 %). Load record rows_expected 7,185, rows_loaded 7,185 (complete). (E2, E3)\n- No copied rows on any day in either week for Supplier 297. (E2, E3)\n- All other days in both weeks have load records with rows_expected = rows_loaded. (E2, E3)\nNot found: Whether the 82-row shortfall on 2025-07-29 affected Supplier 297 specifically, and why Supplier 297 had zero rows on 2025-08-03."
+   },
+   {
+    "seconds": 36.0,
+    "agent": "lead",
+    "kind": "called",
+    "call_id": "call-8855d7c3-269f-4aa4-aeff-5edff4b041e3",
+    "tool": "ask_researcher",
+    "arguments": {
+     "task": "Search for any documents, notes, or events in or just before the week of 2025-07-28 (Monday 28 July to Sunday 3 August 2025) about Supplier 297, its products, or stores that buy from it. Look for promotions, out-of-stock, delivery problems, store closures, or any other event that could explain a sales change."
+    }
+   },
+   {
+    "seconds": 38.2,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-f43ddecb-1be3-4734-b580-f0ce434e1d93",
+    "tool": "search_documents",
+    "arguments": {
+     "words": "Supplier 297"
+    }
+   },
+   {
+    "seconds": 38.2,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-f43ddecb-1be3-4734-b580-f0ce434e1d93",
+    "tool": "search_documents",
+    "evidence": "E4",
+    "text": "Evidence E4\n2 of 10 documents match.\n\n[2025-07-28-price-update-confirmed.md] # Price update confirmed Date: 2025-07-28 From: Pricing Today we moved Supplier 297 to its new prices, 30% above the old ones, for the whole range.\n\n[2025-07-25-item-back-in-stock.md] # Item back in stock Date: 2025-07-25 From: Warehouse One item from Supplier 421 was out of stock for a day last month. It has been available again since then."
+   },
+   {
+    "seconds": 42.1,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-3d387d15-2815-49e5-a7d2-c448db5c8ffd",
+    "tool": "read_document",
+    "arguments": {
+     "name": "2025-07-28-price-update-confirmed.md"
+    }
+   },
+   {
+    "seconds": 42.1,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-3d387d15-2815-49e5-a7d2-c448db5c8ffd",
+    "tool": "read_document",
+    "evidence": "E5",
+    "text": "Evidence E5\n# Price update confirmed\n\nDate: 2025-07-28\nFrom: Pricing\n\nToday we moved Supplier 297 to its new prices, 30% above the old ones, for the whole range.\n"
+   },
+   {
+    "seconds": 44.7,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-e8666972-40ba-4d14-856c-13a462a16ad7",
+    "tool": "search_documents",
+    "arguments": {
+     "words": "297"
+    }
+   },
+   {
+    "seconds": 44.7,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-e8666972-40ba-4d14-856c-13a462a16ad7",
+    "tool": "search_documents",
+    "evidence": "E6",
+    "text": "Evidence E6\n1 of 10 documents match.\n\n[2025-07-28-price-update-confirmed.md] # Price update confirmed Date: 2025-07-28 From: Pricing Today we moved Supplier 297 to its new prices, 30% above the old ones, for the whole range."
+   },
+   {
+    "seconds": 47.7,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-8fad1ed2-c1fa-4be6-936d-7eaef1260370",
+    "tool": "search_documents",
+    "arguments": {
+     "words": "price update"
+    }
+   },
+   {
+    "seconds": 47.7,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-8fad1ed2-c1fa-4be6-936d-7eaef1260370",
+    "tool": "search_documents",
+    "evidence": "E7",
+    "text": "Evidence E7\n1 of 10 documents match.\n\n[2025-07-28-price-update-confirmed.md] # Price update confirmed Date: 2025-07-28 From: Pricing Today we moved Supplier 297 to its new prices, 30% above the old ones, for the whole range."
+   },
+   {
+    "seconds": 50.4,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-556027b7-65cb-4b65-a827-ab77f5952f75",
+    "tool": "search_documents",
+    "arguments": {
+     "words": "promotion"
+    }
+   },
+   {
+    "seconds": 50.4,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-556027b7-65cb-4b65-a827-ab77f5952f75",
+    "tool": "search_documents",
+    "evidence": "E8",
+    "text": "Evidence E8\n0 of 10 documents match."
+   },
+   {
+    "seconds": 55.6,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-eb9d21e5-6e1d-4aa6-ae75-d60423953dd9",
+    "tool": "search_documents",
+    "arguments": {
+     "words": "out of stock"
+    }
+   },
+   {
+    "seconds": 55.6,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-eb9d21e5-6e1d-4aa6-ae75-d60423953dd9",
+    "tool": "search_documents",
+    "evidence": "E9",
+    "text": "Evidence E9\n1 of 10 documents match.\n\n[2025-07-25-item-back-in-stock.md] # Item back in stock Date: 2025-07-25 From: Warehouse One item from Supplier 421 was out of stock for a day last month. It has been available again since then."
+   },
+   {
+    "seconds": 61.1,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-7a14c739-fe1f-426b-a3e6-c1d65e4050e2",
+    "tool": "search_documents",
+    "arguments": {
+     "words": "delivery problem"
+    }
+   },
+   {
+    "seconds": 61.1,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-7a14c739-fe1f-426b-a3e6-c1d65e4050e2",
+    "tool": "search_documents",
+    "evidence": "E10",
+    "text": "Evidence E10\n1 of 10 documents match.\n\n[2025-04-24-past-load-problem-solved.md] # Past load problem solved Date: 2025-04-24 From: Data team A past load stopped early and was repeated the same morning. The data is complete."
+   },
+   {
+    "seconds": 62.0,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-6eec6802-9219-471a-9929-754f572d97bd",
+    "tool": "search_documents",
+    "arguments": {
+     "words": "store closure"
+    }
+   },
+   {
+    "seconds": 62.1,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-6eec6802-9219-471a-9929-754f572d97bd",
+    "tool": "search_documents",
+    "evidence": "E11",
+    "text": "Evidence E11\n2 of 10 documents match.\n\n[2025-03-10-who-to-ask.md] # Who to ask Date: 2025-03-10 From: Management Ask Store accounts about stores, Purchasing about suppliers, and the Data team about missing or strange numbers.\n\n[2025-07-28-store-closing-next-year.md] # Store closing next year Date: 2025-07-28 From: Store accounts A store in Muscatine county plans to close next year. It orders as usual until then."
+   },
+   {
+    "seconds": 64.4,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-6afcfdb0-6eb6-456c-8ae0-4d5e3e10f738",
+    "tool": "read_document",
+    "arguments": {
+     "name": "2025-07-28-store-closing-next-year.md"
+    }
+   },
+   {
+    "seconds": 64.4,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-6afcfdb0-6eb6-456c-8ae0-4d5e3e10f738",
+    "tool": "read_document",
+    "evidence": "E12",
+    "text": "Evidence E12\n# Store closing next year\n\nDate: 2025-07-28\nFrom: Store accounts\n\nA store in Muscatine county plans to close next year. It orders as usual until then.\n"
+   },
+   {
+    "seconds": 66.0,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-38efbf1d-722f-4ed3-8b6d-bd3d7bc9feea",
+    "tool": "search_documents",
+    "arguments": {
+     "words": "Muscatine"
+    }
+   },
+   {
+    "seconds": 66.0,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-38efbf1d-722f-4ed3-8b6d-bd3d7bc9feea",
+    "tool": "search_documents",
+    "evidence": "E13",
+    "text": "Evidence E13\n2 of 10 documents match.\n\n[2025-07-28-store-closing-next-year.md] # Store closing next year Date: 2025-07-28 From: Store accounts A store in Muscatine county plans to close next year. It orders as usual until then.\n\n[2025-07-29-storm-warning-lifted.md] # Storm warning lifted Date: 2025-07-29 From: Transport The storm warning for Muscatine county was lifted. All shops there stayed open."
+   },
+   {
+    "seconds": 68.1,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-3a4d014f-24d7-4423-b6ee-79bf0d4c5a48",
+    "tool": "read_document",
+    "arguments": {
+     "name": "2025-07-29-storm-warning-lifted.md"
+    }
+   },
+   {
+    "seconds": 68.1,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-3a4d014f-24d7-4423-b6ee-79bf0d4c5a48",
+    "tool": "read_document",
+    "evidence": "E14",
+    "text": "Evidence E14\n# Storm warning lifted\n\nDate: 2025-07-29\nFrom: Transport\n\nThe storm warning for Muscatine county was lifted. All shops there stayed open.\n"
+   },
+   {
+    "seconds": 70.9,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-26249ff4-399c-4eb9-adee-cb20d708fe24",
+    "tool": "search_documents",
+    "arguments": {
+     "words": "storm"
+    }
+   },
+   {
+    "seconds": 70.9,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-26249ff4-399c-4eb9-adee-cb20d708fe24",
+    "tool": "search_documents",
+    "evidence": "E15",
+    "text": "Evidence E15\n1 of 10 documents match.\n\n[2025-07-29-storm-warning-lifted.md] # Storm warning lifted Date: 2025-07-29 From: Transport The storm warning for Muscatine county was lifted. All shops there stayed open."
+   },
+   {
+    "seconds": 72.2,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-b45ec727-e1cd-445b-a740-5bd48821c8f4",
+    "tool": "search_documents",
+    "arguments": {
+     "words": "Supplier"
+    }
+   },
+   {
+    "seconds": 72.2,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-b45ec727-e1cd-445b-a740-5bd48821c8f4",
+    "tool": "search_documents",
+    "evidence": "E16",
+    "text": "Evidence E16\n2 of 10 documents match.\n\n[2025-07-25-item-back-in-stock.md] # Item back in stock Date: 2025-07-25 From: Warehouse One item from Supplier 421 was out of stock for a day last month. It has been available again since then.\n\n[2025-07-28-price-update-confirmed.md] # Price update confirmed Date: 2025-07-28 From: Pricing Today we moved Supplier 297 to its new prices, 30% above the old ones, for the whole range."
+   },
+   {
+    "seconds": 73.3,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-1a20da88-7f21-42a5-9d6f-3e370e7c1120",
+    "tool": "search_documents",
+    "arguments": {
+     "words": "load"
+    }
+   },
+   {
+    "seconds": 73.3,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-1a20da88-7f21-42a5-9d6f-3e370e7c1120",
+    "tool": "search_documents",
+    "evidence": "E17",
+    "text": "Evidence E17\n2 of 10 documents match.\n\n[2025-02-13-how-the-daily-load-works.md] # How the daily load works Date: 2025-02-13 From: Data team Each night at 3:00 we load the sales of the day before. The load record keeps the rows the order system sent and the rows we stored. The two numbers should be e\n\n[2025-04-24-past-load-problem-solved.md] # Past load problem solved Date: 2025-04-24 From: Data team A past load stopped early and was repeated the same morning. The data is complete."
+   },
+   {
+    "seconds": 76.6,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-75c5af17-2e79-4038-8263-c24f1a9f6bbb",
+    "tool": "read_document",
+    "arguments": {
+     "name": "2025-02-13-how-the-daily-load-works.md"
+    }
+   },
+   {
+    "seconds": 76.6,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-75c5af17-2e79-4038-8263-c24f1a9f6bbb",
+    "tool": "read_document",
+    "evidence": "E18",
+    "text": "Evidence E18\n# How the daily load works\n\nDate: 2025-02-13\nFrom: Data team\n\nEach night at 3:00 we load the sales of the day before. The load record keeps the rows the order system sent and the rows we stored. The two numbers should be equal.\n"
+   },
+   {
+    "seconds": 77.7,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-f77bde43-a2f0-4d89-aea4-baae04f04544",
+    "tool": "read_document",
+    "arguments": {
+     "name": "2025-04-24-past-load-problem-solved.md"
+    }
+   },
+   {
+    "seconds": 77.7,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-f77bde43-a2f0-4d89-aea4-baae04f04544",
+    "tool": "read_document",
+    "evidence": "E19",
+    "text": "Evidence E19\n# Past load problem solved\n\nDate: 2025-04-24\nFrom: Data team\n\nA past load stopped early and was repeated the same morning. The data is complete.\n"
+   },
+   {
+    "seconds": 79.4,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-6eefc72a-51c6-4ef7-9688-03cf4c8d4717",
+    "tool": "search_documents",
+    "arguments": {
+     "words": "2025-07"
+    }
+   },
+   {
+    "seconds": 79.4,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-6eefc72a-51c6-4ef7-9688-03cf4c8d4717",
+    "tool": "search_documents",
+    "evidence": "E20",
+    "text": "Evidence E20\n10 of 10 documents match.\n\n[2025-07-25-item-back-in-stock.md] # Item back in stock Date: 2025-07-25 From: Warehouse One item from Supplier 421 was out of stock for a day last month. It has been available again since then.\n\n[2025-07-28-price-update-confirmed.md] # Price update confirmed Date: 2025-07-28 From: Pricing Today we moved Supplier 297 to its new prices, 30% above the old ones, for the whole range.\n\n[2025-07-28-store-closing-next-year.md] # Store closing next year Date: 2025-07-28 From: Store accounts A store in Muscatine county plans to close next year. It orders as usual until then.\n\n[2025-07-29-storm-warning-lifted.md] # Storm warning lifted Date: 2025-07-29 From: Transport The storm warning for Muscatine county was lifted. All shops there stayed open.\n\n[2025-02-08-how-sales-are-counted.md] # How sales are counted Date: 2025-02-08 From: Finance Sales are the money billed to stores in US dollars, minus returns. A return has an ID that starts with RINV and a negative number of bottles and amount.\n\n[2025-02-13-how-the-daily-load-works.md] # How the daily load works Date: 2025-02-13 From: Data team Each night at 3:00 we load the sales of the day before. The load record keeps the rows the order system sent and the rows we stored. The two numbers should be e\n\n[2025-03-10-who-to-ask.md] # Who to ask Date: 2025-03-10 From: Management Ask Store accounts about stores, Purchasing about suppliers, and the Data team about missing or strange numbers.\n\n[2025-04-24-past-load-problem-solved.md] # Past load problem solved Date: 2025-04-24 From: Data team A past load stopped early and was repeated the same morning. The data is complete."
+   },
+   {
+    "seconds": 80.9,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-b4015d67-f796-4ecb-b7a2-2299aa3f8c39",
+    "tool": "read_document",
+    "arguments": {
+     "name": "2025-07-25-item-back-in-stock.md"
+    }
+   },
+   {
+    "seconds": 80.9,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-b4015d67-f796-4ecb-b7a2-2299aa3f8c39",
+    "tool": "read_document",
+    "evidence": "E21",
+    "text": "Evidence E21\n# Item back in stock\n\nDate: 2025-07-25\nFrom: Warehouse\n\nOne item from Supplier 421 was out of stock for a day last month. It has been available again since then.\n"
+   },
+   {
+    "seconds": 84.0,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-18079b11-9a1b-4dad-b6be-65be8211d66e",
+    "tool": "read_document",
+    "arguments": {
+     "name": "2025-02-08-how-sales-are-counted.md"
+    }
+   },
+   {
+    "seconds": 84.0,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-18079b11-9a1b-4dad-b6be-65be8211d66e",
+    "tool": "read_document",
+    "evidence": "E22",
+    "text": "Evidence E22\n# How sales are counted\n\nDate: 2025-02-08\nFrom: Finance\n\nSales are the money billed to stores in US dollars, minus returns. A return has an ID that starts with RINV and a negative number of bottles and amount.\n"
+   },
+   {
+    "seconds": 86.8,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-81b4cfaa-9e2e-4db1-ab01-3db7d5ae6637",
+    "tool": "read_document",
+    "arguments": {
+     "name": "2025-03-10-who-to-ask.md"
+    }
+   },
+   {
+    "seconds": 86.8,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-81b4cfaa-9e2e-4db1-ab01-3db7d5ae6637",
+    "tool": "read_document",
+    "evidence": "E23",
+    "text": "Evidence E23\n# Who to ask\n\nDate: 2025-03-10\nFrom: Management\n\nAsk Store accounts about stores, Purchasing about suppliers, and the Data team about missing or strange numbers.\n"
+   },
+   {
+    "seconds": 89.9,
+    "agent": "researcher",
+    "kind": "called",
+    "call_id": "call-c4af0c2d-b8e1-4b1e-9246-5fc9cde77618",
+    "tool": "report_findings",
+    "arguments": {
+     "findings": [
+      {
+       "text": "On 2025-07-28, Supplier 297's entire product range was moved to new prices, 30% above the old ones.",
+       "evidence": [
+        "E5"
+       ]
+      },
+      {
+       "text": "On 2025-07-28, a store in Muscatine county was reported to plan closure next year, but it orders as usual until then.",
+       "evidence": [
+        "E12"
+       ]
+      },
+      {
+       "text": "On 2025-07-29, a storm warning for Muscatine county was lifted; all shops there stayed open.",
+       "evidence": [
+        "E14"
+       ]
+      },
+      {
+       "text": "On 2025-07-25, one item from Supplier 421 (not Supplier 297) was out of stock for a day last month and has been available again since then.",
+       "evidence": [
+        "E21"
+       ]
+      },
+      {
+       "text": "No documents mention promotions, delivery problems, or store closures specifically affecting Supplier 297 or its stores in or just before the week of 2025-07-28.",
+       "evidence": [
+        "E4",
+        "E6",
+        "E7",
+        "E8",
+        "E9",
+        "E10",
+        "E11",
+        "E13",
+        "E15",
+        "E16",
+        "E17",
+        "E18",
+        "E19",
+        "E20",
+        "E21",
+        "E22",
+        "E23"
+       ]
+      }
+     ],
+     "not_found": "No documents found about promotions, out-of-stock events, delivery problems, or store closures specifically for Supplier 297 or its stores in or just before the week of 2025-07-28, other than the price update on 2025-07-28."
+    }
+   },
+   {
+    "seconds": 89.9,
+    "agent": "researcher",
+    "kind": "got",
+    "call_id": "call-c4af0c2d-b8e1-4b1e-9246-5fc9cde77618",
+    "tool": "report_findings",
+    "evidence": null,
+    "text": "Accepted"
+   },
+   {
+    "seconds": 89.9,
+    "agent": "lead",
+    "kind": "got",
+    "call_id": "call-8855d7c3-269f-4aa4-aeff-5edff4b041e3",
+    "tool": "ask_researcher",
+    "evidence": null,
+    "text": "- On 2025-07-28, Supplier 297's entire product range was moved to new prices, 30% above the old ones. (E5)\n- On 2025-07-28, a store in Muscatine county was reported to plan closure next year, but it orders as usual until then. (E12)\n- On 2025-07-29, a storm warning for Muscatine county was lifted; all shops there stayed open. (E14)\n- On 2025-07-25, one item from Supplier 421 (not Supplier 297) was out of stock for a day last month and has been available again since then. (E21)\n- No documents mention promotions, delivery problems, or store closures specifically affecting Supplier 297 or its stores in or just before the week of 2025-07-28. (E4, E6, E7, E8, E9, E10, E11, E13, E15, E16, E17, E18, E19, E20, E21, E22, E23)\nNot found: No documents found about promotions, out-of-stock events, delivery problems, or store closures specifically for Supplier 297 or its stores in or just before the week of 2025-07-28, other than the price update on 2025-07-28."
+   },
+   {
+    "seconds": 91.5,
+    "agent": "lead",
+    "kind": "called",
+    "call_id": "call-aa4520e2-8571-47a6-abe0-b47ffdc52aad",
+    "tool": "ask_data_analyst",
+    "arguments": {
+     "task": "For Supplier 297 products in the week of 2025-07-28 (Mon 28 Jul \u2013 Sun 3 Aug) vs the week before (Mon 21 Jul \u2013 Sun 27 Jul): 1) Did prices change? 2) Did the number of order lines change? 3) Which single products caused the sales change? Pass on the products that moved most."
+    }
+   },
+   {
+    "seconds": 95.7,
+    "agent": "data_analyst",
+    "kind": "called",
+    "call_id": "call-6a2560b2-eac7-4390-b017-bc5a65fdc8ce",
+    "tool": "query_data",
+    "arguments": {
+     "query": "WITH week_bounds AS (\n  SELECT\n    DATE '2025-07-28' AS week2_start,\n    DATE '2025-08-03' AS week2_end,\n    DATE '2025-07-21' AS week1_start,\n    DATE '2025-07-27' AS week1_end\n),\nweekly AS (\n  SELECT\n    product_no,\n    product_name,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN bottles ELSE 0 END) AS bottles_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN amount ELSE 0 END) AS amount_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN 1 ELSE 0 END) AS lines_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN bottles ELSE 0 END) AS bottles_w2,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN amount ELSE 0 END) AS amount_w2,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN 1 ELSE 0 END) AS lines_w2\n  FROM sales, week_bounds\n  WHERE supplier = '297'\n    AND ordered_on BETWEEN week1_start AND week2_end\n  GROUP BY product_no, product_name\n),\nproduct_changes AS (\n  SELECT\n    product_no,\n    product_name,\n    bottles_w1,\n    amount_w1,\n    lines_w1,\n    bottles_w2,\n    amount_w2,\n    lines_w2,\n    (amount_w2 - amount_w1) AS amount_change,\n    (lines_w2 - lines_w1) AS lines_change,\n    CASE WHEN bottles_w1 > 0 THEN amount_w1 / bottles_w1 END AS price_w1,\n    CASE WHEN bottles_w2 > 0 THEN amount_w2 / bottles_w2 END AS price_w2,\n    CASE WHEN bottles_w1 > 0 AND bottles_w2 > 0 THEN (amount_w2 / bottles_w2) - (amount_w1 / bottles_w1) END AS price_change\n  FROM weekly\n  WHERE (bottles_w1 > 0 OR bottles_w2 > 0)\n)\nSELECT\n  product_no,\n  product_name,\n  bottles_w1,\n  amount_w1,\n  lines_w1,\n  bottles_w2,\n  amount_w2,\n  lines_w2,\n  amount_change,\n  lines_change,\n  price_w1,\n  price_w2,\n  price_change\nFROM product_changes\nORDER BY ABS(amount_change) DESC\nLIMIT 20;"
+    }
+   },
+   {
+    "seconds": 95.8,
+    "agent": "data_analyst",
+    "kind": "got",
+    "call_id": "call-6a2560b2-eac7-4390-b017-bc5a65fdc8ce",
+    "tool": "query_data",
+    "evidence": "E24",
+    "text": "Evidence E24\nproduct_no | product_name | bottles_w1 | amount_w1 | lines_w1 | bottles_w2 | amount_w2 | lines_w2 | amount_change | lines_change | price_w1 | price_w2 | price_change\n(no rows)"
+   },
+   {
+    "seconds": 98.4,
+    "agent": "data_analyst",
+    "kind": "called",
+    "call_id": "call-c9be88ef-406f-43c2-b1ba-540a6117a83b",
+    "tool": "query_data",
+    "arguments": {
+     "query": "SELECT DISTINCT supplier FROM sales WHERE supplier LIKE '%297%' OR supplier = '297' LIMIT 10;"
+    }
+   },
+   {
+    "seconds": 98.6,
+    "agent": "data_analyst",
+    "kind": "got",
+    "call_id": "call-c9be88ef-406f-43c2-b1ba-540a6117a83b",
+    "tool": "query_data",
+    "evidence": "E25",
+    "text": "Evidence E25\nsupplier\nSupplier 297"
+   },
+   {
+    "seconds": 104.5,
+    "agent": "data_analyst",
+    "kind": "called",
+    "call_id": "call-67b97796-e253-4fe3-8386-89de3ed39098",
+    "tool": "query_data",
+    "arguments": {
+     "query": "WITH week_bounds AS (\n  SELECT\n    DATE '2025-07-28' AS week2_start,\n    DATE '2025-08-03' AS week2_end,\n    DATE '2025-07-21' AS week1_start,\n    DATE '2025-07-27' AS week1_end\n),\nweekly AS (\n  SELECT\n    product_no,\n    product_name,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN bottles ELSE 0 END) AS bottles_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN amount ELSE 0 END) AS amount_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN 1 ELSE 0 END) AS lines_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN bottles ELSE 0 END) AS bottles_w2,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN amount ELSE 0 END) AS amount_w2,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN 1 ELSE 0 END) AS lines_w2\n  FROM sales, week_bounds\n  WHERE supplier = 'Supplier 297'\n    AND ordered_on BETWEEN week1_start AND week2_end\n  GROUP BY product_no, product_name\n),\nproduct_changes AS (\n  SELECT\n    product_no,\n    product_name,\n    bottles_w1,\n    amount_w1,\n    lines_w1,\n    bottles_w2,\n    amount_w2,\n    lines_w2,\n    (amount_w2 - amount_w1) AS amount_change,\n    (lines_w2 - lines_w1) AS lines_change,\n    CASE WHEN bottles_w1 > 0 THEN amount_w1 / bottles_w1 END AS price_w1,\n    CASE WHEN bottles_w2 > 0 THEN amount_w2 / bottles_w2 END AS price_w2,\n    CASE WHEN bottles_w1 > 0 AND bottles_w2 > 0 THEN (amount_w2 / bottles_w2) - (amount_w1 / bottles_w1) END AS price_change\n  FROM weekly\n  WHERE (bottles_w1 > 0 OR bottles_w2 > 0)\n)\nSELECT\n  product_no,\n  product_name,\n  bottles_w1,\n  amount_w1,\n  lines_w1,\n  bottles_w2,\n  amount_w2,\n  lines_w2,\n  amount_change,\n  lines_change,\n  price_w1,\n  price_w2,\n  price_change\nFROM product_changes\nORDER BY ABS(amount_change) DESC\nLIMIT 20;"
+    }
+   },
+   {
+    "seconds": 104.6,
+    "agent": "data_analyst",
+    "kind": "got",
+    "call_id": "call-67b97796-e253-4fe3-8386-89de3ed39098",
+    "tool": "query_data",
+    "evidence": "E26",
+    "text": "Evidence E26\nproduct_no | product_name | bottles_w1 | amount_w1 | lines_w1 | bottles_w2 | amount_w2 | lines_w2 | amount_change | lines_change | price_w1 | price_w2 | price_change\n35918 | FIVE O'CLOCK VODKA | 842 | 9750.36 | 123 | 987 | 14857.85 | 142 | 5107.49 | 19 | 11.5800000000000000 | 15.0535460992907801 | 3.4735460992907801\n23827 | FIVE STAR | 216 | 1574.64 | 16 | 370 | 3506.41 | 29 | 1931.77 | 13 | 7.2900000000000000 | 9.4767837837837838 | 2.1867837837837838\n23828 | FIVE STAR | 655 | 8246.45 | 98 | 618 | 10114.61 | 95 | 1868.16 | -3 | 12.5900000000000000 | 16.3666828478964401 | 3.7766828478964401\n35917 | FIVE O'CLOCK VODKA | 758 | 5298.42 | 44 | 741 | 6733.37 | 42 | 1434.95 | -2 | 6.9900000000000000 | 9.0868690958164642 | 2.0968690958164642\n35916 | FIVE O'CLOCK VODKA | 491 | 2793.79 | 43 | 231 | 1708.65 | 20 | -1085.14 | -23 | 5.6900000000000000 | 7.3967532467532468 | 1.7067532467532468\n35914 | FIVE O'CLOCK VODKA | 1143 | 3314.70 | 55 | 1046 | 3943.42 | 54 | 628.72 | -1 | 2.9000000000000000 | 3.7700000000000000 | 0.8700000000000000\n23626 | FIVE STAR PET | 299 | 1791.01 | 27 | 293 | 2281.52 | 23 | 490.51 | -4 | 5.9900000000000000 | 7.7867576791808874 | 1.7967576791808874\n29997 | FIVE O'CLOCK GIN | 27 | 188.73 | 3 | 74 | 672.42 | 7 | 483.69 | 4 | 6.9900000000000000 | 9.0867567567567568 | 2.0967567567567568\n35913 | FIVE O'CLOCK VODKA | 569 | 984.37 | 18 | 644 | 1448.34 | 22 | 463.97 | 4 | 1.7300000000000000 | 2.2489751552795031 | 0.5189751552795031\n35926 | FIVE O'CLOCK VODKA PET | 749 | 3954.72 | 59 | 643 | 4413.66 | 55 | 458.94 | -4 | 5.2800000000000000 | 6.8641679626749611 | 1.5841679626749611\n29994 | FIVE O'CLOCK GIN | 144 | 430.56 | 6 | 213 | 827.94 | 12 | 397.38 | 6 | 2.9900000000000000 | 3.8870422535211268 | 0.8970422535211268\n29996 | FIVE O'CLOCK GIN | 44 | 263.56 | 5 | 61 | 474.99 | 6 | 211.43 | 1 | 5.9900000000000000 | 7.7867213114754098 | 1.7967213114754098\n18408 | G & W BOURBON | 12 | 215.88 | 2 | 18 | 420.96 | 3 | 205.08 | 1 | 17.9900000000000000 | 23.3866666666666667 | 5.3966666666666667\n23824 | FIVE STAR | 1669 | 5240.66 | 75 | 1314 | 5363.85 | 57 | 123.19 | -18 | 3.1400000000000000 | 4.0820776255707763 | 0.9420776255707763\n29993 | FIVE O'CLOCK GIN | 193 | 357.05 | 5 | 100 | 240.50 | 4 | -116.55 | -1 | 1.8500000000000000 | 2.4050000000000000 | 0.5550000000000000\n23823 | FIVE STAR | 932 | 1836.04 | 23 | 753 | 1928.47 | 20 | 92.43 | -3 | 1.9700000000000000 | 2.5610491367861886 | 0.5910491367861886\n29998 | FIVE O'CLOCK GIN | 44 | 509.52 | 8 | 30 | 451.60 | 5 | -57.92 | -3 | 11.5800000000000000 | 15.0533333333333333 | 3.4733333333333333\n23826 | FIVE STAR | 259 | 1605.80 | 24 | 205 | 1652.30 | 20 | 46.50 | -4 | 6.2000000000000000 | 8.0600000000000000 | 1.8600000000000000\n902602 | SOOH LAIRDS APPLEJACK | 1 | 16.01 | 1 | 0 | 0 | 0 | -16.01 | -1 | 16.0100000000000000 | None | None"
+   },
+   {
+    "seconds": 108.2,
+    "agent": "data_analyst",
+    "kind": "called",
+    "call_id": "call-83c375dc-8760-4afb-9a2a-622ec62e01a4",
+    "tool": "query_data",
+    "arguments": {
+     "query": "WITH week_bounds AS (\n  SELECT\n    DATE '2025-07-28' AS week2_start,\n    DATE '2025-08-03' AS week2_end,\n    DATE '2025-07-21' AS week1_start,\n    DATE '2025-07-27' AS week1_end\n),\nweekly AS (\n  SELECT\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN amount ELSE 0 END) AS total_amount_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN 1 ELSE 0 END) AS total_lines_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN amount ELSE 0 END) AS total_amount_w2,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN 1 ELSE 0 END) AS total_lines_w2\n  FROM sales, week_bounds\n  WHERE supplier = 'Supplier 297'\n    AND ordered_on BETWEEN week1_start AND week2_end\n)\nSELECT\n  total_amount_w1,\n  total_amount_w2,\n  total_amount_w2 - total_amount_w1 AS amount_change,\n  total_lines_w1,\n  total_lines_w2,\n  total_lines_w2 - total_lines_w1 AS lines_change\nFROM weekly;"
+    }
+   },
+   {
+    "seconds": 108.2,
+    "agent": "data_analyst",
+    "kind": "got",
+    "call_id": "call-83c375dc-8760-4afb-9a2a-622ec62e01a4",
+    "tool": "query_data",
+    "evidence": "E27",
+    "text": "Evidence E27\ntotal_amount_w1 | total_amount_w2 | amount_change | total_lines_w1 | total_lines_w2 | lines_change\n48372.27 | 61040.86 | 12668.59 | 635 | 616 | -19"
+   },
+   {
+    "seconds": 111.8,
+    "agent": "data_analyst",
+    "kind": "called",
+    "call_id": "call-a0944235-18bd-46c1-bf68-446e775eb760",
+    "tool": "query_data",
+    "arguments": {
+     "query": "WITH week_bounds AS (\n  SELECT\n    DATE '2025-07-28' AS week2_start,\n    DATE '2025-08-03' AS week2_end,\n    DATE '2025-07-21' AS week1_start,\n    DATE '2025-07-27' AS week1_end\n),\nweekly AS (\n  SELECT\n    product_no,\n    product_name,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN bottles ELSE 0 END) AS bottles_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN amount ELSE 0 END) AS amount_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN bottles ELSE 0 END) AS bottles_w2,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN amount ELSE 0 END) AS amount_w2\n  FROM sales, week_bounds\n  WHERE supplier = 'Supplier 297'\n    AND ordered_on BETWEEN week1_start AND week2_end\n  GROUP BY product_no, product_name\n),\nproduct_changes AS (\n  SELECT\n    product_no,\n    product_name,\n    bottles_w1,\n    amount_w1,\n    bottles_w2,\n    amount_w2,\n    (amount_w2 - amount_w1) AS amount_change,\n    CASE WHEN bottles_w1 > 0 THEN amount_w1 / bottles_w1 END AS price_w1,\n    CASE WHEN bottles_w2 > 0 THEN amount_w2 / bottles_w2 END AS price_w2,\n    CASE WHEN bottles_w1 > 0 AND bottles_w2 > 0 THEN (amount_w2 / bottles_w2) - (amount_w1 / bottles_w1) END AS price_change\n  FROM weekly\n  WHERE (bottles_w1 > 0 OR bottles_w2 > 0)\n)\nSELECT\n  product_no,\n  product_name,\n  bottles_w1,\n  amount_w1,\n  bottles_w2,\n  amount_w2,\n  amount_change,\n  price_w1,\n  price_w2,\n  price_change\nFROM product_changes\nWHERE price_change IS NOT NULL\nORDER BY ABS(price_change) DESC;"
+    }
+   },
+   {
+    "seconds": 111.9,
+    "agent": "data_analyst",
+    "kind": "got",
+    "call_id": "call-a0944235-18bd-46c1-bf68-446e775eb760",
+    "tool": "query_data",
+    "evidence": "E28",
+    "text": "Evidence E28\nproduct_no | product_name | bottles_w1 | amount_w1 | bottles_w2 | amount_w2 | amount_change | price_w1 | price_w2 | price_change\n18408 | G & W BOURBON | 12 | 215.88 | 18 | 420.96 | 205.08 | 17.9900000000000000 | 23.3866666666666667 | 5.3966666666666667\n23828 | FIVE STAR | 655 | 8246.45 | 618 | 10114.61 | 1868.16 | 12.5900000000000000 | 16.3666828478964401 | 3.7766828478964401\n35918 | FIVE O'CLOCK VODKA | 842 | 9750.36 | 987 | 14857.85 | 5107.49 | 11.5800000000000000 | 15.0535460992907801 | 3.4735460992907801\n29998 | FIVE O'CLOCK GIN | 44 | 509.52 | 30 | 451.60 | -57.92 | 11.5800000000000000 | 15.0533333333333333 | 3.4733333333333333\n23827 | FIVE STAR | 216 | 1574.64 | 370 | 3506.41 | 1931.77 | 7.2900000000000000 | 9.4767837837837838 | 2.1867837837837838\n35917 | FIVE O'CLOCK VODKA | 758 | 5298.42 | 741 | 6733.37 | 1434.95 | 6.9900000000000000 | 9.0868690958164642 | 2.0968690958164642\n29997 | FIVE O'CLOCK GIN | 27 | 188.73 | 74 | 672.42 | 483.69 | 6.9900000000000000 | 9.0867567567567568 | 2.0967567567567568\n23826 | FIVE STAR | 259 | 1605.80 | 205 | 1652.30 | 46.50 | 6.2000000000000000 | 8.0600000000000000 | 1.8600000000000000\n23626 | FIVE STAR PET | 299 | 1791.01 | 293 | 2281.52 | 490.51 | 5.9900000000000000 | 7.7867576791808874 | 1.7967576791808874\n29996 | FIVE O'CLOCK GIN | 44 | 263.56 | 61 | 474.99 | 211.43 | 5.9900000000000000 | 7.7867213114754098 | 1.7967213114754098\n35916 | FIVE O'CLOCK VODKA | 491 | 2793.79 | 231 | 1708.65 | -1085.14 | 5.6900000000000000 | 7.3967532467532468 | 1.7067532467532468\n35926 | FIVE O'CLOCK VODKA PET | 749 | 3954.72 | 643 | 4413.66 | 458.94 | 5.2800000000000000 | 6.8641679626749611 | 1.5841679626749611\n23824 | FIVE STAR | 1669 | 5240.66 | 1314 | 5363.85 | 123.19 | 3.1400000000000000 | 4.0820776255707763 | 0.9420776255707763\n29994 | FIVE O'CLOCK GIN | 144 | 430.56 | 213 | 827.94 | 397.38 | 2.9900000000000000 | 3.8870422535211268 | 0.8970422535211268\n35914 | FIVE O'CLOCK VODKA | 1143 | 3314.70 | 1046 | 3943.42 | 628.72 | 2.9000000000000000 | 3.7700000000000000 | 0.8700000000000000\n23823 | FIVE STAR | 932 | 1836.04 | 753 | 1928.47 | 92.43 | 1.9700000000000000 | 2.5610491367861886 | 0.5910491367861886\n29993 | FIVE O'CLOCK GIN | 193 | 357.05 | 100 | 240.50 | -116.55 | 1.8500000000000000 | 2.4050000000000000 | 0.5550000000000000\n35913 | FIVE O'CLOCK VODKA | 569 | 984.37 | 644 | 1448.34 | 463.97 | 1.7300000000000000 | 2.2489751552795031 | 0.5189751552795031"
+   },
+   {
+    "seconds": 116.3,
+    "agent": "data_analyst",
+    "kind": "called",
+    "call_id": "call-35293ef3-40ea-4560-9a14-941ac494144d",
+    "tool": "report_findings",
+    "arguments": {
+     "findings": [
+      {
+       "text": "Total sales for Supplier 297 increased by $12,668.59 from week 1 ($48,372.27) to week 2 ($61,040.86).",
+       "evidence": [
+        "E27"
+       ]
+      },
+      {
+       "text": "Total order lines decreased by 19 from week 1 (635 lines) to week 2 (616 lines).",
+       "evidence": [
+        "E27"
+       ]
+      },
+      {
+       "text": "All 18 products with sales in both weeks show higher per-bottle prices in week 2, with increases ranging from $0.52 to $5.40 per bottle.",
+       "evidence": [
+        "E28"
+       ]
+      },
+      {
+       "text": "FIVE O'CLOCK VODKA (product 35918) drove the largest sales increase (+$5,107.49), with price rising from $11.58 to $15.05 per bottle and volume rising from 842 to 987 bottles.",
+       "evidence": [
+        "E26",
+        "E28"
+       ]
+      },
+      {
+       "text": "FIVE STAR (product 23827) had the second largest increase (+$1,931.77), with price rising from $7.29 to $9.48 per bottle and volume rising from 216 to 370 bottles.",
+       "evidence": [
+        "E26",
+        "E28"
+       ]
+      },
+      {
+       "text": "FIVE STAR (product 23828) had the third largest increase (+$1,868.16), with price rising from $12.59 to $16.37 per bottle despite volume falling from 655 to 618 bottles.",
+       "evidence": [
+        "E26",
+        "E28"
+       ]
+      },
+      {
+       "text": "FIVE O'CLOCK VODKA (product 35917) increased by $1,434.95, with price rising from $6.99 to $9.09 per bottle.",
+       "evidence": [
+        "E26",
+        "E28"
+       ]
+      },
+      {
+       "text": "FIVE O'CLOCK VODKA (product 35916) was the only product with a sales decrease (-$1,085.14), driven by volume falling from 491 to 231 bottles despite a price increase from $5.69 to $7.40.",
+       "evidence": [
+        "E26",
+        "E28"
+       ]
+      }
+     ],
+     "not_found": "No evidence found for why prices changed (e.g., no price list, promotion, or cost change records in the data)."
+    }
+   },
+   {
+    "seconds": 116.3,
+    "agent": "data_analyst",
+    "kind": "got",
+    "call_id": "call-35293ef3-40ea-4560-9a14-941ac494144d",
+    "tool": "report_findings",
+    "evidence": null,
+    "text": "Accepted"
+   },
+   {
+    "seconds": 116.3,
+    "agent": "lead",
+    "kind": "got",
+    "call_id": "call-aa4520e2-8571-47a6-abe0-b47ffdc52aad",
+    "tool": "ask_data_analyst",
+    "evidence": null,
+    "text": "- Total sales for Supplier 297 increased by $12,668.59 from week 1 ($48,372.27) to week 2 ($61,040.86). (E27)\n- Total order lines decreased by 19 from week 1 (635 lines) to week 2 (616 lines). (E27)\n- All 18 products with sales in both weeks show higher per-bottle prices in week 2, with increases ranging from $0.52 to $5.40 per bottle. (E28)\n- FIVE O'CLOCK VODKA (product 35918) drove the largest sales increase (+$5,107.49), with price rising from $11.58 to $15.05 per bottle and volume rising from 842 to 987 bottles. (E26, E28)\n- FIVE STAR (product 23827) had the second largest increase (+$1,931.77), with price rising from $7.29 to $9.48 per bottle and volume rising from 216 to 370 bottles. (E26, E28)\n- FIVE STAR (product 23828) had the third largest increase (+$1,868.16), with price rising from $12.59 to $16.37 per bottle despite volume falling from 655 to 618 bottles. (E26, E28)\n- FIVE O'CLOCK VODKA (product 35917) increased by $1,434.95, with price rising from $6.99 to $9.09 per bottle. (E26, E28)\n- FIVE O'CLOCK VODKA (product 35916) was the only product with a sales decrease (-$1,085.14), driven by volume falling from 491 to 231 bottles despite a price increase from $5.69 to $7.40. (E26, E28)\nNot found: No evidence found for why prices changed (e.g., no price list, promotion, or cost change records in the data)."
+   },
+   {
+    "seconds": 120.1,
+    "agent": "lead",
+    "kind": "called",
+    "call_id": "call-5a1e92a8-e772-43e8-a5b4-2f928ace6403",
+    "tool": "submit_report",
+    "arguments": {
+     "claims": [
+      {
+       "text": "Sales of Supplier 297 products rose 26.2% in the week of 2025-07-28 vs the week before, from $48,372 to $61,041, which is outside the usual range of -12.4% to +16.9%.",
+       "evidence": [
+        "E1"
+       ]
+      },
+      {
+       "text": "On 2025-07-28, Supplier 297's entire product range was moved to new prices, 30% above the old ones.",
+       "evidence": [
+        "E5"
+       ]
+      },
+      {
+       "text": "All 18 products with sales in both weeks show higher per-bottle prices in the week of 2025-07-28, with increases ranging from $0.52 to $5.40 per bottle.",
+       "evidence": [
+        "E28"
+       ]
+      },
+      {
+       "text": "The top products driving the sales increase (FIVE O'CLOCK VODKA, FIVE STAR) all had significant price increases.",
+       "evidence": [
+        "E26",
+        "E28"
+       ]
+      },
+      {
+       "text": "Total order lines decreased slightly (635 to 616), indicating the sales increase was driven by price, not volume.",
+       "evidence": [
+        "E27"
+       ]
+      },
+      {
+       "text": "Data checks found no repeated rows, and load records for the week of 2025-07-28 show expected rows loaded except for a minor shortfall on 2025-07-29 (82 rows short for the whole table) and zero Supplier 297 rows on 2025-08-03 (Sunday) despite a complete load record.",
+       "evidence": [
+        "E2",
+        "E3"
+       ]
+      },
+      {
+       "text": "The data issues (minor shortfall on 2025-07-29, zero rows on 2025-08-03) are too small to explain a $12,669 sales increase, and no documents mention promotions, out-of-stock, delivery problems, or store closures for Supplier 297.",
+       "evidence": [
+        "E2",
+        "E3",
+        "E4",
+        "E6",
+        "E7",
+        "E8",
+        "E9",
+        "E10",
+        "E11",
+        "E13",
+        "E15",
+        "E16",
+        "E17",
+        "E18",
+        "E19",
+        "E20",
+        "E21",
+        "E22",
+        "E23"
+       ]
+      }
+     ],
+     "verdict": "business",
+     "cause": "price_change",
+     "summary": "Sales of Supplier 297 products jumped 26% in the week of 28 July 2025 because all its products were repriced 30% higher on 28 July. The price increase is documented and confirmed by per-bottle price data across all products.",
+     "next_step": "No action needed; the change reflects a planned price update. Monitor next week to see if volumes adjust to the new prices."
+    }
+   },
+   {
+    "seconds": 120.1,
+    "agent": "lead",
+    "kind": "got",
+    "call_id": "call-5a1e92a8-e772-43e8-a5b4-2f928ace6403",
     "tool": "submit_report",
     "evidence": null,
     "text": "Accepted"
@@ -263,87 +1024,267 @@
   "evidence": [
    {
     "number": "E1",
-    "agent": "analyst",
-    "tool": "check_loads",
+    "agent": "lead",
+    "tool": "measure_change",
     "request": {
-     "query": "SELECT sales_day, finished_at, rows_expected, rows_loaded\nFROM load_records\nORDER BY sales_day;"
+     "metric": "sales",
+     "week": "2025-07-28",
+     "column": "supplier",
+     "value": "Supplier 297"
     },
-    "result": "sales_day | finished_at | rows_expected | rows_loaded\n2025-05-19 | 2025-05-20 03:00:00 | 10379 | 10379\n2025-05-20 | 2025-05-21 03:00:00 | 11540 | 11540\n2025-05-21 | 2025-05-22 03:00:00 | 11150 | 11150\n2025-05-22 | 2025-05-23 03:00:00 | 7417 | 7417\n2025-05-23 | 2025-05-24 03:00:00 | 11568 | 11568\n2025-05-26 | 2025-05-27 03:00:00 | 196 | 196\n2025-05-27 | 2025-05-28 03:00:00 | 12813 | 12813\n2025-05-28 | 2025-05-29 03:00:00 | 11325 | 11325\n2025-05-29 | 2025-05-30 03:00:00 | 11037 | 11037\n2025-05-30 | 2025-05-31 03:00:00 | 9124 | 9124\n2025-06-01 | 2025-06-02 03:00:00 | 2245 | 2245\n2025-06-02 | 2025-06-03 03:00:00 | 9607 | 9607\n2025-06-03 | 2025-06-04 03:00:00 | 9888 | 9888\n2025-06-04 | 2025-06-05 03:00:00 | 10127 | 10127\n2025-06-05 | 2025-06-06 03:00:00 | 7206 | 7206\n2025-06-06 | 2025-06-07 03:00:00 | 10402 | 10402\n2025-06-08 | 2025-06-09 03:00:00 | 839 | 839\n2025-06-09 | 2025-06-10 03:00:00 | 9726 | 9726\n2025-06-10 | 2025-06-11 03:00:00 | 10179 | 10179\n2025-06-11 | 2025-06-12 03:00:00 | 9870 | 9870\n2025-06-12 | 2025-06-13 03:00:00 | 7580 | 7580\n2025-06-13 | 2025-06-14 03:00:00 | 10141 | 10141\n2025-06-15 | 2025-06-16 03:00:00 | 1280 | 1280\n2025-06-16 | 2025-06-17 03:00:00 | 9531 | 9531\n2025-06-17 | 2025-06-18 03:00:00 | 10675 | 10675\n2025-06-18 | 2025-06-19 03:00:00 | 10320 | 10320\n2025-06-19 | 2025-06-20 03:00:00 | 7321 | 7321\n2025-06-20 | 2025-06-21 03:00:00 | 11894 | 11894\n2025-06-22 | 2025-06-23 03:00:00 | 1253 | 1253\n2025-06-23 | 2025-06-24 03:00:00 | 8706 | 8706\n2025-06-24 | 2025-06-25 03:00:00 | 12908 | 12908\n2025-06-25 | 2025-06-26 03:00:00 | 10304 | 10304\n2025-06-26 | 2025-06-27 03:00:00 | 10011 | 10011\n2025-06-27 | 2025-06-28 03:00:00 | 11839 | 11839\n2025-06-29 | 2025-06-30 03:00:00 | 6134 | 6134\n2025-06-30 | 2025-07-01 03:00:00 | 9172 | 9172\n2025-07-01 | 2025-07-02 03:00:00 | 9657 | 9657\n2025-07-02 | 2025-07-03 03:00:00 | 7867 | 7867\n2025-07-03 | 2025-07-04 03:00:00 | 9281 | 9281\n2025-07-06 | 2025-07-07 03:00:00 | 951 | 951\n2025-07-07 | 2025-07-08 03:00:00 | 9389 | 9389\n2025-07-08 | 2025-07-09 03:00:00 | 10835 | 10835\n2025-07-09 | 2025-07-10 03:00:00 | 11639 | 11639\n2025-07-10 | 2025-07-11 03:00:00 | 9572 | 9572\n2025-07-11 | 2025-07-12 03:00:00 | 10945 | 10945\n2025-07-13 | 2025-07-14 03:00:00 | 16 | 16\n2025-07-14 | 2025-07-15 03:00:00 | 8813 | 8813\n2025-07-15 | 2025-07-16 03:00:00 | 11291 | 11291\n2025-07-16 | 2025-07-17 03:00:00 | 8779 | 8779\n2025-07-17 | 2025-07-18 03:00:00 | 7265 | 7265\n(only the first 50 rows are shown)"
+    "result": "week_start | sales\n2025-02-03 | 48330.92\n2025-02-10 | 46575.17\n2025-02-17 | 49791.13\n2025-02-24 | 47476.72\n2025-03-03 | 49669.82\n2025-03-10 | 51071.01\n2025-03-17 | 45932.25\n2025-03-24 | 49816.71\n2025-03-31 | 43220.63\n2025-04-07 | 50990.87\n2025-04-14 | 47253.40\n2025-04-21 | 48038.01\n2025-04-28 | 47048.90\n2025-05-05 | 49468.38\n2025-05-12 | 47196.72\n2025-05-19 | 54027.18\n2025-05-26 | 46364.03\n2025-06-02 | 48360.50\n2025-06-09 | 45871.93\n2025-06-16 | 48327.50\n2025-06-23 | 58331.67\n2025-06-30 | 36551.98\n2025-07-07 | 54434.76\n2025-07-14 | 48813.01\n2025-07-21 | 48372.27\n2025-07-28 | 61040.86\n\nChange against the week before: +26.2%. Usual range (10th to 90th percentile of earlier changes): -12.4% to +16.9%. The change is OUTSIDE the usual range.\norder_lines: 635 before, 616 now\nParts that moved most, week before to this week:\nBy store_name: Store 5293, Arnolds Park 755 to 2,034 (+1,279); Store 2512, Iowa City 0 to 1,034 (+1,034); Store 2644, Fort Dodge 156 to 804 (+648)\nBy city: Arnolds Park 824 to 2,034 (+1,210); Des Moines 1,785 to 2,944 (+1,159); Cedar Falls 1,350 to 2,428 (+1,079)\nBy county: BLACK HAWK 5,085 to 7,068 (+1,983); POLK 2,865 to 4,809 (+1,945); DICKINSON 1,183 to 2,706 (+1,523)\nBy category: AMERICAN VODKAS 26,096 to 33,105 (+7,009); BLENDED WHISKIES 20,295 to 24,847 (+4,553); AMERICAN DRY GINS 1,749 to 2,667 (+918)\nBy product_name: FIVE O'CLOCK VODKA 22,142 to 28,692 (+6,550); FIVE STAR 18,504 to 22,566 (+4,062); FIVE O'CLOCK GIN 1,749 to 2,667 (+918)"
    },
    {
     "number": "E2",
-    "agent": "analyst",
-    "tool": "query_data",
+    "agent": "data_checker",
+    "tool": "check_days",
     "request": {
-     "query": "SELECT ordered_on, sum(amount) AS weekly_amount\nFROM sales\nWHERE supplier = '421'\nGROUP BY ordered_on\nORDER BY ordered_on;"
+     "metric": "sales",
+     "week": "2025-07-28",
+     "column": "supplier",
+     "value": "Supplier 297"
     },
-    "result": "ordered_on | weekly_amount\n(no rows)"
+    "result": "day | rows | usual rows | sales | copied rows | load record\n2025-07-21 Mon | 126 | 121 | 9194.99 | 0 | finished_at 2025-07-22 03:00:00, rows_expected 9869, rows_loaded 9869\n2025-07-22 Tue | 161 | 166 | 12078.25 | 0 | finished_at 2025-07-23 03:00:00, rows_expected 9022, rows_loaded 9022\n2025-07-23 Wed | 137 | 137 | 10304.68 | 0 | finished_at 2025-07-24 03:00:00, rows_expected 9539, rows_loaded 9539\n2025-07-24 Thu | 68 | 90 | 5539.08 | 0 | finished_at 2025-07-25 03:00:00, rows_expected 7185, rows_loaded 7185\n2025-07-25 Fri | 134 | 150 | 10395.23 | 0 | finished_at 2025-07-26 03:00:00, rows_expected 10602, rows_loaded 10602\n2025-07-26 Sat | 0 | 0 | 0.00 | 0 | no load record, as usual on a day without rows\n2025-07-27 Sun | 9 | 13 | 860.04 | 0 | finished_at 2025-07-28 03:00:00, rows_expected 1208, rows_loaded 1208\n--- the week in question ---\n2025-07-28 Mon | 120 | 121 | 10933.57 | 0 | finished_at 2025-07-29 03:00:00, rows_expected 9902, rows_loaded 9902\n2025-07-29 Tue | 153 | 166 | 14067.39 | 0 | finished_at 2025-07-30 03:00:00, rows_expected 9592, rows_loaded 9510\n2025-07-30 Wed | 126 | 137 | 14264.91 | 0 | finished_at 2025-07-31 03:00:00, rows_expected 9497, rows_loaded 9497\n2025-07-31 Thu | 78 | 90 | 8344.96 | 0 | finished_at 2025-08-01 03:00:00, rows_expected 6648, rows_loaded 6648\n2025-08-01 Fri | 139 | 150 | 13430.03 | 0 | finished_at 2025-08-02 03:00:00, rows_expected 10456, rows_loaded 10456\n2025-08-02 Sat | 0 | 0 | 0.00 | 0 | no load record, as usual on a day without rows\n2025-08-03 Sun | 0 | 13 | 0.00 | 0 | finished_at 2025-08-04 03:00:00, rows_expected 19, rows_loaded 19\n\nRows are for supplier Supplier 297. Usual rows: the median of the same weekday in the 8 weeks before these two. Copied rows: rows that repeat another row of that day in every column. A load record is about the whole table, not one part of it."
    },
    {
     "number": "E3",
-    "agent": "analyst",
-    "tool": "search_documents",
+    "agent": "data_checker",
+    "tool": "check_days",
     "request": {
-     "words": "Supplier 421"
+     "metric": "order_lines",
+     "week": "2025-07-28",
+     "column": "supplier",
+     "value": "Supplier 297"
     },
-    "result": "3 of 10 documents match.\n\n[2025-11-04-new-price-list.md] # New price list Date: 2025-11-04 From: Pricing Supplier 421 raised all its prices by 43%. The new prices apply to orders from Monday 10 November 2025.\n\n[2025-07-13-price-changes.md] # Price changes Date: 2025-07-13 From: Pricing A supplier may change its prices once a month. We announce every change in a note.\n\n[2025-11-13-currency-question.md] # Currency question Date: 2025-11-13 From: Finance We checked whether invoices from Supplier 779 are in US dollars. They are."
+    "result": "day | rows | usual rows | order_lines | copied rows | load record\n2025-07-21 Mon | 126 | 121 | 126.00 | 0 | finished_at 2025-07-22 03:00:00, rows_expected 9869, rows_loaded 9869\n2025-07-22 Tue | 161 | 166 | 161.00 | 0 | finished_at 2025-07-23 03:00:00, rows_expected 9022, rows_loaded 9022\n2025-07-23 Wed | 137 | 137 | 137.00 | 0 | finished_at 2025-07-24 03:00:00, rows_expected 9539, rows_loaded 9539\n2025-07-24 Thu | 68 | 90 | 68.00 | 0 | finished_at 2025-07-25 03:00:00, rows_expected 7185, rows_loaded 7185\n2025-07-25 Fri | 134 | 150 | 134.00 | 0 | finished_at 2025-07-26 03:00:00, rows_expected 10602, rows_loaded 10602\n2025-07-26 Sat | 0 | 0 | 0.00 | 0 | no load record, as usual on a day without rows\n2025-07-27 Sun | 9 | 13 | 9.00 | 0 | finished_at 2025-07-28 03:00:00, rows_expected 1208, rows_loaded 1208\n--- the week in question ---\n2025-07-28 Mon | 120 | 121 | 120.00 | 0 | finished_at 2025-07-29 03:00:00, rows_expected 9902, rows_loaded 9902\n2025-07-29 Tue | 153 | 166 | 153.00 | 0 | finished_at 2025-07-30 03:00:00, rows_expected 9592, rows_loaded 9510\n2025-07-30 Wed | 126 | 137 | 126.00 | 0 | finished_at 2025-07-31 03:00:00, rows_expected 9497, rows_loaded 9497\n2025-07-31 Thu | 78 | 90 | 78.00 | 0 | finished_at 2025-08-01 03:00:00, rows_expected 6648, rows_loaded 6648\n2025-08-01 Fri | 139 | 150 | 139.00 | 0 | finished_at 2025-08-02 03:00:00, rows_expected 10456, rows_loaded 10456\n2025-08-02 Sat | 0 | 0 | 0.00 | 0 | no load record, as usual on a day without rows\n2025-08-03 Sun | 0 | 13 | 0.00 | 0 | finished_at 2025-08-04 03:00:00, rows_expected 19, rows_loaded 19\n\nRows are for supplier Supplier 297. Usual rows: the median of the same weekday in the 8 weeks before these two. Copied rows: rows that repeat another row of that day in every column. A load record is about the whole table, not one part of it."
    },
    {
     "number": "E4",
-    "agent": "analyst",
-    "tool": "query_data",
+    "agent": "researcher",
+    "tool": "search_documents",
     "request": {
-     "query": "SELECT DISTINCT supplier\nFROM sales\nORDER BY supplier;"
+     "words": "Supplier 297"
     },
-    "result": "supplier\nSupplier 035\nSupplier 065\nSupplier 079\nSupplier 085\nSupplier 090\nSupplier 091\nSupplier 100\nSupplier 109\nSupplier 110\nSupplier 115\nSupplier 116\nSupplier 118\nSupplier 121\nSupplier 125\nSupplier 130\nSupplier 150\nSupplier 154\nSupplier 163\nSupplier 164\nSupplier 187\nSupplier 192\nSupplier 195\nSupplier 198\nSupplier 204\nSupplier 205\nSupplier 212\nSupplier 214\nSupplier 216\nSupplier 217\nSupplier 229\nSupplier 232\nSupplier 235\nSupplier 240\nSupplier 249\nSupplier 255\nSupplier 259\nSupplier 260\nSupplier 261\nSupplier 266\nSupplier 268\nSupplier 273\nSupplier 277\nSupplier 280\nSupplier 283\nSupplier 285\nSupplier 287\nSupplier 293\nSupplier 297\nSupplier 300\nSupplier 301\n(only the first 50 rows are shown)"
+    "result": "2 of 10 documents match.\n\n[2025-07-28-price-update-confirmed.md] # Price update confirmed Date: 2025-07-28 From: Pricing Today we moved Supplier 297 to its new prices, 30% above the old ones, for the whole range.\n\n[2025-07-25-item-back-in-stock.md] # Item back in stock Date: 2025-07-25 From: Warehouse One item from Supplier 421 was out of stock for a day last month. It has been available again since then."
    },
    {
     "number": "E5",
-    "agent": "analyst",
-    "tool": "query_data",
+    "agent": "researcher",
+    "tool": "read_document",
     "request": {
-     "query": "SELECT min(ordered_on) AS first_date, max(ordered_on) AS last_date, count(*) AS total_rows, count(DISTINCT supplier) AS distinct_suppliers\nFROM sales;"
+     "name": "2025-07-28-price-update-confirmed.md"
     },
-    "result": "first_date | last_date | total_rows | distinct_suppliers\n2025-05-19 | 2025-11-16 | 1247988 | 211"
+    "result": "# Price update confirmed\n\nDate: 2025-07-28\nFrom: Pricing\n\nToday we moved Supplier 297 to its new prices, 30% above the old ones, for the whole range.\n"
    },
    {
     "number": "E6",
-    "agent": "analyst",
-    "tool": "read_document",
+    "agent": "researcher",
+    "tool": "search_documents",
     "request": {
-     "name": "2025-11-04-new-price-list.md"
+     "words": "297"
     },
-    "result": "# New price list\n\nDate: 2025-11-04\nFrom: Pricing\n\nSupplier 421 raised all its prices by 43%. The new prices apply to orders from Monday 10 November 2025.\n"
+    "result": "1 of 10 documents match.\n\n[2025-07-28-price-update-confirmed.md] # Price update confirmed Date: 2025-07-28 From: Pricing Today we moved Supplier 297 to its new prices, 30% above the old ones, for the whole range."
    },
    {
     "number": "E7",
-    "agent": "analyst",
-    "tool": "query_data",
+    "agent": "researcher",
+    "tool": "search_documents",
     "request": {
-     "query": "SELECT ordered_on, sum(amount) AS daily_amount\nFROM sales\nWHERE supplier = 'Supplier 421'\nGROUP BY ordered_on\nORDER BY ordered_on;"
+     "words": "price update"
     },
-    "result": "ordered_on | daily_amount\n2025-05-19 | 277507.44\n2025-05-20 | 287989.29\n2025-05-21 | 269934.30\n2025-05-22 | 208850.91\n2025-05-23 | 292195.09\n2025-05-26 | 2603.08\n2025-05-27 | 354908.81\n2025-05-28 | 302495.70\n2025-05-29 | 277636.98\n2025-05-30 | 231986.65\n2025-06-01 | 54289.90\n2025-06-02 | 251165.88\n2025-06-03 | 231537.19\n2025-06-04 | 275940.91\n2025-06-05 | 263090.40\n2025-06-06 | 294307.48\n2025-06-08 | 19984.01\n2025-06-09 | 248264.20\n2025-06-10 | 262060.41\n2025-06-11 | 235531.22\n2025-06-12 | 262006.29\n2025-06-13 | 352566.68\n2025-06-15 | 56181.16\n2025-06-16 | 268555.91\n2025-06-17 | 234679.84\n2025-06-18 | 261527.52\n2025-06-19 | 252161.13\n2025-06-20 | 309545.72\n2025-06-22 | 30205.05\n2025-06-23 | 274196.09\n2025-06-24 | 377373.78\n2025-06-25 | 301743.44\n2025-06-26 | 314225.78\n2025-06-27 | 296355.96\n2025-06-29 | 187278.28\n2025-06-30 | 190777.24\n2025-07-01 | 281796.52\n2025-07-02 | 197901.53\n2025-07-03 | 234164.03\n2025-07-06 | 24916.49\n2025-07-07 | 311647.99\n2025-07-08 | 326678.58\n2025-07-09 | 280681.63\n2025-07-10 | 228014.58\n2025-07-11 | 248237.52\n2025-07-13 | 63.54\n2025-07-14 | 204788.51\n2025-07-15 | 288046.74\n2025-07-16 | 307050.18\n2025-07-17 | 292721.73\n(only the first 50 rows are shown)"
+    "result": "1 of 10 documents match.\n\n[2025-07-28-price-update-confirmed.md] # Price update confirmed Date: 2025-07-28 From: Pricing Today we moved Supplier 297 to its new prices, 30% above the old ones, for the whole range."
    },
    {
     "number": "E8",
-    "agent": "analyst",
-    "tool": "query_data",
+    "agent": "researcher",
+    "tool": "search_documents",
     "request": {
-     "query": "WITH daily AS (\n  SELECT ordered_on, sum(amount) AS daily_amount\n  FROM sales\n  WHERE supplier = 'Supplier 421'\n  GROUP BY ordered_on\n),\nweekly AS (\n  SELECT date_trunc('week', ordered_on)::date AS week_start,\n         sum(daily_amount) AS weekly_amount\n  FROM daily\n  GROUP BY 1\n),\nordered_weeks AS (\n  SELECT week_start, weekly_amount,\n         LAG(weekly_amount) OVER (ORDER BY week_start) AS prev_amount\n  FROM weekly\n)\nSELECT week_start, weekly_amount, prev_amount,\n       (weekly_amount - prev_amount) AS change\nFROM ordered_weeks\nWHERE week_start >= '2025-10-27' AND week_start <= '2025-11-16'\nORDER BY week_start;"
+     "words": "promotion"
     },
-    "result": "week_start | weekly_amount | prev_amount | change\n2025-10-27 | 1342051.22 | 1397229.82 | -55178.60\n2025-11-03 | 1537656.00 | 1342051.22 | 195604.78\n2025-11-10 | 2090429.77 | 1537656.00 | 552773.77"
+    "result": "0 of 10 documents match."
    },
    {
     "number": "E9",
-    "agent": "analyst",
+    "agent": "researcher",
+    "tool": "search_documents",
+    "request": {
+     "words": "out of stock"
+    },
+    "result": "1 of 10 documents match.\n\n[2025-07-25-item-back-in-stock.md] # Item back in stock Date: 2025-07-25 From: Warehouse One item from Supplier 421 was out of stock for a day last month. It has been available again since then."
+   },
+   {
+    "number": "E10",
+    "agent": "researcher",
+    "tool": "search_documents",
+    "request": {
+     "words": "delivery problem"
+    },
+    "result": "1 of 10 documents match.\n\n[2025-04-24-past-load-problem-solved.md] # Past load problem solved Date: 2025-04-24 From: Data team A past load stopped early and was repeated the same morning. The data is complete."
+   },
+   {
+    "number": "E11",
+    "agent": "researcher",
+    "tool": "search_documents",
+    "request": {
+     "words": "store closure"
+    },
+    "result": "2 of 10 documents match.\n\n[2025-03-10-who-to-ask.md] # Who to ask Date: 2025-03-10 From: Management Ask Store accounts about stores, Purchasing about suppliers, and the Data team about missing or strange numbers.\n\n[2025-07-28-store-closing-next-year.md] # Store closing next year Date: 2025-07-28 From: Store accounts A store in Muscatine county plans to close next year. It orders as usual until then."
+   },
+   {
+    "number": "E12",
+    "agent": "researcher",
+    "tool": "read_document",
+    "request": {
+     "name": "2025-07-28-store-closing-next-year.md"
+    },
+    "result": "# Store closing next year\n\nDate: 2025-07-28\nFrom: Store accounts\n\nA store in Muscatine county plans to close next year. It orders as usual until then.\n"
+   },
+   {
+    "number": "E13",
+    "agent": "researcher",
+    "tool": "search_documents",
+    "request": {
+     "words": "Muscatine"
+    },
+    "result": "2 of 10 documents match.\n\n[2025-07-28-store-closing-next-year.md] # Store closing next year Date: 2025-07-28 From: Store accounts A store in Muscatine county plans to close next year. It orders as usual until then.\n\n[2025-07-29-storm-warning-lifted.md] # Storm warning lifted Date: 2025-07-29 From: Transport The storm warning for Muscatine county was lifted. All shops there stayed open."
+   },
+   {
+    "number": "E14",
+    "agent": "researcher",
+    "tool": "read_document",
+    "request": {
+     "name": "2025-07-29-storm-warning-lifted.md"
+    },
+    "result": "# Storm warning lifted\n\nDate: 2025-07-29\nFrom: Transport\n\nThe storm warning for Muscatine county was lifted. All shops there stayed open.\n"
+   },
+   {
+    "number": "E15",
+    "agent": "researcher",
+    "tool": "search_documents",
+    "request": {
+     "words": "storm"
+    },
+    "result": "1 of 10 documents match.\n\n[2025-07-29-storm-warning-lifted.md] # Storm warning lifted Date: 2025-07-29 From: Transport The storm warning for Muscatine county was lifted. All shops there stayed open."
+   },
+   {
+    "number": "E16",
+    "agent": "researcher",
+    "tool": "search_documents",
+    "request": {
+     "words": "Supplier"
+    },
+    "result": "2 of 10 documents match.\n\n[2025-07-25-item-back-in-stock.md] # Item back in stock Date: 2025-07-25 From: Warehouse One item from Supplier 421 was out of stock for a day last month. It has been available again since then.\n\n[2025-07-28-price-update-confirmed.md] # Price update confirmed Date: 2025-07-28 From: Pricing Today we moved Supplier 297 to its new prices, 30% above the old ones, for the whole range."
+   },
+   {
+    "number": "E17",
+    "agent": "researcher",
+    "tool": "search_documents",
+    "request": {
+     "words": "load"
+    },
+    "result": "2 of 10 documents match.\n\n[2025-02-13-how-the-daily-load-works.md] # How the daily load works Date: 2025-02-13 From: Data team Each night at 3:00 we load the sales of the day before. The load record keeps the rows the order system sent and the rows we stored. The two numbers should be e\n\n[2025-04-24-past-load-problem-solved.md] # Past load problem solved Date: 2025-04-24 From: Data team A past load stopped early and was repeated the same morning. The data is complete."
+   },
+   {
+    "number": "E18",
+    "agent": "researcher",
+    "tool": "read_document",
+    "request": {
+     "name": "2025-02-13-how-the-daily-load-works.md"
+    },
+    "result": "# How the daily load works\n\nDate: 2025-02-13\nFrom: Data team\n\nEach night at 3:00 we load the sales of the day before. The load record keeps the rows the order system sent and the rows we stored. The two numbers should be equal.\n"
+   },
+   {
+    "number": "E19",
+    "agent": "researcher",
+    "tool": "read_document",
+    "request": {
+     "name": "2025-04-24-past-load-problem-solved.md"
+    },
+    "result": "# Past load problem solved\n\nDate: 2025-04-24\nFrom: Data team\n\nA past load stopped early and was repeated the same morning. The data is complete.\n"
+   },
+   {
+    "number": "E20",
+    "agent": "researcher",
+    "tool": "search_documents",
+    "request": {
+     "words": "2025-07"
+    },
+    "result": "10 of 10 documents match.\n\n[2025-07-25-item-back-in-stock.md] # Item back in stock Date: 2025-07-25 From: Warehouse One item from Supplier 421 was out of stock for a day last month. It has been available again since then.\n\n[2025-07-28-price-update-confirmed.md] # Price update confirmed Date: 2025-07-28 From: Pricing Today we moved Supplier 297 to its new prices, 30% above the old ones, for the whole range.\n\n[2025-07-28-store-closing-next-year.md] # Store closing next year Date: 2025-07-28 From: Store accounts A store in Muscatine county plans to close next year. It orders as usual until then.\n\n[2025-07-29-storm-warning-lifted.md] # Storm warning lifted Date: 2025-07-29 From: Transport The storm warning for Muscatine county was lifted. All shops there stayed open.\n\n[2025-02-08-how-sales-are-counted.md] # How sales are counted Date: 2025-02-08 From: Finance Sales are the money billed to stores in US dollars, minus returns. A return has an ID that starts with RINV and a negative number of bottles and amount.\n\n[2025-02-13-how-the-daily-load-works.md] # How the daily load works Date: 2025-02-13 From: Data team Each night at 3:00 we load the sales of the day before. The load record keeps the rows the order system sent and the rows we stored. The two numbers should be e\n\n[2025-03-10-who-to-ask.md] # Who to ask Date: 2025-03-10 From: Management Ask Store accounts about stores, Purchasing about suppliers, and the Data team about missing or strange numbers.\n\n[2025-04-24-past-load-problem-solved.md] # Past load problem solved Date: 2025-04-24 From: Data team A past load stopped early and was repeated the same morning. The data is complete."
+   },
+   {
+    "number": "E21",
+    "agent": "researcher",
+    "tool": "read_document",
+    "request": {
+     "name": "2025-07-25-item-back-in-stock.md"
+    },
+    "result": "# Item back in stock\n\nDate: 2025-07-25\nFrom: Warehouse\n\nOne item from Supplier 421 was out of stock for a day last month. It has been available again since then.\n"
+   },
+   {
+    "number": "E22",
+    "agent": "researcher",
+    "tool": "read_document",
+    "request": {
+     "name": "2025-02-08-how-sales-are-counted.md"
+    },
+    "result": "# How sales are counted\n\nDate: 2025-02-08\nFrom: Finance\n\nSales are the money billed to stores in US dollars, minus returns. A return has an ID that starts with RINV and a negative number of bottles and amount.\n"
+   },
+   {
+    "number": "E23",
+    "agent": "researcher",
+    "tool": "read_document",
+    "request": {
+     "name": "2025-03-10-who-to-ask.md"
+    },
+    "result": "# Who to ask\n\nDate: 2025-03-10\nFrom: Management\n\nAsk Store accounts about stores, Purchasing about suppliers, and the Data team about missing or strange numbers.\n"
+   },
+   {
+    "number": "E24",
+    "agent": "data_analyst",
     "tool": "query_data",
     "request": {
-     "query": "WITH daily AS (\n  SELECT ordered_on, sum(amount) AS daily_amount\n  FROM sales\n  WHERE supplier = 'Supplier 421'\n  GROUP BY ordered_on\n),\nweekly AS (\n  SELECT date_trunc('week', ordered_on)::date AS week_start,\n         sum(daily_amount) AS weekly_amount\n  FROM daily\n  GROUP BY 1\n),\nordered_weeks AS (\n  SELECT week_start, weekly_amount,\n         LAG(weekly_amount) OVER (ORDER BY week_start) AS prev_amount\n  FROM weekly\n)\nSELECT percentile_disc(0.1) WITHIN GROUP (ORDER BY (weekly_amount - prev_amount)) AS p10,\n       percentile_disc(0.9) WITHIN GROUP (ORDER BY (weekly_amount - prev_amount)) AS p90\nFROM ordered_weeks\nWHERE prev_amount IS NOT NULL;"
+     "query": "WITH week_bounds AS (\n  SELECT\n    DATE '2025-07-28' AS week2_start,\n    DATE '2025-08-03' AS week2_end,\n    DATE '2025-07-21' AS week1_start,\n    DATE '2025-07-27' AS week1_end\n),\nweekly AS (\n  SELECT\n    product_no,\n    product_name,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN bottles ELSE 0 END) AS bottles_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN amount ELSE 0 END) AS amount_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN 1 ELSE 0 END) AS lines_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN bottles ELSE 0 END) AS bottles_w2,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN amount ELSE 0 END) AS amount_w2,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN 1 ELSE 0 END) AS lines_w2\n  FROM sales, week_bounds\n  WHERE supplier = '297'\n    AND ordered_on BETWEEN week1_start AND week2_end\n  GROUP BY product_no, product_name\n),\nproduct_changes AS (\n  SELECT\n    product_no,\n    product_name,\n    bottles_w1,\n    amount_w1,\n    lines_w1,\n    bottles_w2,\n    amount_w2,\n    lines_w2,\n    (amount_w2 - amount_w1) AS amount_change,\n    (lines_w2 - lines_w1) AS lines_change,\n    CASE WHEN bottles_w1 > 0 THEN amount_w1 / bottles_w1 END AS price_w1,\n    CASE WHEN bottles_w2 > 0 THEN amount_w2 / bottles_w2 END AS price_w2,\n    CASE WHEN bottles_w1 > 0 AND bottles_w2 > 0 THEN (amount_w2 / bottles_w2) - (amount_w1 / bottles_w1) END AS price_change\n  FROM weekly\n  WHERE (bottles_w1 > 0 OR bottles_w2 > 0)\n)\nSELECT\n  product_no,\n  product_name,\n  bottles_w1,\n  amount_w1,\n  lines_w1,\n  bottles_w2,\n  amount_w2,\n  lines_w2,\n  amount_change,\n  lines_change,\n  price_w1,\n  price_w2,\n  price_change\nFROM product_changes\nORDER BY ABS(amount_change) DESC\nLIMIT 20;"
     },
-    "result": "p10 | p90\n-348301.69 | 465768.03"
+    "result": "product_no | product_name | bottles_w1 | amount_w1 | lines_w1 | bottles_w2 | amount_w2 | lines_w2 | amount_change | lines_change | price_w1 | price_w2 | price_change\n(no rows)"
+   },
+   {
+    "number": "E25",
+    "agent": "data_analyst",
+    "tool": "query_data",
+    "request": {
+     "query": "SELECT DISTINCT supplier FROM sales WHERE supplier LIKE '%297%' OR supplier = '297' LIMIT 10;"
+    },
+    "result": "supplier\nSupplier 297"
+   },
+   {
+    "number": "E26",
+    "agent": "data_analyst",
+    "tool": "query_data",
+    "request": {
+     "query": "WITH week_bounds AS (\n  SELECT\n    DATE '2025-07-28' AS week2_start,\n    DATE '2025-08-03' AS week2_end,\n    DATE '2025-07-21' AS week1_start,\n    DATE '2025-07-27' AS week1_end\n),\nweekly AS (\n  SELECT\n    product_no,\n    product_name,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN bottles ELSE 0 END) AS bottles_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN amount ELSE 0 END) AS amount_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN 1 ELSE 0 END) AS lines_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN bottles ELSE 0 END) AS bottles_w2,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN amount ELSE 0 END) AS amount_w2,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN 1 ELSE 0 END) AS lines_w2\n  FROM sales, week_bounds\n  WHERE supplier = 'Supplier 297'\n    AND ordered_on BETWEEN week1_start AND week2_end\n  GROUP BY product_no, product_name\n),\nproduct_changes AS (\n  SELECT\n    product_no,\n    product_name,\n    bottles_w1,\n    amount_w1,\n    lines_w1,\n    bottles_w2,\n    amount_w2,\n    lines_w2,\n    (amount_w2 - amount_w1) AS amount_change,\n    (lines_w2 - lines_w1) AS lines_change,\n    CASE WHEN bottles_w1 > 0 THEN amount_w1 / bottles_w1 END AS price_w1,\n    CASE WHEN bottles_w2 > 0 THEN amount_w2 / bottles_w2 END AS price_w2,\n    CASE WHEN bottles_w1 > 0 AND bottles_w2 > 0 THEN (amount_w2 / bottles_w2) - (amount_w1 / bottles_w1) END AS price_change\n  FROM weekly\n  WHERE (bottles_w1 > 0 OR bottles_w2 > 0)\n)\nSELECT\n  product_no,\n  product_name,\n  bottles_w1,\n  amount_w1,\n  lines_w1,\n  bottles_w2,\n  amount_w2,\n  lines_w2,\n  amount_change,\n  lines_change,\n  price_w1,\n  price_w2,\n  price_change\nFROM product_changes\nORDER BY ABS(amount_change) DESC\nLIMIT 20;"
+    },
+    "result": "product_no | product_name | bottles_w1 | amount_w1 | lines_w1 | bottles_w2 | amount_w2 | lines_w2 | amount_change | lines_change | price_w1 | price_w2 | price_change\n35918 | FIVE O'CLOCK VODKA | 842 | 9750.36 | 123 | 987 | 14857.85 | 142 | 5107.49 | 19 | 11.5800000000000000 | 15.0535460992907801 | 3.4735460992907801\n23827 | FIVE STAR | 216 | 1574.64 | 16 | 370 | 3506.41 | 29 | 1931.77 | 13 | 7.2900000000000000 | 9.4767837837837838 | 2.1867837837837838\n23828 | FIVE STAR | 655 | 8246.45 | 98 | 618 | 10114.61 | 95 | 1868.16 | -3 | 12.5900000000000000 | 16.3666828478964401 | 3.7766828478964401\n35917 | FIVE O'CLOCK VODKA | 758 | 5298.42 | 44 | 741 | 6733.37 | 42 | 1434.95 | -2 | 6.9900000000000000 | 9.0868690958164642 | 2.0968690958164642\n35916 | FIVE O'CLOCK VODKA | 491 | 2793.79 | 43 | 231 | 1708.65 | 20 | -1085.14 | -23 | 5.6900000000000000 | 7.3967532467532468 | 1.7067532467532468\n35914 | FIVE O'CLOCK VODKA | 1143 | 3314.70 | 55 | 1046 | 3943.42 | 54 | 628.72 | -1 | 2.9000000000000000 | 3.7700000000000000 | 0.8700000000000000\n23626 | FIVE STAR PET | 299 | 1791.01 | 27 | 293 | 2281.52 | 23 | 490.51 | -4 | 5.9900000000000000 | 7.7867576791808874 | 1.7967576791808874\n29997 | FIVE O'CLOCK GIN | 27 | 188.73 | 3 | 74 | 672.42 | 7 | 483.69 | 4 | 6.9900000000000000 | 9.0867567567567568 | 2.0967567567567568\n35913 | FIVE O'CLOCK VODKA | 569 | 984.37 | 18 | 644 | 1448.34 | 22 | 463.97 | 4 | 1.7300000000000000 | 2.2489751552795031 | 0.5189751552795031\n35926 | FIVE O'CLOCK VODKA PET | 749 | 3954.72 | 59 | 643 | 4413.66 | 55 | 458.94 | -4 | 5.2800000000000000 | 6.8641679626749611 | 1.5841679626749611\n29994 | FIVE O'CLOCK GIN | 144 | 430.56 | 6 | 213 | 827.94 | 12 | 397.38 | 6 | 2.9900000000000000 | 3.8870422535211268 | 0.8970422535211268\n29996 | FIVE O'CLOCK GIN | 44 | 263.56 | 5 | 61 | 474.99 | 6 | 211.43 | 1 | 5.9900000000000000 | 7.7867213114754098 | 1.7967213114754098\n18408 | G & W BOURBON | 12 | 215.88 | 2 | 18 | 420.96 | 3 | 205.08 | 1 | 17.9900000000000000 | 23.3866666666666667 | 5.3966666666666667\n23824 | FIVE STAR | 1669 | 5240.66 | 75 | 1314 | 5363.85 | 57 | 123.19 | -18 | 3.1400000000000000 | 4.0820776255707763 | 0.9420776255707763\n29993 | FIVE O'CLOCK GIN | 193 | 357.05 | 5 | 100 | 240.50 | 4 | -116.55 | -1 | 1.8500000000000000 | 2.4050000000000000 | 0.5550000000000000\n23823 | FIVE STAR | 932 | 1836.04 | 23 | 753 | 1928.47 | 20 | 92.43 | -3 | 1.9700000000000000 | 2.5610491367861886 | 0.5910491367861886\n29998 | FIVE O'CLOCK GIN | 44 | 509.52 | 8 | 30 | 451.60 | 5 | -57.92 | -3 | 11.5800000000000000 | 15.0533333333333333 | 3.4733333333333333\n23826 | FIVE STAR | 259 | 1605.80 | 24 | 205 | 1652.30 | 20 | 46.50 | -4 | 6.2000000000000000 | 8.0600000000000000 | 1.8600000000000000\n902602 | SOOH LAIRDS APPLEJACK | 1 | 16.01 | 1 | 0 | 0 | 0 | -16.01 | -1 | 16.0100000000000000 | None | None"
+   },
+   {
+    "number": "E27",
+    "agent": "data_analyst",
+    "tool": "query_data",
+    "request": {
+     "query": "WITH week_bounds AS (\n  SELECT\n    DATE '2025-07-28' AS week2_start,\n    DATE '2025-08-03' AS week2_end,\n    DATE '2025-07-21' AS week1_start,\n    DATE '2025-07-27' AS week1_end\n),\nweekly AS (\n  SELECT\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN amount ELSE 0 END) AS total_amount_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN 1 ELSE 0 END) AS total_lines_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN amount ELSE 0 END) AS total_amount_w2,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN 1 ELSE 0 END) AS total_lines_w2\n  FROM sales, week_bounds\n  WHERE supplier = 'Supplier 297'\n    AND ordered_on BETWEEN week1_start AND week2_end\n)\nSELECT\n  total_amount_w1,\n  total_amount_w2,\n  total_amount_w2 - total_amount_w1 AS amount_change,\n  total_lines_w1,\n  total_lines_w2,\n  total_lines_w2 - total_lines_w1 AS lines_change\nFROM weekly;"
+    },
+    "result": "total_amount_w1 | total_amount_w2 | amount_change | total_lines_w1 | total_lines_w2 | lines_change\n48372.27 | 61040.86 | 12668.59 | 635 | 616 | -19"
+   },
+   {
+    "number": "E28",
+    "agent": "data_analyst",
+    "tool": "query_data",
+    "request": {
+     "query": "WITH week_bounds AS (\n  SELECT\n    DATE '2025-07-28' AS week2_start,\n    DATE '2025-08-03' AS week2_end,\n    DATE '2025-07-21' AS week1_start,\n    DATE '2025-07-27' AS week1_end\n),\nweekly AS (\n  SELECT\n    product_no,\n    product_name,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN bottles ELSE 0 END) AS bottles_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week1_start AND week1_end THEN amount ELSE 0 END) AS amount_w1,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN bottles ELSE 0 END) AS bottles_w2,\n    SUM(CASE WHEN ordered_on BETWEEN week2_start AND week2_end THEN amount ELSE 0 END) AS amount_w2\n  FROM sales, week_bounds\n  WHERE supplier = 'Supplier 297'\n    AND ordered_on BETWEEN week1_start AND week2_end\n  GROUP BY product_no, product_name\n),\nproduct_changes AS (\n  SELECT\n    product_no,\n    product_name,\n    bottles_w1,\n    amount_w1,\n    bottles_w2,\n    amount_w2,\n    (amount_w2 - amount_w1) AS amount_change,\n    CASE WHEN bottles_w1 > 0 THEN amount_w1 / bottles_w1 END AS price_w1,\n    CASE WHEN bottles_w2 > 0 THEN amount_w2 / bottles_w2 END AS price_w2,\n    CASE WHEN bottles_w1 > 0 AND bottles_w2 > 0 THEN (amount_w2 / bottles_w2) - (amount_w1 / bottles_w1) END AS price_change\n  FROM weekly\n  WHERE (bottles_w1 > 0 OR bottles_w2 > 0)\n)\nSELECT\n  product_no,\n  product_name,\n  bottles_w1,\n  amount_w1,\n  bottles_w2,\n  amount_w2,\n  amount_change,\n  price_w1,\n  price_w2,\n  price_change\nFROM product_changes\nWHERE price_change IS NOT NULL\nORDER BY ABS(price_change) DESC;"
+    },
+    "result": "product_no | product_name | bottles_w1 | amount_w1 | bottles_w2 | amount_w2 | amount_change | price_w1 | price_w2 | price_change\n18408 | G & W BOURBON | 12 | 215.88 | 18 | 420.96 | 205.08 | 17.9900000000000000 | 23.3866666666666667 | 5.3966666666666667\n23828 | FIVE STAR | 655 | 8246.45 | 618 | 10114.61 | 1868.16 | 12.5900000000000000 | 16.3666828478964401 | 3.7766828478964401\n35918 | FIVE O'CLOCK VODKA | 842 | 9750.36 | 987 | 14857.85 | 5107.49 | 11.5800000000000000 | 15.0535460992907801 | 3.4735460992907801\n29998 | FIVE O'CLOCK GIN | 44 | 509.52 | 30 | 451.60 | -57.92 | 11.5800000000000000 | 15.0533333333333333 | 3.4733333333333333\n23827 | FIVE STAR | 216 | 1574.64 | 370 | 3506.41 | 1931.77 | 7.2900000000000000 | 9.4767837837837838 | 2.1867837837837838\n35917 | FIVE O'CLOCK VODKA | 758 | 5298.42 | 741 | 6733.37 | 1434.95 | 6.9900000000000000 | 9.0868690958164642 | 2.0968690958164642\n29997 | FIVE O'CLOCK GIN | 27 | 188.73 | 74 | 672.42 | 483.69 | 6.9900000000000000 | 9.0867567567567568 | 2.0967567567567568\n23826 | FIVE STAR | 259 | 1605.80 | 205 | 1652.30 | 46.50 | 6.2000000000000000 | 8.0600000000000000 | 1.8600000000000000\n23626 | FIVE STAR PET | 299 | 1791.01 | 293 | 2281.52 | 490.51 | 5.9900000000000000 | 7.7867576791808874 | 1.7967576791808874\n29996 | FIVE O'CLOCK GIN | 44 | 263.56 | 61 | 474.99 | 211.43 | 5.9900000000000000 | 7.7867213114754098 | 1.7967213114754098\n35916 | FIVE O'CLOCK VODKA | 491 | 2793.79 | 231 | 1708.65 | -1085.14 | 5.6900000000000000 | 7.3967532467532468 | 1.7067532467532468\n35926 | FIVE O'CLOCK VODKA PET | 749 | 3954.72 | 643 | 4413.66 | 458.94 | 5.2800000000000000 | 6.8641679626749611 | 1.5841679626749611\n23824 | FIVE STAR | 1669 | 5240.66 | 1314 | 5363.85 | 123.19 | 3.1400000000000000 | 4.0820776255707763 | 0.9420776255707763\n29994 | FIVE O'CLOCK GIN | 144 | 430.56 | 213 | 827.94 | 397.38 | 2.9900000000000000 | 3.8870422535211268 | 0.8970422535211268\n35914 | FIVE O'CLOCK VODKA | 1143 | 3314.70 | 1046 | 3943.42 | 628.72 | 2.9000000000000000 | 3.7700000000000000 | 0.8700000000000000\n23823 | FIVE STAR | 932 | 1836.04 | 753 | 1928.47 | 92.43 | 1.9700000000000000 | 2.5610491367861886 | 0.5910491367861886\n29993 | FIVE O'CLOCK GIN | 193 | 357.05 | 100 | 240.50 | -116.55 | 1.8500000000000000 | 2.4050000000000000 | 0.5550000000000000\n35913 | FIVE O'CLOCK VODKA | 569 | 984.37 | 644 | 1448.34 | 463.97 | 1.7300000000000000 | 2.2489751552795031 | 0.5189751552795031"
    }
   ]
  },
- "title": "prices went up",
+ "title": "Prices went up",
  "company": "Iowa sales, with a cause planted for testing"
 }

@@ -1,0 +1,131 @@
+{
+ "case_id": "d9e07c",
+ "kind": "small_fall",
+ "question": "Total sales in the week of Monday 6 January 2025 look different from the week before. What happened?",
+ "report": {
+  "next_step": "No action required; this is ordinary variation.",
+  "claims": [
+   {
+    "text": "Total sales in the week of 6 January 2025 were $6,493,850, down 4.0% from the previous week ($6,762,125).",
+    "evidence": [
+     "E1"
+    ]
+   },
+   {
+    "text": "The 4.0% drop is inside the usual weekly range of -16.3% to +13.7% (10th\u201390th percentile of earlier weeks).",
+    "evidence": [
+     "E1"
+    ]
+   },
+   {
+    "text": "Order lines were nearly flat (43,455 vs 43,601), so the small sales change reflects normal week-to-week variation.",
+    "evidence": [
+     "E1"
+    ]
+   }
+  ],
+  "verdict": "normal",
+  "cause": "none",
+  "summary": "Sales fell 4% in the week of 6 January 2025, which is well within the normal weekly range. No special cause is needed."
+ },
+ "score": {
+  "case_id": "d9e07c",
+  "truth": "normal",
+  "answer": {
+   "verdict": "normal",
+   "cause": "none"
+  },
+  "right_verdict": true,
+  "right_cause": true,
+  "false_alarm": false
+ },
+ "trace": {
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "seconds": 17.5,
+  "input_tokens": 5421,
+  "output_tokens": 330,
+  "token_limit": 400000,
+  "events": [
+   {
+    "seconds": 7.0,
+    "agent": "lead",
+    "kind": "called",
+    "call_id": "call-9617428b-8121-4221-b83a-ee95c7e34474",
+    "tool": "measure_change",
+    "arguments": {
+     "metric": "sales",
+     "week": "2025-01-06",
+     "column": "all",
+     "value": "all"
+    }
+   },
+   {
+    "seconds": 8.1,
+    "agent": "lead",
+    "kind": "got",
+    "call_id": "call-9617428b-8121-4221-b83a-ee95c7e34474",
+    "tool": "measure_change",
+    "evidence": "E1",
+    "text": "Evidence E1\nweek_start | sales\n2024-07-15 | 8048541.19\n2024-07-22 | 7704976.19\n2024-07-29 | 8270166.22\n2024-08-05 | 8809202.93\n2024-08-12 | 7883831.06\n2024-08-19 | 7988999.14\n2024-08-26 | 8423704.31\n2024-09-02 | 8907608.05\n2024-09-09 | 8887316.71\n2024-09-16 | 7503787.46\n2024-09-23 | 7548946.80\n2024-09-30 | 9776208.88\n2024-10-07 | 10067565.26\n2024-10-14 | 8998040.59\n2024-10-21 | 8336673.16\n2024-10-28 | 9195200.31\n2024-11-04 | 10550258.04\n2024-11-11 | 9220062.26\n2024-11-18 | 10266991.09\n2024-11-25 | 8138044.10\n2024-12-02 | 9589976.22\n2024-12-09 | 9559573.19\n2024-12-16 | 10277476.78\n2024-12-23 | 8568395.07\n2024-12-30 | 6762125.00\n2025-01-06 | 6493850.40\n\nChange against the week before: -4.0%. Usual range (10th to 90th percentile of earlier changes): -16.3% to +13.7%. The change is INSIDE the usual range.\norder_lines: 43,455 before, 43,601 now\nParts that moved most, week before to this week:\nBy store_name: Store 5916, Dewitt 58,323 to 165,411 (+107,088); Store 2512, Iowa City 143,202 to 41,039 (-102,164); Store 6242, West Des Moines 127,152 to 41,489 (-85,663)\nBy city: Dewitt 61,357 to 185,119 (+123,762); West Des Moines 411,327 to 301,478 (-109,849); Cedar Rapids 510,191 to 400,440 (-109,752)\nBy county: CLINTON 73,972 to 265,825 (+191,854); POLK 1,682,809 to 1,550,264 (-132,545); JOHNSON 448,044 to 326,645 (-121,399)\nBy category: 100% AGAVE TEQUILA 602,683 to 473,761 (-128,923); SPICED RUM 257,550 to 365,090 (+107,540); STRAIGHT BOURBON WHISKIES 619,138 to 540,471 (-78,667)\nBy supplier: Supplier 368 155,844 to 63,190 (-92,654); Supplier 217 0 to 88,346 (+88,346); Supplier 085 340,125 to 261,376 (-78,749)\nBy product_name: CAPTAIN MORGAN ORIGINAL SPICED BARREL 32,789 to 100,391 (+67,602); KIRKLAND SIGNATURE AMERICAN VODKA 61,074 to 0 (-61,074); PLATINUM 7X VODKA 17,610 to 62,272 (+44,663)"
+   },
+   {
+    "seconds": 17.5,
+    "agent": "lead",
+    "kind": "called",
+    "call_id": "call-fbe68fa9-54dd-4f64-9c6f-af308b9eb8bc",
+    "tool": "submit_report",
+    "arguments": {
+     "claims": [
+      {
+       "text": "Total sales in the week of 6 January 2025 were $6,493,850, down 4.0% from the previous week ($6,762,125).",
+       "evidence": [
+        "E1"
+       ]
+      },
+      {
+       "text": "The 4.0% drop is inside the usual weekly range of -16.3% to +13.7% (10th\u201390th percentile of earlier weeks).",
+       "evidence": [
+        "E1"
+       ]
+      },
+      {
+       "text": "Order lines were nearly flat (43,455 vs 43,601), so the small sales change reflects normal week-to-week variation.",
+       "evidence": [
+        "E1"
+       ]
+      }
+     ],
+     "verdict": "normal",
+     "cause": "none",
+     "summary": "Sales fell 4% in the week of 6 January 2025, which is well within the normal weekly range. No special cause is needed.",
+     "next_step": "No action required; this is ordinary variation."
+    }
+   },
+   {
+    "seconds": 17.5,
+    "agent": "lead",
+    "kind": "got",
+    "call_id": "call-fbe68fa9-54dd-4f64-9c6f-af308b9eb8bc",
+    "tool": "submit_report",
+    "evidence": null,
+    "text": "Accepted"
+   }
+  ],
+  "evidence": [
+   {
+    "number": "E1",
+    "agent": "lead",
+    "tool": "measure_change",
+    "request": {
+     "metric": "sales",
+     "week": "2025-01-06",
+     "column": "all",
+     "value": "all"
+    },
+    "result": "week_start | sales\n2024-07-15 | 8048541.19\n2024-07-22 | 7704976.19\n2024-07-29 | 8270166.22\n2024-08-05 | 8809202.93\n2024-08-12 | 7883831.06\n2024-08-19 | 7988999.14\n2024-08-26 | 8423704.31\n2024-09-02 | 8907608.05\n2024-09-09 | 8887316.71\n2024-09-16 | 7503787.46\n2024-09-23 | 7548946.80\n2024-09-30 | 9776208.88\n2024-10-07 | 10067565.26\n2024-10-14 | 8998040.59\n2024-10-21 | 8336673.16\n2024-10-28 | 9195200.31\n2024-11-04 | 10550258.04\n2024-11-11 | 9220062.26\n2024-11-18 | 10266991.09\n2024-11-25 | 8138044.10\n2024-12-02 | 9589976.22\n2024-12-09 | 9559573.19\n2024-12-16 | 10277476.78\n2024-12-23 | 8568395.07\n2024-12-30 | 6762125.00\n2025-01-06 | 6493850.40\n\nChange against the week before: -4.0%. Usual range (10th to 90th percentile of earlier changes): -16.3% to +13.7%. The change is INSIDE the usual range.\norder_lines: 43,455 before, 43,601 now\nParts that moved most, week before to this week:\nBy store_name: Store 5916, Dewitt 58,323 to 165,411 (+107,088); Store 2512, Iowa City 143,202 to 41,039 (-102,164); Store 6242, West Des Moines 127,152 to 41,489 (-85,663)\nBy city: Dewitt 61,357 to 185,119 (+123,762); West Des Moines 411,327 to 301,478 (-109,849); Cedar Rapids 510,191 to 400,440 (-109,752)\nBy county: CLINTON 73,972 to 265,825 (+191,854); POLK 1,682,809 to 1,550,264 (-132,545); JOHNSON 448,044 to 326,645 (-121,399)\nBy category: 100% AGAVE TEQUILA 602,683 to 473,761 (-128,923); SPICED RUM 257,550 to 365,090 (+107,540); STRAIGHT BOURBON WHISKIES 619,138 to 540,471 (-78,667)\nBy supplier: Supplier 368 155,844 to 63,190 (-92,654); Supplier 217 0 to 88,346 (+88,346); Supplier 085 340,125 to 261,376 (-78,749)\nBy product_name: CAPTAIN MORGAN ORIGINAL SPICED BARREL 32,789 to 100,391 (+67,602); KIRKLAND SIGNATURE AMERICAN VODKA 61,074 to 0 (-61,074); PLATINUM 7X VODKA 17,610 to 62,272 (+44,663)"
+   }
+  ]
+ },
+ "title": "An ordinary week",
+ "company": "Iowa sales"
+}
