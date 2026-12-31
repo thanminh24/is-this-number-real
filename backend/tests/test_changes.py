@@ -1,5 +1,6 @@
 """Check the measuring of a weekly change on a small known company."""
 
+from collections.abc import Iterator
 from datetime import date, timedelta
 
 import pytest
@@ -112,7 +113,9 @@ def test_the_parts_of_a_longer_formula_are_right(
     assert expected in text
 
 
-def test_a_date_column_may_be_called_day(bike_company: BikeCompany) -> None:
+@pytest.fixture
+def sold(bike_company: BikeCompany) -> Iterator[str]:
+    """Lend out a table whose date column is called day, with two days gone."""
     schema = bike_company.schema
     with connect_as_owner() as owner:
         owner.execute(f"CREATE TABLE {schema}.sold (day date, amount integer)")
@@ -121,9 +124,17 @@ def test_a_date_column_may_be_called_day(bike_company: BikeCompany) -> None:
             " FROM generate_series(0, 69) AS n WHERE n NOT IN (64, 65)"
         )
         owner.execute(f"GRANT SELECT ON {schema}.sold TO {schema}")
-    metric = Metric("sold", "Sold", "sold", "day", "sum(amount)", ())
-    company = Company("Shop", schema, (metric,), (), None, None)
-    tool = change_tool(company, Database(bike_company.reader_address, schema))
+        yield "sold"
+        owner.execute(f"DROP TABLE {schema}.sold")
+
+
+def test_a_date_column_may_be_called_day(
+    bike_company: BikeCompany, sold: str
+) -> None:
+    metric = Metric("sold", "Sold", sold, "day", "sum(amount)", ())
+    company = Company("Shop", bike_company.schema, (metric,), (), None, None)
+    reader = Database(bike_company.reader_address, bike_company.schema)
+    tool = change_tool(company, reader)
     text = tool.run(WHOLE | {"metric": "sold", "week": "2025-03-10"})
     assert "OUTSIDE" in text
     assert "Unusual day: Tue 2025-03-11 has 0 rows, usually 1." in text
