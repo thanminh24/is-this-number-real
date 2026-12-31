@@ -7,6 +7,8 @@ from dataclasses import dataclass
 
 import psycopg
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from psycopg.conninfo import make_conninfo
 
 LOCAL_OWNER = "postgresql://owner:local-only@127.0.0.1:5440/company"
@@ -57,3 +59,8 @@ def bike_company() -> Iterator[BikeCompany]:
         finally:
             owner.execute(f"DROP SCHEMA {name} CASCADE")
             owner.execute(f"DROP ROLE {name}")
+
+
+def open_page(app: FastAPI) -> TestClient:
+    """Open the server under the address that the real page uses."""
+    return TestClient(app, base_url="http://127.0.0.1")

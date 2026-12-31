@@ -6,7 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import BikeCompany
+from conftest import BikeCompany, open_page
 from fastapi.testclient import TestClient
 from scripted_model import ScriptedModel, reply_with
 
@@ -19,6 +19,7 @@ from app.server.live import LiveRunner, NotReadyError
 from app.settings import KEY_NAME
 
 FAKE_KEY = "test-key-value"
+OK, BAD_REQUEST, REFUSED = 200, 400, 403
 CONFLICT, NOT_FOUND = 409, 404
 QUESTION = {"text": "Why did rides fall?"}
 SORTED = {"kind": "why_changed", "question": "Why?", "reply": ""}
@@ -67,7 +68,7 @@ def wait_for_end(client: TestClient, run_id: str) -> dict:
 def test_health_never_shows_the_key(
     monkeypatch: pytest.MonkeyPatch, folders: Folders
 ) -> None:
-    client = TestClient(create_app(folders))
+    client = open_page(create_app(folders))
     monkeypatch.setenv(KEY_NAME, FAKE_KEY)
     reply = client.get("/api/health")
     assert reply.json()["model_key_set"] is True
@@ -77,17 +78,29 @@ def test_health_never_shows_the_key(
 def test_page_does_not_hide_the_api(folders: Folders) -> None:
     folders.page.mkdir()
     (folders.page / "index.html").write_text("<h1>page</h1>")
-    client = TestClient(create_app(folders))
+    client = open_page(create_app(folders))
     assert "page" in client.get("/").text
     assert client.get("/api/scores").json() == {"parts": []}
 
 
 def test_a_customer_sees_no_test_pages(folders: Folders) -> None:
-    client = TestClient(create_app(replace(folders, tests=None)))
+    client = open_page(create_app(replace(folders, tests=None)))
     assert client.get("/api/health").json()["shows_tests"] is False
     for group in ("runs", "labels", "scores"):
         assert client.get(f"/api/{group}").status_code == NOT_FOUND
     assert client.get("/api/chats").json() == []
+
+
+def test_other_websites_are_refused(folders: Folders) -> None:
+    client = open_page(create_app(folders))
+    own = {"Origin": "http://127.0.0.1"}
+    assert client.get("/api/chats", headers=own).status_code == OK
+    foreign = {"Origin": "http://evil.example"}
+    path = "/api/uploads?file_name=a.csv"
+    refused = client.post(path, content=b"a,b", headers=foreign)
+    assert refused.status_code == REFUSED
+    renamed = client.get("/api/chats", headers={"Host": "evil.example"})
+    assert renamed.status_code == BAD_REQUEST
 
 
 def test_live_question_streams_steps_then_the_report(
@@ -104,7 +117,7 @@ def test_live_question_streams_steps_then_the_report(
     )
     chats = folders.chats
     runner = LiveRunner(lambda: Sources(company, reader), lambda: model, chats)
-    client = TestClient(create_app(folders, runner))
+    client = open_page(create_app(folders, runner))
     run_id = client.post("/api/live", json=QUESTION).json()["run_id"]
     state = wait_for_end(client, run_id)
     assert state["result"]["report"] == REPORT
@@ -130,7 +143,7 @@ def test_a_stopped_question_stays_in_the_chat(
     model.chat = refuse
     chats = folders.chats
     runner = LiveRunner(lambda: Sources(company, reader), lambda: model, chats)
-    client = TestClient(create_app(folders, runner))
+    client = open_page(create_app(folders, runner))
     run_id = client.post("/api/live", json=QUESTION).json()["run_id"]
     state = wait_for_end(client, run_id)
     assert state["error"] == "The model server is busy"
@@ -142,7 +155,7 @@ def test_live_says_what_is_missing_and_can_try_again(folders: Folders) -> None:
     def fail() -> Sources:
         raise NotReadyError("Cannot reach the database")
 
-    client = TestClient(create_app(folders, LiveRunner(fail)))
+    client = open_page(create_app(folders, LiveRunner(fail)))
     for _ in range(2):
         reply = client.post("/api/live", json=QUESTION)
         assert reply.status_code == CONFLICT
@@ -150,7 +163,7 @@ def test_live_says_what_is_missing_and_can_try_again(folders: Folders) -> None:
 
 
 def test_saved_runs_and_notes(folders: Folders) -> None:
-    client = TestClient(create_app(folders))
+    client = open_page(create_app(folders))
     listed = client.get("/api/runs").json()
     name = listed[0]["name"]
     assert (name, listed[0]["right"]) == ("changes/first/abc-1", False)
@@ -164,7 +177,7 @@ def test_saved_runs_and_notes(folders: Folders) -> None:
 
 @pytest.mark.parametrize("name", ["../secret-1", "%2e%2e/secret-1", "nothing"])
 def test_only_runs_inside_the_folder_open(folders: Folders, name: str) -> None:
-    client = TestClient(create_app(folders))
+    client = open_page(create_app(folders))
     assert client.get(f"/api/runs/{name}").status_code == NOT_FOUND
     label = {"name": name.replace("%2e", "."), "text": "x"}
     assert client.post("/api/labels", json=label).status_code == NOT_FOUND

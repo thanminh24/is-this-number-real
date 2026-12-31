@@ -8,7 +8,7 @@ from pathlib import Path
 
 import psycopg
 import pytest
-from conftest import OWNER_ADDRESS, BikeCompany, connect_as_owner
+from conftest import OWNER_ADDRESS, BikeCompany, connect_as_owner, open_page
 from fastapi.testclient import TestClient
 from openpyxl import Workbook
 
@@ -16,7 +16,7 @@ from app.agents.lead import hire_team
 from app.company.company_file import find_problems
 from app.company.database import DatabaseError
 from app.company.table_file import FileError, read_table
-from app.company.uploads import Uploads
+from app.company.uploads import Uploads, read_note
 from app.server.api import Folders, create_app
 
 SALES = """Order Date,Shop,Amount,Amount
@@ -45,7 +45,7 @@ def uploads(tmp_path: Path) -> Iterator[Uploads]:
 @pytest.fixture
 def client(uploads: Uploads, tmp_path: Path) -> TestClient:
     folders = Folders(page=tmp_path / "page", chats=tmp_path / "chats")
-    return TestClient(create_app(folders, uploads=uploads))
+    return open_page(create_app(folders, uploads=uploads))
 
 
 def send(client: TestClient, path: str, name: str, content: bytes) -> dict:
@@ -169,3 +169,31 @@ def test_a_doubled_quote_late_in_the_file_is_read() -> None:
     text = "\n".join([*lines, '"Pipe 6"", steel", 5'])
     rows = read_table("a.csv", text.encode()).rows
     assert rows[-1] == ['Pipe 6", steel', "5"]
+
+
+def write_pdf(text: str) -> bytes:
+    """Write the smallest PDF with one line of real text."""
+    drawing = f"BT /F1 12 Tf 20 100 Td ({text}) Tj ET"
+    parts = (
+        "<</Type/Catalog/Pages 2 0 R>>",
+        "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+        "<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R"
+        "/Resources<</Font<</F1 5 0 R>>>>>>",
+        f"<</Length {len(drawing)}>>stream\n{drawing}\nendstream",
+        "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+    )
+    body, places = "%PDF-1.4\n", []
+    for number, part in enumerate(parts, start=1):
+        places.append(f"{len(body):010d} 00000 n \n")
+        body += f"{number} 0 obj{part}endobj\n"
+    index = f"xref\n0 6\n0000000000 65535 f \n{''.join(places)}"
+    end = f"trailer<</Root 1 0 R/Size 6>>\nstartxref\n{len(body)}\n%%EOF"
+    return f"{body}{index}{end}".encode()
+
+
+def test_the_text_of_a_pdf_note_is_read() -> None:
+    assert "Closed on Monday" in read_note(
+        ".pdf", write_pdf("Closed on Monday")
+    )
+    with pytest.raises(FileError, match="cannot be read"):
+        read_note(".pdf", b"not a pdf")

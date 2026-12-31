@@ -15,6 +15,7 @@ from app.company.uploads import Uploads
 from app.server.live import Asked, LiveRunner, NotReadyError
 from app.server.saved import SavedRuns
 from app.server.upload_api import add_uploads
+from app.server.visitors import refuse_other_sites
 from app.settings import PROJECT, RUNS, has_model_key
 
 HOST = "127.0.0.1"
@@ -22,6 +23,7 @@ PORT = 8010
 LONGEST_QUESTION = 500
 LONGEST_LABEL = 1_000
 LONGEST_THREAD = 40
+NOT_HERE = "This chat is not on this computer."
 
 
 @dataclass(frozen=True)
@@ -82,6 +84,7 @@ def create_app(
     folders = folders or Folders()
     uploads = uploads or Uploads()
     app = FastAPI(title="Capstone")
+    refuse_other_sites(app)
     add_basics(app, folders)
     add_live(app, runner or LiveRunner(), uploads)
     add_uploads(app, uploads)
@@ -146,7 +149,7 @@ def add_live(app: FastAPI, runner: LiveRunner, uploads: Uploads) -> None:
     def follow(run_id: str, after: int = 0) -> dict:
         """Return only the steps the page has not seen yet."""
         if run_id not in runner.runs:
-            raise HTTPException(404, "No such run")
+            raise HTTPException(404, NOT_HERE)
         return runner.runs[run_id].describe(after)
 
 
@@ -162,7 +165,7 @@ def add_saved(app: FastAPI, group: str, saved: SavedRuns) -> None:
         try:
             return saved.read(name)
         except KeyError:
-            raise HTTPException(404, "No such run") from None
+            raise HTTPException(404, NOT_HERE) from None
 
 
 def add_labels(app: FastAPI, saved: SavedRuns) -> None:
@@ -177,7 +180,7 @@ def add_labels(app: FastAPI, saved: SavedRuns) -> None:
         try:
             saved.save_label(label.name, label.text)
         except KeyError:
-            raise HTTPException(404, "No such run") from None
+            raise HTTPException(404, NOT_HERE) from None
         return saved.labels()
 
 
