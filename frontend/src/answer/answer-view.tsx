@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { Evidence, Report } from "../api";
-import { chooseMainChart, findRankChart, findTimeChart } from "../chart/find-chart";
-import { RankBars } from "../chart/rank-bars";
+import { EvidenceChart } from "../chart/evidence-chart";
+import { chooseMainChart } from "../chart/find-chart";
 import { TimeBars } from "../chart/time-bars";
 import { causeName, countOf, verdictName } from "../words";
 import { ClaimList } from "./claim-list";
@@ -58,8 +58,5 @@ function MainChart({ report, evidence, asked }: Pick<Props, "report" | "evidence
     return <div className="main-chart"><TimeBars chart={chart} asked={asked ?? lastDay} /></div>;
   }
   const chosen = evidence.find((item) => item.number === report.chart);
-  const time = chosen && findTimeChart(chosen);
-  const rank = chosen && !time && findRankChart(chosen);
-  if (time) return <div className="main-chart"><TimeBars chart={time} asked={null} /></div>;
-  return rank ? <div className="main-chart"><RankBars chart={rank} /></div> : null;
+  return chosen ? <div className="main-chart"><EvidenceChart evidence={chosen} asked={null} /></div> : null;
 }

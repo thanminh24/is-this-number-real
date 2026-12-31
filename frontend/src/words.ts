@@ -8,6 +8,8 @@ const AGENTS: Record<string, string> = {
 const TOOLS: Record<string, string> = {
   query_data: "Looks up",
   check_loads: "Checks the loads",
+  check_days: "Checks each day of",
+  measure_change: "Measures",
   search_documents: "Searches",
   read_document: "Reads",
   ask_data_analyst: "Asks the data analyst",
@@ -54,6 +56,15 @@ export function countOf(count: number, one: string, many: string): string {
 }
 
 export const isQuery = (tool = "") => ["query_data", "check_loads"].includes(tool);
+
+export const isMeasurement = (tool = "") => ["measure_change", "check_days"].includes(tool);
+
+/** Say what was measured, such as "sales, county POLK, week of 17 November 2025". */
+export function describeMeasurement(request: Record<string, unknown>): string {
+  const { metric, column, value, week } = request;
+  const part = column === "all" ? "" : `, ${column} ${value}`;
+  return `${plain(String(metric)).toLowerCase()}${part}, week of ${dayName(String(week))}`;
+}
 
 const TABLE = /\b(?:from|join)\s+(?:\w+\.)?"?(\w+)"?/gi;
 const TEMPORARY = /(?:\bwith|,)\s+(\w+)\s+as\s*\(/gi;

@@ -12,7 +12,7 @@ export type Member = {
 
 const SPECIALISTS = ["data_analyst", "data_checker", "researcher"];
 const COUNTED = [
-  { tools: ["query_data", "check_loads"], one: "lookup", many: "lookups" },
+  { tools: ["query_data", "check_loads", "measure_change", "check_days"], one: "lookup", many: "lookups" },
   { tools: ["search_documents"], one: "search", many: "searches" },
   { tools: ["read_document"], one: "note read", many: "notes read" },
   { tools: SPECIALISTS.map((name) => `ask_${name}`), one: "handover", many: "handovers" },

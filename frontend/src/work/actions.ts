@@ -1,6 +1,6 @@
 import type { Step } from "../api";
 import { resultLines } from "../answer/result-table";
-import { countOf, describeQuery, isQuery, requestText } from "../words";
+import { countOf, describeMeasurement, describeQuery, isMeasurement, isQuery, requestText } from "../words";
 
 export type Action = { step: Step; outcome?: Step; triedAgain: boolean };
 
@@ -10,6 +10,7 @@ function callKey(step: Step): string {
 
 export function describeAction({ step, outcome }: Action): string {
   if (isQuery(step.tool)) return `${describeQuery(requestText(step.arguments))}${countRows(outcome)}`;
+  if (isMeasurement(step.tool) && step.arguments) return describeMeasurement(step.arguments);
   const findings = step.arguments?.findings;
   if (Array.isArray(findings)) return countOf(findings.length, "finding", "findings");
   if (step.tool?.startsWith("submit_")) return "";

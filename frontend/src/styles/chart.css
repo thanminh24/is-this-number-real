@@ -13,6 +13,7 @@
 .chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; pointer-events: none; }
 .chart .dot { fill: var(--accent); stroke: var(--white); stroke-width: 2; }
 .main-chart { margin-top: 18px; }
+.main-chart:empty { display: none; }
 
 .rank { display: grid; gap: 6px; }
 .rank li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 10px; border: 0; font-size: var(--small); }

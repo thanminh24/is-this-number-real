@@ -11,12 +11,9 @@ import re
 import secrets
 import shutil
 import time
-from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path, PurePath
 
-import psycopg
-from psycopg import sql
 from psycopg.conninfo import make_conninfo
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
@@ -24,23 +21,15 @@ from pypdf.errors import PyPdfError
 from app.company.company_file import load_company
 from app.company.database import Database
 from app.company.draft import MAX_GROUPS
-from app.company.table_file import (
-    Column,
-    FileError,
-    Table,
-    read_date,
-    read_number,
-    read_table,
-)
+from app.company.table_file import Column, FileError, Table, read_table
+from app.company.upload_tables import TABLE_NAME, create_schema, drop_schema
 from app.core.sources import Sources
 from app.settings import DATA
 
 LOCAL_OWNER = "postgresql://owner:local-only@127.0.0.1:5440/company"
-TABLE_NAME = "records"
 TABLE_ENDINGS = (".csv", ".tsv", ".xlsx")
 NOTE_ENDINGS = (".md", ".txt", ".pdf")
 UPLOAD_ID = re.compile(r"[0-9a-f]{12}")
-DATABASE_TYPES = {"date": "date", "number": "numeric", "text": "text"}
 SAMPLE_ROWS = 3
 UNFINISHED_SECONDS = 24 * 60 * 60
 
@@ -125,9 +114,10 @@ class Uploads:
         table = read_table(path.name, path.read_bytes())
         check_choice(table, choice)
         password = secrets.token_hex(16)
-        self._load(upload_id, set_kinds(table, choice), password)
+        schema = schema_name(upload_id)
+        create_schema(self.owner, schema, password, set_kinds(table, choice))
         (place / "login").write_text(password)
-        text = write_company(table, choice, schema_name(upload_id))
+        text = write_company(table, choice, schema)
         (place / "company.toml").write_text(text)
         return self.describe(upload_id)
 
@@ -174,12 +164,7 @@ class Uploads:
     def remove(self, upload_id: str) -> None:
         """Delete the schema, the login and the files of an upload."""
         place = self._place(upload_id)
-        name = sql.Identifier(schema_name(upload_id))
-        with psycopg.connect(self.owner) as connection:
-            connection.execute(
-                sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(name)
-            )
-            connection.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(name))
+        drop_schema(self.owner, schema_name(upload_id))
         shutil.rmtree(place)
 
     def _forget_unfinished(self) -> None:
@@ -196,60 +181,6 @@ class Uploads:
         if not UPLOAD_ID.fullmatch(upload_id) or not place.is_dir():
             raise MissingUploadError(upload_id)
         return place
-
-    def _load(self, upload_id: str, table: Table, password: str) -> None:
-        """Create the schema, the table and its login, then fill it."""
-        name = sql.Identifier(schema_name(upload_id))
-        target = sql.SQL("{}.{}").format(name, sql.Identifier(TABLE_NAME))
-        columns = sql.SQL(", ").join(
-            sql.SQL("{} {}").format(
-                sql.Identifier(column.name),
-                sql.SQL(DATABASE_TYPES[column.kind]),
-            )
-            for column in table.columns
-        )
-        with psycopg.connect(self.owner) as connection:
-            for command in (
-                sql.SQL("CREATE SCHEMA {}").format(name),
-                sql.SQL("CREATE TABLE {} ({})").format(target, columns),
-                sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(
-                    name, sql.Literal(password)
-                ),
-                sql.SQL("GRANT USAGE ON SCHEMA {0} TO {0}").format(name),
-                sql.SQL("GRANT SELECT ON {} TO {}").format(target, name),
-            ):
-                connection.execute(command)
-            copy_rows(connection, target, table)
-
-
-def copy_rows(
-    connection: psycopg.Connection, target: sql.Composed, table: Table
-) -> None:
-    """Send every row to the new table."""
-    command = sql.SQL("COPY {} FROM STDIN").format(target)
-    with connection.cursor() as cursor, cursor.copy(command) as copy:
-        for row in convert_rows(table):
-            copy.write_row(row)
-
-
-def convert_rows(table: Table) -> Iterator[list[str | None]]:
-    """Give each cell the form its column needs, row by row."""
-    for row in table.rows:
-        yield [
-            convert(cell, column)
-            for cell, column in zip(row, table.columns, strict=True)
-        ]
-
-
-def convert(cell: str, column: Column) -> str | None:
-    """Write one cell for the database. An empty cell becomes None."""
-    if not cell:
-        return None
-    if column.kind == "number":
-        return read_number(cell)
-    if column.kind == "date":
-        return read_date(cell, column.date_orders[0])
-    return cell.replace("\x00", "")
 
 
 def schema_name(upload_id: str) -> str:
