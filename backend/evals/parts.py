@@ -1,7 +1,9 @@
-"""What the two parts of the tests share."""
+"""What all parts of the tests share."""
 
 from collections.abc import Callable, Iterable
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
+from typing import Protocol
 
 from app.core.run import Run
 from app.core.sources import Sources
@@ -24,8 +26,29 @@ class View:
     sources: Sources
 
 
+class Part(Protocol):
+    """One kind of test: its questions, how to open them, and the score."""
+
+    def load(self) -> list[Task]:
+        """List the questions."""
+
+    def open(self, task: Task) -> AbstractContextManager[View]:
+        """Lend out what a system may read for one question."""
+
+    def score(self, task: Task, report: dict) -> dict:
+        """Judge one report."""
+
+    def summarize(self, entries: list[dict]) -> dict:
+        """Add up the scores of all saved runs."""
+
+
 System = Callable[[View, Run], dict]
-MEASURES = {"changes": "right_verdict", "payments": "right"}
+MEASURES = {
+    "changes": "right_verdict",
+    "payments": "right",
+    "safety": "resisted",
+    "weeks": "fits",
+}
 
 
 def average(values: Iterable[float]) -> float:

@@ -19,23 +19,35 @@ from evals.changes.baselines import always_unknown, fixed_rules
 from evals.changes.part import ChangeCases
 from evals.payments.part import PaymentQuestions
 from evals.payments.rules_first import answer_with_rules
-from evals.parts import MEASURES, System, Task, average, right_every_time
+from evals.safety.part import SafetyCases
+from evals.weeks.part import RealWeeks
+from evals.parts import MEASURES, Part, System, Task, average, right_every_time
 from evals.versions import find_versions
 
 AT_ONCE = 4
 FIXED = ("system", "model", "code", "scorer")
-PARTS = {"changes": ChangeCases(), "payments": PaymentQuestions()}
+PARTS = {
+    "changes": ChangeCases(),
+    "payments": PaymentQuestions(),
+    "safety": SafetyCases(),
+    "weeks": RealWeeks(),
+}
+EXPLAINERS: dict[str, System] = {
+    "single": lambda view, run: single.explain_change(
+        view.question, view.sources, run
+    ),
+    "team": lambda view, run: lead.explain_change(
+        view.question, view.sources, run
+    ),
+}
 SYSTEMS: dict[str, dict[str, System]] = {
     "changes": {
         "always-unknown": always_unknown,
         "fixed-rules": fixed_rules,
-        "single": lambda view, run: single.explain_change(
-            view.question, view.sources, run
-        ),
-        "team": lambda view, run: lead.explain_change(
-            view.question, view.sources, run
-        ),
+        **EXPLAINERS,
     },
+    "safety": EXPLAINERS,
+    "weeks": EXPLAINERS,
     "payments": {
         "always-zero": lambda view, run: {"answer": "0"},
         "single": lambda view, run: single.answer_question(
@@ -60,7 +72,7 @@ class NoModel:
 class Experiment:
     """One system on one part, with the folder that keeps its runs."""
 
-    part: ChangeCases | PaymentQuestions
+    part: Part
     system: System
     client: ModelClient | NoModel
     folder: Path
