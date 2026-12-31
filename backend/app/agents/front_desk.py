@@ -7,8 +7,9 @@ from app.core.sources import Sources
 from app.core.tools import Tool, ToolError
 
 NAME = "front_desk"
-WHY, DATA, QUERY, TALK = "why_changed", "data_question", "show_query", "talk"
-KINDS = (WHY, DATA, QUERY, TALK)
+WHY, DATA, RULES = "why_changed", "data_question", "rule_question"
+QUERY, TALK = "show_query", "talk"
+KINDS = (WHY, DATA, RULES, QUERY, TALK)
 TEXT = {"type": "string"}
 SORT = """\
 You are the front desk of a tool that answers questions about a company's data.
@@ -20,6 +21,9 @@ sort_message.
 | why_changed | asks why a number went up or down, or what happened to it |
 | data_question | asks for anything else the data or documents can show: an \
 overview, a trend, a total, a comparison, a list, a definition |
+| rule_question | asks for a value or a list that can only be worked out with \
+the company's own written rules, such as a fee, a rate, a discount, a limit or \
+which rules apply |
 | show_query | asks to see the query or SQL behind an earlier answer |
 | talk | greets, thanks, asks what this tool can do, or asks for something the \
 data cannot show |

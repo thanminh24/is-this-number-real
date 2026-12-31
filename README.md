@@ -11,6 +11,7 @@ closed, so these scores are not final.
 |---|---|
 | Why did this number change? | A team of agents, or one agent. You get one of the verdicts below |
 | An overview, a trend, a total, a list | One agent, with a chart when it helps |
+| A value that depends on your written rules, such as a fee | The same agent, after a second one has read your documents for the rules |
 | Show me the query | The program shows the saved queries of the last answer |
 
 | Verdict | Meaning |

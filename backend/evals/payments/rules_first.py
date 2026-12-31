@@ -7,7 +7,7 @@ from that one step, and how much from the rest of the team.
 
 from dataclasses import replace
 
-from app.agents import lead, single
+from app.agents import researcher, single
 from app.core.briefing import describe_company
 from app.core.run import Run
 from evals.parts import View
@@ -30,7 +30,7 @@ def answer_with_rules(view: View, run: Run) -> dict:
     sources = view.sources
     company = sources.company
     background = describe_company(company, sources.analyst)
-    told = lead.gather_rules(view.question, background, sources, run)
+    told = researcher.gather_rules(view.question, background, sources, run)
     rules = told.removeprefix(background).strip()
     notes = (*company.notes, rules) if rules else company.notes
     informed = replace(sources, company=replace(company, notes=notes))

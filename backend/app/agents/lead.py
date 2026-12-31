@@ -11,9 +11,9 @@ from app.core.briefing import RULES_FILE, describe_company
 from app.core.loop import Agent, run_agent
 from app.core.reports import answer_tool, explanation_tool
 from app.core.run import Run
-from app.core.sources import Sources, measure_tool, reading_tools
+from app.core.sources import Sources, measure_tool
 from app.core.specialist import Specialist, ask_tool
-from app.core.tools import Tool, ToolError
+from app.core.tools import Tool
 
 TEAM = (data_analyst, data_checker, researcher)
 LEAD_EXPLAINS = """\
@@ -50,13 +50,6 @@ Work in this order:
    is missing.
 3. Call submit_answer with exactly the value that was reported.
 """
-FIND_RULES = """\
-Somebody else will answer the question below from the tables. Find the rules,
-formulas and definitions in the documents that they need for it. Report each
-one completely, with every number, unit and exception. The documents hold no
-rows of the tables, so do not look for names or values from the question.
-
-Question: {question}"""
 LEAD_RULES = """\
 - Use only facts from the specialists. Never guess a number.
 - Name the evidence numbers they give, such as E3, in your claims."""
@@ -85,28 +78,6 @@ def build_lead(
     )
     instructions = f"{orders}\n{LEAD_RULES}\n\n{background}"
     return Agent("lead", instructions, team, finish)
-
-
-def gather_rules(
-    question: str, background: str, sources: Sources, run: Run
-) -> str:
-    """Have the researcher find the rules that a question depends on.
-
-    This happens in code, before the lead starts. A lead that decides for
-    itself sometimes skips it, or loses a formula when it retells the rules.
-
-    Returns:
-        The background with the rules added, word for word. The background
-        alone when there are no documents or nothing was found.
-    """
-    if not reading_tools(sources):
-        return background
-    ask = ask_tool(researcher.hire(sources), background, run)
-    try:
-        rules = ask.run({"task": FIND_RULES.format(question=question)})
-    except ToolError:
-        return background
-    return f"{background}\n\nRules from the documents:\n{rules}"
 
 
 def explain_change(question: str, sources: Sources, run: Run) -> dict:
@@ -148,7 +119,7 @@ def answer_question(question: str, sources: Sources, run: Run) -> dict:
         ModelError: The model server failed.
     """
     company = describe_company(sources.company, sources.analyst)
-    background = gather_rules(question, company, sources, run)
+    background = researcher.gather_rules(question, company, sources, run)
     finish = answer_tool(run)
     lead = build_lead(LEAD_ANSWERS, background, sources, finish, run)
     return run_agent(lead, question, run)

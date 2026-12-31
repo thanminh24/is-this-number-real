@@ -1,6 +1,7 @@
 """Check who answers a message, and what a chat remembers."""
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -93,3 +94,37 @@ def test_a_chat_keeps_its_own_turns_and_old_files_work(tmp_path: Path) -> None:
         (tmp_path / f"{name}.json").write_text(json.dumps(turn))
     questions = [turn["question"] for turn in read_turns(tmp_path, "1")]
     assert questions == ["old", "next"]
+
+
+def test_a_rule_question_reads_the_documents_first(
+    sources: Sources, tmp_path: Path
+) -> None:
+    (tmp_path / "prices.md").write_text("# Prices\nA ride costs 2 euros.")
+    company = replace(sources.company, documents=tmp_path)
+    informed = replace(sources, company=company)
+    rule = {"text": "A ride costs 2 euros.", "evidence": ["E1"]}
+    found = {"findings": [rule], "not_found": "nothing"}
+    model = ScriptedModel(
+        sort_as("rule_question", "What do 120 rides cost?"),
+        reply_with(("read_document", {"name": "prices.md"})),
+        reply_with(("report_findings", found)),
+        reply_with(("query_data", {"query": COUNT})),
+        reply_with(("submit_reply", REPLY | {"claims": [rule]})),
+    )
+    run = Run(model)
+    report = answer_message("cost?", "team", [], informed, run)
+    assert report["claims"] == [rule]
+    told = model.requests[3][0][0]["content"]
+    assert "Rules from the documents:\n- A ride costs 2 euros. (E1)" in told
+
+
+def test_a_rule_question_without_documents_is_still_answered(
+    sources: Sources,
+) -> None:
+    model = ScriptedModel(
+        sort_as("rule_question", "What do 120 rides cost?"),
+        reply_with(("query_data", {"query": COUNT})),
+        reply_with(("submit_reply", REPLY)),
+    )
+    report = answer_message("cost?", "team", [], sources, Run(model))
+    assert report == REPLY

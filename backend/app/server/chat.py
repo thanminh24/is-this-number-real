@@ -87,4 +87,6 @@ def answer_message(
         return show_queries(turns)
     if kind == front_desk.DATA:
         return single.reply(question, sources, run)
+    if kind == front_desk.RULES:
+        return single.reply_by_rules(question, sources, run)
     return EXPLAINERS[system](question, sources, run)

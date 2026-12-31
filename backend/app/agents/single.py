@@ -1,5 +1,6 @@
 """One agent with every tool. This is the baseline."""
 
+from app.agents import researcher
 from app.core.briefing import RULES_FILE, SHARED_RULES, describe_company
 from app.core.loop import Agent, run_agent
 from app.core.reports import answer_tool, explanation_tool, reply_tool
@@ -103,6 +104,24 @@ def reply(question: str, sources: Sources, run: Run) -> dict:
         ModelError: The model server failed.
     """
     company = describe_company(sources.company, sources.analyst)
-    instructions = f"{REPLY}\n{SHARED_RULES}\n\n{company}"
+    return write_reply(question, company, sources, run)
+
+
+def reply_by_rules(question: str, sources: Sources, run: Run) -> dict:
+    """Answer a question that depends on the company's written rules.
+
+    The researcher reads the documents before the analyst starts. Arguments,
+    result and errors are the same as for reply.
+    """
+    company = describe_company(sources.company, sources.analyst)
+    informed = researcher.gather_rules(question, company, sources, run)
+    return write_reply(question, informed, sources, run)
+
+
+def write_reply(
+    question: str, background: str, sources: Sources, run: Run
+) -> dict:
+    """Let the analyst answer in the chat, with what it was told before."""
+    instructions = f"{REPLY}\n{SHARED_RULES}\n\n{background}"
     agent = Agent(NAME, instructions, source_tools(sources), reply_tool(run))
     return run_agent(agent, question, run)
