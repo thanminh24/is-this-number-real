@@ -7,7 +7,8 @@ from psycopg import sql
 from app.company.company_file import Company
 from app.company.database import Database, DatabaseError
 from app.core.change_tool import check_name, read_scope, scope_properties
-from app.core.changes import Scope, fill
+from app.core.changes import Scope, compare_weeks, fill, read_weeks
+from app.core.load_faults import name_part, write_faults, write_record
 from app.core.odd_days import WEEKS_OF_HISTORY, read_dates, read_days
 from app.core.tools import Tool, ToolError
 
@@ -33,7 +34,7 @@ WHERE {day} >= %(first)s AND {day} < %(end)s ORDER BY {day}
 
 def read_records(
     database: Database, table: str, dates: dict[str, object]
-) -> dict[date, str]:
+) -> dict[date, dict]:
     """Return what the load records say about each day.
 
     Args:
@@ -56,12 +57,7 @@ def read_records(
     records = [
         dict(zip(result.columns, row, strict=True)) for row in result.rows
     ]
-    return {
-        record.pop(day): ", ".join(
-            f"{name} {value}" for name, value in record.items()
-        )
-        for record in records
-    }
+    return {record.pop(day): record for record in records}
 
 
 def write_days(database: Database, scope: Scope, table: str) -> str:
@@ -81,20 +77,21 @@ def write_days(database: Database, scope: Scope, table: str) -> str:
             f"{day.usual_rows:.0f}",
             f"{day.total:.2f}",
             f"{copies.get(day.date, 0)}",
-            records.get(day.date, without_record),
+            write_record(records.get(day.date, {})) or without_record,
         )
         lines.append(" | ".join(cells))
-    return "\n".join([*lines, "", explain_days(scope)])
+    change = compare_weeks(read_weeks(database, scope), scope.week)
+    lines += ["", *write_faults(days, records, scope, change)]
+    return "\n".join([*lines, explain_days(scope)])
 
 
 def explain_days(scope: Scope) -> str:
     """Say how the columns were counted, so that nobody misreads them."""
-    part = f"{scope.column} {scope.value}" if scope.column else "everything"
     return (
-        f"Rows are for {part}. Usual rows: the median of the same weekday in"
-        f" the {WEEKS_OF_HISTORY} weeks before these two. Copied rows: rows"
-        " that repeat another row of that day in every column. A load record"
-        " is about the whole table, not one part of it."
+        f"Rows are for {name_part(scope)}. Usual rows: the median of the"
+        f" same weekday in the {WEEKS_OF_HISTORY} weeks before these two."
+        " Copied rows: rows that repeat another row of that day in every"
+        " column. A load record is about the whole table, not one part of it."
     )
 
 

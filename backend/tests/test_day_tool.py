@@ -1,12 +1,17 @@
 """Check the day by day data check on a table with known faults."""
 
+from datetime import date
+
 import psycopg
 import pytest
 from conftest import BikeCompany
 
 from app.company.company_file import Company, Metric
 from app.company.database import Database
+from app.core.changes import Change, Scope
 from app.core.day_tool import NO_RECORD, day_tool
+from app.core.load_faults import write_faults
+from app.core.odd_days import Day
 from app.core.tools import Tool, ToolError
 
 VISITS = """
@@ -85,3 +90,23 @@ def test_counts_only_the_part_that_was_asked_for(tool: Tool) -> None:
 def test_refuses_a_name_that_is_not_in_the_data(tool: Tool) -> None:
     with pytest.raises(ToolError, match="Did you mean: Hue"):
         tool.run(WHOLE | {"column": "city", "value": "hue"})
+
+
+@pytest.mark.parametrize(
+    ("sent", "stored", "rows", "is_fault"),
+    [(100, 40, 4, True), (100, 98, 4, False), (100, 40, 10, False)],
+)
+def test_a_fault_needs_a_short_load_and_few_rows(
+    sent: int, stored: int, rows: int, is_fault: bool
+) -> None:
+    metric = Metric("visits", "", "visits", "visited_on", "count(*)", ())
+    monday = date(2025, 3, 24)
+    before = Day(date(2025, 3, 17), 10, 10, 10, 10)
+    now = Day(monday, rows, 10, rows, 10)
+    records = {monday: {"sent": sent, "stored": stored}}
+    change = Change(rows / 10 - 1, -0.1, 0.1)
+    lines = write_faults([before, now], records, Scope(metric, monday), change)
+    assert bool(lines) is is_fault
+    if is_fault:
+        assert "Proven load fault" in lines[0]
+        assert "would explain the change" in lines[0]
