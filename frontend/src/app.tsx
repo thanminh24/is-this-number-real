@@ -33,7 +33,7 @@ export function App() {
 
   return (
     <div className="app" data-menu={isMenuOpen || undefined}>
-      <Sidebar route={route} version={version} showsTests={showsTests} />
+      <Sidebar route={route} version={version} showsTests={showsTests} onChange={refresh} />
       <button type="button" className="menu-button" aria-expanded={isMenuOpen} onClick={() => setIsMenuOpen(!isMenuOpen)}>
         {isMenuOpen ? "Close" : "Menu"}
       </button>

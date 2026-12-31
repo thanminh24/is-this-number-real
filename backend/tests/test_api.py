@@ -4,6 +4,7 @@ import json
 import time
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from conftest import BikeCompany, open_page
@@ -196,3 +197,44 @@ def test_a_person_marks_the_claims_on_the_sheet(folders: Folders) -> None:
     unknown = mark | {"name": "../secret"}
     refused = client.post("/api/claims", json=unknown)
     assert refused.status_code == NOT_FOUND
+
+
+def save_chat(folder: Path, name: str, thread: str) -> None:
+    folder.mkdir(exist_ok=True)
+    entry = SAVED | {"thread": thread, "title": "Old name"}
+    (folder / f"{name}.json").write_text(json.dumps(entry))
+
+
+def test_a_chat_can_be_renamed(folders: Folders) -> None:
+    save_chat(folders.chats, "20260101-1", "20260101-1")
+    save_chat(folders.chats, "20260101-2", "20260101-1")
+    client = open_page(create_app(folders))
+    reply = client.patch("/api/chats/20260101-1", json={"title": "Rides"})
+    assert [run["title"] for run in reply.json()] == ["Rides", "Old name"]
+    empty = client.patch("/api/chats/20260101-1", json={"title": ""})
+    assert empty.is_client_error
+
+
+def test_deleting_a_chat_leaves_the_others(folders: Folders) -> None:
+    save_chat(folders.chats, "20260101-1", "20260101-1")
+    save_chat(folders.chats, "20260101-2", "20260101-1")
+    save_chat(folders.chats, "20260101-3", "20260101-3")
+    client = open_page(create_app(folders))
+    left = client.delete("/api/chats/20260101-1").json()
+    assert [run["name"] for run in left] == ["20260101-3"]
+    assert client.delete("/api/chats/20260101-1").status_code == NOT_FOUND
+    outside = client.delete("/api/chats/..%2Fsecret-1")
+    assert outside.is_client_error
+    assert (folders.chats.parent / "secret-1.json").exists()
+
+
+def test_a_working_chat_cannot_be_deleted(folders: Folders) -> None:
+    save_chat(folders.chats, "20260101-1", "20260101-1")
+
+    class Working(LiveRunner):
+        def current(self) -> SimpleNamespace:
+            return SimpleNamespace(thread="20260101-1")
+
+    client = open_page(create_app(folders, Working()))
+    assert client.delete("/api/chats/20260101-1").status_code == CONFLICT
+    assert (folders.chats / "20260101-1.json").exists()

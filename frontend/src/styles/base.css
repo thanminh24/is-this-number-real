@@ -109,6 +109,12 @@ tr:last-child td { border-bottom: 0; }
 .sidebar h2 { padding: 18px 10px 4px; color: var(--muted); font-size: var(--small); }
 .sidebar .chat-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-link .pulse { display: inline-block; margin-right: 4px; }
+.chat-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.chat-row .options { min-height: 28px; border: 0; background: none; color: var(--muted); }
+.chat-row .options:hover { color: var(--text); }
+.chat-changes { display: flex; flex-wrap: wrap; grid-column: 1 / -1; align-items: center; gap: 6px; padding: 4px 10px 8px; }
+.chat-changes p { width: 100%; font-size: var(--small); }
+.chat-changes input { width: 100%; min-height: var(--control); padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--white); }
 .sidebar-foot { padding-top: 8px; border-top: 1px solid var(--line); }
 
 .plain-page { padding: 40px max(24px, calc((100% - 752px) / 2)); overflow-y: auto; }

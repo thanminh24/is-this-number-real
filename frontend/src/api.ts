@@ -90,6 +90,13 @@ export function load<T>(path: string, body?: unknown): Promise<T> {
   return request<T>(path, { method: "POST", headers, body: JSON.stringify(body) });
 }
 
+export function renameChat(thread: string, title: string): Promise<RunSummary[]> {
+  const headers = { "Content-Type": "application/json" };
+  return request(`/api/chats/${thread}`, { method: "PATCH", headers, body: JSON.stringify({ title }) });
+}
+
+export const deleteChat = (thread: string) => request<RunSummary[]>(`/api/chats/${thread}`, { method: "DELETE" });
+
 export function sendFile<T>(path: string, file: File): Promise<T> {
   const headers = { "Content-Type": "application/octet-stream" };
   const address = `${path}?file_name=${encodeURIComponent(file.name)}`;

@@ -1,11 +1,12 @@
 import type { Route } from "../route";
 import { useCurrentRun, useRunList } from "../use-runs";
-import { ChatLinks } from "./chat-links";
+import { ChatRow } from "./chat-row";
 
-export function Sidebar({ route, version, showsTests }: { route: Route; version: number; showsTests: boolean }) {
+type Props = { route: Route; version: number; showsTests: boolean; onChange: () => void };
+
+export function Sidebar({ route, version, showsTests, onChange }: Props) {
   const saved = useRunList("chats", version)?.value ?? [];
   const chats = saved.filter((run) => run.thread === run.name);
-  const examples = useRunList("examples")?.value ?? [];
   const current = useCurrentRun(version);
   const working = current?.run_id === current?.thread ? current : null;
   const isNew = !["chat", "example", "review", "claims", "scores"].includes(route.page);
@@ -22,9 +23,9 @@ export function Sidebar({ route, version, showsTests }: { route: Route; version:
             <span className="pulse" /> {working.question}
           </a>
         )}
-        <ChatLinks runs={[...chats].reverse()} page="chat" open={route.name} />
-        {examples.length > 0 && <h2>Example cases</h2>}
-        <ChatLinks runs={examples} page="example" open={route.name} />
+        {[...chats].reverse().map((run) => (
+          <ChatRow key={run.name} run={run} isOpen={route.name === run.name} onChange={onChange} />
+        ))}
       </div>
       {showsTests && (
         <div className="sidebar-foot">

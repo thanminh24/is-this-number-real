@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { removeUpload, type FoundTable, type Upload } from "../api";
+import { useRunList } from "../use-runs";
+import { plain } from "../words";
 import { Composer } from "./composer";
 import { TableSetup } from "./table-setup";
 
@@ -49,6 +51,23 @@ export function NewChat({ uploads, onUploads, onStart }: Props) {
           ))}
         </ul>
       )}
+      {!found && <WatchExamples />}
     </div>
+  );
+}
+
+/** Finished cases that play back how the team worked. */
+function WatchExamples() {
+  const examples = useRunList("examples")?.value ?? [];
+  if (examples.length === 0) return null;
+  return (
+    <section className="watch-examples">
+      <h2>Watch an example</h2>
+      <ul>
+        {examples.map((run) => (
+          <li key={run.name}><a href={`#example/${run.name}`} title={run.question}>{plain(run.title)}</a></li>
+        ))}
+      </ul>
+    </section>
   );
 }

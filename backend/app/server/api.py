@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from app.company.uploads import Uploads
 from app.server.claim_marks import ClaimMarks, add_claim_marks
 from app.server.live import Asked, LiveRunner, NotReadyError
+from app.server.own_chats import add_own_chats
 from app.server.saved import SavedRuns
 from app.server.upload_api import add_uploads
 from app.server.visitors import refuse_other_sites
@@ -84,13 +85,15 @@ def create_app(
     """
     folders = folders or Folders()
     uploads = uploads or Uploads()
+    runner = runner or LiveRunner()
     app = FastAPI(title="Capstone")
     refuse_other_sites(app)
     add_basics(app, folders)
-    add_live(app, runner or LiveRunner(), uploads)
+    add_live(app, runner, uploads)
     add_uploads(app, uploads)
     add_saved(app, "examples", SavedRuns(folders.examples))
     add_saved(app, "chats", SavedRuns(folders.chats))
+    add_own_chats(app, folders.chats, runner)
     if folders.tests:
         add_tests(app, SavedRuns(folders.tests), folders.scores)
     if folders.page.is_dir():

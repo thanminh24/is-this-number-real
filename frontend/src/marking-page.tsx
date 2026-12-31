@@ -49,7 +49,7 @@ export function MarkingPage() {
       {sheet && claims.length === 0 && <p className="muted">No claims are chosen yet.</p>}
       {claims.length > 0 && (
         <nav className="mark-steps" aria-label="Claims">
-          <span className="muted numbers">{Object.keys(marks).length} of {claims.length} marked</span>
+          <span className="muted numbers">{claims.filter((item) => marks[item.name]).length} of {claims.length} marked</span>
           <button type="button" disabled={place === 0} onClick={() => setPlace(place - 1)}>Previous</button>
           <button type="button" disabled={!claim} onClick={() => setPlace(place + 1)}>Next</button>
         </nav>
