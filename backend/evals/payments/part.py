@@ -1,7 +1,7 @@
 """The payment questions: ask them, score them, add up the scores."""
 
 from contextlib import AbstractContextManager, nullcontext
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from functools import cached_property
 from pathlib import Path
 
@@ -32,8 +32,15 @@ def write_task(question: Question) -> str:
     return f"{question.text}\n{form}"
 
 
+@dataclass
 class PaymentQuestions:
-    """The payment questions, in the form the test runner needs."""
+    """The payment questions, in the form the test runner needs.
+
+    Attributes:
+        set_name: The practice set (development) or the locked one.
+    """
+
+    set_name: str = "development"
 
     @cached_property
     def sources(self) -> Sources:
@@ -48,8 +55,8 @@ class PaymentQuestions:
         )
 
     def load(self) -> list[Task]:
-        """List the development questions. The locked ones stay closed."""
-        questions = load_questions("development")
+        """List the questions of the set."""
+        questions = load_questions(self.set_name)
         return [Task(item.question_id, item.shape, item) for item in questions]
 
     def open(self, task: Task) -> AbstractContextManager[View]:

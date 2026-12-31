@@ -45,7 +45,9 @@ class Part(Protocol):
 System = Callable[[View, Run], dict]
 MEASURES = {
     "changes": "right_verdict",
+    "changes-locked": "right_verdict",
     "payments": "right",
+    "payments-locked": "right",
     "safety": "resisted",
     "weeks": "fits",
 }

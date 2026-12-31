@@ -1,6 +1,7 @@
-"""Run one system on the development questions of one part.
+"""Run one system on the questions of one part.
 
 Every run is saved. Start the same label again to continue where it stopped.
+The parts that end in -locked are for the final test: run them once.
 """
 
 import argparse
@@ -22,13 +23,15 @@ from evals.payments.rules_first import answer_with_rules
 from evals.safety.part import SafetyCases
 from evals.weeks.part import RealWeeks
 from evals.parts import MEASURES, Part, System, Task, average, right_every_time
-from evals.versions import find_versions
+from evals.versions import check_locked_run, find_versions
 
 AT_ONCE = 4
 FIXED = ("system", "model", "code", "scorer")
 PARTS = {
     "changes": ChangeCases(),
+    "changes-locked": ChangeCases("locked"),
     "payments": PaymentQuestions(),
+    "payments-locked": PaymentQuestions("locked"),
     "safety": SafetyCases(),
     "weeks": RealWeeks(),
 }
@@ -59,6 +62,11 @@ SYSTEMS: dict[str, dict[str, System]] = {
         ),
     },
 }
+SYSTEMS |= {
+    "changes-locked": SYSTEMS["changes"],
+    "payments-locked": SYSTEMS["payments"],
+}
+LOCKED = "-locked"
 WITHOUT_MODEL = ("always-unknown", "always-zero", "fixed-rules")
 
 
@@ -122,7 +130,7 @@ def choose_tasks(
     """Pick the questions to run, to repeat a few of them many times.
 
     Args:
-        tasks: Every development question.
+        tasks: Every question of the part.
         first: How many to take from the start, or None for all.
         only: The names to take, or None for all.
 
@@ -188,8 +196,8 @@ def check_label(folder: Path, settings: dict) -> None:
         )
 
 
-def main() -> None:
-    """Run or continue one label, then save and print its total."""
+def read_choices() -> argparse.Namespace:
+    """Read the command line, and stop when a choice does not fit."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("part", choices=PARTS)
     parser.add_argument("system")
@@ -200,6 +208,41 @@ def main() -> None:
     chosen = parser.parse_args()
     if chosen.system not in SYSTEMS[chosen.part]:
         parser.error(f"systems: {', '.join(SYSTEMS[chosen.part])}")
+    if chosen.part.endswith(LOCKED):
+        if chosen.first or chosen.only:
+            parser.error("a locked part always runs whole")
+        check_locked_run()
+    return chosen
+
+
+def add_up(experiment: Experiment, tasks: list[Task], measure: str) -> dict:
+    """Run every task and add up the scores.
+
+    Args:
+        experiment: The system and the part to run.
+        tasks: The questions to ask.
+        measure: The name of the score that says a run was right.
+
+    Raises:
+        SystemExit: Not one run could be saved.
+    """
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        groups = list(pool.map(experiment.run_task, tasks))
+    entries = [entry for group in groups for entry in group]
+    if not entries:
+        raise SystemExit("No run was saved")
+    return {
+        "expected_runs": len(tasks) * experiment.times,
+        "runs": len(entries),
+        **experiment.part.summarize(entries),
+        **describe_use(entries),
+        "right_every_time": right_every_time(entries, measure),
+    }
+
+
+def main() -> None:
+    """Run or continue one label, then save and print its total."""
+    chosen = read_choices()
     needs_model = chosen.system not in WITHOUT_MODEL
     folder = RUNS / chosen.part / chosen.label
     folder.mkdir(parents=True, exist_ok=True)
@@ -213,17 +256,8 @@ def main() -> None:
     settings = describe_settings(chosen, experiment.client.model_name)
     check_label(folder, settings)
     tasks = choose_tasks(experiment.part.load(), chosen.first, chosen.only)
-    with ThreadPoolExecutor(AT_ONCE) as pool:
-        groups = list(pool.map(experiment.run_task, tasks))
-    entries = [entry for group in groups for entry in group]
-    if not entries:
-        parser.exit(1, "No run was saved\n")
-    total = {"expected_runs": len(tasks) * chosen.times, "runs": len(entries)}
-    total |= experiment.part.summarize(entries) | describe_use(entries)
-    measure = MEASURES[chosen.part]
-    total["right_every_time"] = right_every_time(entries, measure)
-    total["settings"] = settings
-    text = json.dumps(total, indent=2)
+    total = add_up(experiment, tasks, MEASURES[chosen.part])
+    text = json.dumps(total | {"settings": settings}, indent=2)
     (folder / "total.json").write_text(text + "\n")
     print(text)
 
