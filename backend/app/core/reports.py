@@ -25,16 +25,29 @@ CAUSES = (
 NO_CAUSE = "the verdict is not_enough_evidence with the cause unknown."
 CAUSE_WITHOUT_ALARM = {"normal": "none", "not_enough_evidence": "unknown"}
 TEXT = {"type": "string"}
-NO_CHART = "none"
+MOST_CHARTS = 4
+CHART_KINDS = ("time", "ranking", "in_order", "scatter")
 REPLY_STYLE = (
     "The answer first, in two to five short sentences. Lines that start with"
     " '- ' make a list. A list that was asked for is complete, however long."
     " No SQL, no table names, no evidence numbers"
 )
-CHART_CHOICE = (
-    "The evidence number of the one result that shows the answer best as bars:"
-    " a date or a name in the first column, then a number. Otherwise none"
-)
+CHARTS = {
+    "type": "array",
+    "description": "The results that show the answer best as graphs. One is"
+    " enough for a simple question, up to four for an overview, none when a"
+    " graph adds nothing. time: a date, then a number. ranking: a name, then a"
+    " number, largest first. in_order: steps or weekdays, then a number,"
+    " in the order of the result. scatter: two numbers for each row",
+    "items": {
+        "type": "object",
+        "properties": {
+            "evidence": TEXT | {"description": "Such as E7"},
+            "kind": {"type": "string", "enum": list(CHART_KINDS)},
+        },
+        "required": ["evidence", "kind"],
+    },
+}
 CLAIMS = {
     "type": "array",
     "description": "Each fact behind the answer, with its evidence numbers",
@@ -160,14 +173,22 @@ def answer_tool(run: Run) -> Tool:
     return Tool("submit_answer", "Give the answer.", properties, submit)
 
 
-def check_chart(chart: str, run: Run) -> None:
-    """Check that the chart is one of the results.
+def check_charts(charts: object, run: Run) -> None:
+    """Check that each graph is one of the results, drawn in a known way.
 
     Raises:
-        ToolError: There is no result with this number.
+        ToolError: There are too many graphs, or one cannot be drawn.
     """
-    if chart != NO_CHART and chart not in run.evidence:
-        raise ToolError(f"chart must be {NO_CHART} or an evidence number.")
+    if not isinstance(charts, list) or len(charts) > MOST_CHARTS:
+        raise ToolError(f"charts must be a list of at most {MOST_CHARTS}.")
+    for chart in charts:
+        if not isinstance(chart, dict) or chart.get("kind") not in CHART_KINDS:
+            raise ToolError(
+                "Each chart needs evidence and a kind:"
+                f" {', '.join(CHART_KINDS)}."
+            )
+        if chart.get("evidence") not in run.evidence:
+            raise ToolError("Each chart must name an evidence number.")
 
 
 def reply_tool(run: Run) -> Tool:
@@ -177,13 +198,13 @@ def reply_tool(run: Run) -> Tool:
         if not str(arguments["text"]).strip():
             raise ToolError("The text is empty.")
         check_claims(arguments["claims"], run)
-        check_chart(str(arguments["chart"]), run)
+        check_charts(arguments["charts"], run)
         return "Accepted"
 
     properties = {
         "text": TEXT | {"description": REPLY_STYLE},
         "claims": REPLY_CLAIMS,
-        "chart": TEXT | {"description": CHART_CHOICE},
+        "charts": CHARTS,
     }
     return Tool("submit_reply", "Send the reply.", properties, submit)
 

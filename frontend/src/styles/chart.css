@@ -15,8 +15,9 @@
 .main-chart { margin-top: 18px; }
 .main-chart:empty { display: none; }
 
-.rank { display: grid; gap: 6px; }
-.rank li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 10px; border: 0; font-size: var(--small); }
+.rank { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 6px 10px; }
+.rank li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; border: 0; font-size: var(--small); }
+.rank .numbers { text-align: right; }
 .rank-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-track span { display: block; height: 14px; border-radius: 0 4px 4px 0; background: var(--accent); }
 

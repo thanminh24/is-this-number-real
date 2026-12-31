@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { compact, dayName, full } from "../words";
 import { isAsked, type TimeChart } from "./find-chart";
+import { findTicks } from "./ticks";
 
 const WIDTH = 720;
 const HEIGHT = 220;
@@ -12,7 +13,10 @@ const MOST_LABELS = 6;
 const MOST_BARS = 90;
 const LABEL_WIDTH = 40;
 
-export function TimeBars({ chart, asked }: { chart: TimeChart; asked: string | null }) {
+type Props = { chart: TimeChart; asked: string | null; odd?: Set<string> };
+
+/** Bars, or a line when there are many points. Odd dates are marked. */
+export function TimeBars({ chart, asked, odd }: Props) {
   const { points } = chart;
   const [pointed, setPointed] = useState<number | null>(null);
   const highest = Math.max(0, ...points.map((point) => point.value));
@@ -31,7 +35,7 @@ export function TimeBars({ chart, asked }: { chart: TimeChart; asked: string | n
   const when = chart.isWeekly ? "Week of " : "";
 
   return (
-    <figure className="chart" data-plain={marked < 0 || undefined}>
+    <figure className="chart" data-plain={(marked < 0 && !odd) || undefined}>
       <figcaption>
         <strong>{titleOf(chart)}</strong>
         <span className="numbers">{shown ? `${when}${dayName(shown.date)}: ${full(shown.value)}` : ""}</span>
@@ -44,7 +48,7 @@ export function TimeBars({ chart, asked }: { chart: TimeChart; asked: string | n
           </g>
         ))}
         {points.map((point, place) => (
-          <g key={point.date} onMouseEnter={() => setPointed(place)} data-asked={isAsked(chart, point.date, asked) || undefined} data-pointed={pointed === place || undefined}>
+          <g key={point.date} onMouseEnter={() => setPointed(place)} data-asked={isAsked(chart, point.date, asked) || odd?.has(point.date) || undefined} data-pointed={pointed === place || undefined}>
             <rect className="hit" x={EDGE.left + slot * place} y={EDGE.top} width={slot} height={plotHeight} />
             {!isLine && <path className="bar" d={barPath(middle(place) - barWidth / 2, barWidth, y(0), y(point.value))} />}
             {isLine && pointed === place && <circle className="dot" cx={middle(place)} cy={y(point.value)} r={4} />}
@@ -52,6 +56,9 @@ export function TimeBars({ chart, asked }: { chart: TimeChart; asked: string | n
           </g>
         ))}
         {isLine && <polyline className="line" points={points.map((point, place) => `${middle(place)},${y(point.value)}`).join(" ")} />}
+        {isLine && points.map((point, place) => odd?.has(point.date) && (
+          <circle key={point.date} className="dot" cx={middle(place)} cy={y(point.value)} r={4} />
+        ))}
         {chart.isWeekly && marked >= 0 && slot >= LABEL_WIDTH && (
           <text className="value" x={middle(marked)} y={y(Math.max(0, points[marked].value)) - 7} textAnchor="middle">{compact(points[marked].value)}</text>
         )}
@@ -71,13 +78,4 @@ function barPath(left: number, width: number, zero: number, end: number): string
   const inner = end < zero ? end + corner : end - corner;
   const right = left + width;
   return `M${left} ${zero}V${inner}Q${left} ${end} ${left + corner} ${end}H${right - corner}Q${right} ${end} ${right} ${inner}V${zero}Z`;
-}
-
-function findTicks(lowest: number, highest: number): number[] {
-  const range = highest - lowest || 1;
-  const power = 10 ** Math.floor(Math.log10(range / 3));
-  const step = [1, 2, 5, 10].map((size) => size * power).find((size) => range / size <= 4)!;
-  const first = Math.floor(lowest / step);
-  const last = Math.max(first + 1, Math.ceil(highest / step));
-  return Array.from({ length: last - first + 1 }, (_, place) => (first + place) * step);
 }

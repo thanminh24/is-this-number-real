@@ -8,6 +8,7 @@ import "./styles/marking.css";
 import "./styles/steps.css";
 import "./styles/answer.css";
 import "./styles/chart.css";
+import "./styles/overview.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

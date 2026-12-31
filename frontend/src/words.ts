@@ -7,6 +7,7 @@ const AGENTS: Record<string, string> = {
 };
 const TOOLS: Record<string, string> = {
   query_data: "Looks up",
+  explore_data: "Looks over",
   check_loads: "Checks the loads",
   check_days: "Checks each day of",
   measure_change: "Measures",
@@ -67,6 +68,13 @@ export function describeMeasurement(request: Record<string, unknown>): string {
   return `${plain(String(metric)).toLowerCase()}${part}, week of ${dayName(String(week))}`;
 }
 
+/** Say what the program looked over, such as "sales by county". */
+export function describeExploration(request: Record<string, unknown>): string {
+  const metric = plain(String(request.metric)).toLowerCase();
+  if (request.view === "parts") return `${metric} by ${plain(String(request.column)).toLowerCase()}`;
+  return `${metric}, ${plain(String(request.view)).toLowerCase()}`;
+}
+
 const TABLE = /\b(?:from|join)\s+(?:\w+\.)?"?(\w+)"?/gi;
 const TEMPORARY = /(?:\bwith|,)\s+(\w+)\s+as\s*\(/gi;
 
@@ -90,6 +98,15 @@ export const full = (value: number) => FULL.format(value);
 export function dayName(date: string, isShort = false): string {
   const year = isShort ? undefined : "numeric";
   return new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year, timeZone: "UTC" });
+}
+
+/** The full date, such as 17 November 2025, as the agents write it. */
+export function longDay(date: string): string {
+  return new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+export function percent(share: number): string {
+  return `${share > 0 ? "+" : ""}${Math.round(share * 100)}%`;
 }
 
 export function shorten(text: string, longest: number): string {

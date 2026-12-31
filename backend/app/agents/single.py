@@ -10,6 +10,7 @@ from app.core.loop import Agent, run_agent
 from app.core.reports import answer_tool, explanation_tool, reply_tool
 from app.core.run import Run
 from app.core.sources import Sources, measure_tool, source_tools
+from app.overview.tool import explore_tool
 
 NAME = "analyst"
 EXPLAIN = """\
@@ -37,8 +38,11 @@ You answer a manager's question about their company's data, in a chat.
 - Ask for every query you already know you need in the same step.
 - Documents may explain what you see. Search them once when that helps.
 - When the question is loose, choose the most useful reading and say which.
-- For an overview, give the period, the size, the total, the biggest parts, and
-  anything unusual.
+- For an overview or a first look, use explore_data instead of queries. Ask for
+  the weeks, the parts of two columns, the weekdays and the quality in one step.
+  Give the period, the total, the biggest parts and anything unusual, and show
+  two to four graphs.
+- When the person asks for a graph, always give one.
 - When the data cannot answer it, say so and say what is missing.
 - The person gets this one message and nothing later. When you could not work
   the answer out, say so in the first sentence, then give what you did find.
@@ -112,5 +116,7 @@ def reply(question: str, sources: Sources, run: Run) -> dict:
     """
     company = describe_company(sources.company, sources.analyst)
     instructions = f"{REPLY}\n{SHARED_RULES}\n{LONG_LISTS}\n\n{company}"
-    agent = Agent(NAME, instructions, source_tools(sources), reply_tool(run))
+    explore = explore_tool(sources.company, sources.analyst)
+    tools = (*explore, *source_tools(sources))
+    agent = Agent(NAME, instructions, tools, reply_tool(run))
     return run_agent(agent, question, run)

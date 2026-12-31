@@ -4,6 +4,7 @@ import { plain } from "../words";
 
 export type Point = { date: string; value: number };
 export type TimeChart = { evidence: string; name: string; isWeekly: boolean; period: string | null; points: Point[] };
+export type ScatterChart = { xName: string; yName: string; dots: { label: string; x: number; y: number }[] };
 export type RankChart = { name: string; rows: { label: string; value: number }[] };
 
 const DATE = /^\d{4}-\d{2}-\d{2}/;
@@ -66,7 +67,8 @@ function findPeriod(column: string, points: Point[]): string | null {
   return PERIODS.find(({ from, to }) => shortest >= from && shortest <= to)?.name ?? null;
 }
 
-export function findRankChart(evidence: Evidence): RankChart | null {
+/** The largest first, or in the order of the result, as weekdays need. */
+export function findRankChart(evidence: Evidence, isInOrder = false): RankChart | null {
   const table = readTable(evidence.result);
   if (!table || table.rows.length < FEWEST_ROWS) return null;
   const measure = findMeasure(table);
@@ -77,9 +79,24 @@ export function findRankChart(evidence: Evidence): RankChart | null {
   if (measure < 0 || label < 0 || table.rows.some((row) => DATE.test(row[0]))) return null;
   const rows = table.rows
     .filter((row) => isNumber(row[measure]))
-    .map((row) => ({ label: row[label], value: Number(row[measure]) }))
-    .sort((first, second) => Math.abs(second.value) - Math.abs(first.value));
-  return { name: plain(table.columns[measure]), rows: rows.slice(0, MOST_ROWS) };
+    .map((row) => ({ label: row[label], value: Number(row[measure]) }));
+  const name = plain(table.columns[measure]);
+  if (isInOrder) return { name, rows };
+  rows.sort((first, second) => Math.abs(second.value) - Math.abs(first.value));
+  return { name, rows: rows.slice(0, MOST_ROWS) };
+}
+
+/** The first two columns that hold only numbers, one dot for each row. */
+export function findScatterChart(evidence: Evidence): ScatterChart | null {
+  const table = readTable(evidence.result);
+  if (!table || table.rows.length < FEWEST_ROWS) return null;
+  const numbers = table.columns.map((_, place) => place).filter((place) => isNumberColumn(table, place));
+  if (numbers.length < 2) return null;
+  const [x, y] = numbers;
+  const dots = table.rows
+    .filter((row) => isNumber(row[x]) && isNumber(row[y]))
+    .map((row) => ({ label: row[0], x: Number(row[x]), y: Number(row[y]) }));
+  return { xName: plain(table.columns[x]), yName: plain(table.columns[y]), dots };
 }
 
 /** Prefer a weekly result that a claim names, then the longest one. */

@@ -1,4 +1,5 @@
 export type Claim = { text: string; evidence: string[] };
+export type ChartKind = "time" | "ranking" | "in_order" | "scatter";
 export type Report = {
   verdict?: string;
   cause?: string;
@@ -6,7 +7,9 @@ export type Report = {
   next_step?: string;
   answer?: string;
   text?: string;
+  /** Only in chats saved before an answer could have several graphs. */
   chart?: string;
+  charts?: { evidence: string; kind: ChartKind }[];
   queries?: { number: string; text: string }[];
   claims?: Claim[];
   error?: string;
@@ -72,6 +75,32 @@ export type FoundTable = {
   sample: string[][];
 };
 export type Upload = { upload_id: string; name: string; notes: string[] };
+export type OverviewWeek = {
+  date: string;
+  value: number;
+  change: { change: number; low: number; high: number } | null;
+  is_unusual: boolean;
+};
+export type Overview = {
+  company: string;
+  metrics: string[];
+  metric: string;
+  rows: number;
+  total: number;
+  first: string | null;
+  last: string | null;
+  weeks: OverviewWeek[];
+  unusual_weeks: OverviewWeek[];
+  parts: { column: string; count: number; largest: [string, number][] }[];
+  weekdays: [string, number][];
+  spread: [number, number, number][];
+  quality: {
+    empty: Record<string, number>;
+    copies: number | null;
+    odd_day_count: number;
+    odd_days: { day: string; rows: number; usual_rows: number }[];
+  };
+};
 export type ScoreRow = { system: string; values: string[] };
 export type ScorePart = {
   title: string;

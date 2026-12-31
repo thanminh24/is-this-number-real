@@ -9,13 +9,14 @@ export function Sidebar({ route, version, showsTests, onChange }: Props) {
   const chats = saved.filter((run) => run.thread === run.name);
   const current = useCurrentRun(version);
   const working = current?.run_id === current?.thread ? current : null;
-  const isNew = !["chat", "example", "review", "claims", "scores"].includes(route.page);
+  const isNew = !["chat", "example", "review", "claims", "scores", "overview"].includes(route.page);
 
   return (
     <nav className="sidebar" aria-label="Chats and pages">
       <a className="new-chat" href="#new" aria-current={isNew ? "page" : undefined}>
         <span aria-hidden="true">+</span> New chat
       </a>
+      <a href="#overview" aria-current={route.page === "overview" ? "page" : undefined}>Data overview</a>
       <div className="sidebar-lists">
         {(working || chats.length > 0) && <h2>Your chats</h2>}
         {working && (

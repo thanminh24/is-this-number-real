@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { describeError, load, type CurrentRun, type RunSummary, type SavedRun } from "./api";
+import { describeError, load, type CurrentRun, type Overview, type RunSummary, type SavedRun } from "./api";
 
 function useLoaded<T>(path: string | null, version = 0) {
   const [loaded, setLoaded] = useState<{ path: string; value?: T; problem?: string } | null>(null);
@@ -36,4 +36,11 @@ export function useShowsTests(): boolean {
 
 export function useScores<T>() {
   return useLoaded<T>("/api/scores");
+}
+
+export function useOverview(uploadId: string, metric: string | null) {
+  const asked = new URLSearchParams();
+  if (uploadId) asked.set("upload_id", uploadId);
+  if (metric) asked.set("metric", metric);
+  return useLoaded<Overview>(`/api/overview?${asked}`);
 }

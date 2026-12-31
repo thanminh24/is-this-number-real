@@ -17,7 +17,9 @@ from app.server.chat import NO_QUERIES, QUERIES, answer_message, read_turns
 
 COUNT = 'SELECT count(*) AS rides FROM "Rides"'
 FACT = {"text": "There are 120 rides.", "evidence": ["E1"]}
-REPLY = {"text": "You have 120 rides.", "claims": [FACT], "chart": "none"}
+REPLY = {"text": "You have 120 rides.", "claims": [FACT], "charts": []}
+CHART = {"evidence": "E1", "kind": "ranking"}
+WRONG_CHART = CHART | {"evidence": "E9"}
 EVIDENCE = [
     {"number": "E1", "tool": "query_data", "request": {"query": COUNT}},
     {"number": "E2", "tool": "query_data", "request": {"query": "SELECT 1"}},
@@ -58,12 +60,12 @@ def test_a_chart_must_be_a_real_result(sources: Sources) -> None:
     model = ScriptedModel(
         sort_as("data_question", "How many?"),
         reply_with(("query_data", {"query": COUNT})),
-        reply_with(("submit_reply", REPLY | {"chart": "E9"})),
-        reply_with(("submit_reply", REPLY | {"chart": "E1"})),
+        reply_with(("submit_reply", REPLY | {"charts": [WRONG_CHART]})),
+        reply_with(("submit_reply", REPLY | {"charts": [CHART]})),
     )
     report = answer_message("How many?", [], sources, Run(model))
-    assert report["chart"] == "E1"
-    assert "chart must be" in model.requests[3][0][-1]["content"]
+    assert report["charts"] == [CHART]
+    assert "must name an evidence number" in model.requests[3][0][-1]["content"]
 
 
 def test_small_talk_needs_no_other_agent(sources: Sources) -> None:

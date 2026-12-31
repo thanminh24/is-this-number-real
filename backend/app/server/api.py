@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from app.company.uploads import Uploads
 from app.server.claim_marks import ClaimMarks, add_claim_marks
 from app.server.live import Asked, LiveRunner, NotReadyError
+from app.server.overview_api import add_overview
 from app.server.own_chats import add_own_chats
 from app.server.saved import SavedRuns
 from app.server.upload_api import add_uploads
@@ -91,6 +92,7 @@ def create_app(
     add_basics(app, folders)
     add_live(app, runner, uploads)
     add_uploads(app, uploads)
+    add_overview(app, runner.open_sources, uploads)
     add_saved(app, "examples", SavedRuns(folders.examples))
     add_saved(app, "chats", SavedRuns(folders.chats))
     add_own_chats(app, folders.chats, runner)

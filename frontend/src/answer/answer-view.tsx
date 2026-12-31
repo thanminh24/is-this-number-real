@@ -57,6 +57,9 @@ function MainChart({ report, evidence, asked }: Pick<Props, "report" | "evidence
     const lastDay = chart.points[chart.points.length - 1].date;
     return <div className="main-chart"><TimeBars chart={chart} asked={asked ?? lastDay} /></div>;
   }
-  const chosen = evidence.find((item) => item.number === report.chart);
-  return chosen ? <div className="main-chart"><EvidenceChart evidence={chosen} asked={null} /></div> : null;
+  const charts = report.charts ?? [{ evidence: report.chart ?? "", kind: undefined }];
+  return charts.map(({ evidence: number, kind }) => {
+    const chosen = evidence.find((item) => item.number === number);
+    return chosen && <div key={`${number} ${kind}`} className="main-chart"><EvidenceChart evidence={chosen} asked={null} kind={kind} /></div>;
+  });
 }
