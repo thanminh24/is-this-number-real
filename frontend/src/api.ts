@@ -50,14 +50,12 @@ export type RunSummary = {
   upload_id: string | null;
   title: string;
   question: string;
-  system: string;
   answer: string | null;
   right: boolean | null;
   seconds: number;
 };
 export type LiveState = {
   question: string;
-  system: System;
   company: string;
   seconds: number;
   events: Step[];
@@ -65,7 +63,6 @@ export type LiveState = {
   error: string | null;
 };
 export type CurrentRun = { run_id: string; thread: string; question: string };
-export type System = "team" | "single";
 export type Column = { name: string; kind: "date" | "number" | "text"; date_orders: string[] };
 export type FoundTable = {
   upload_id: string;

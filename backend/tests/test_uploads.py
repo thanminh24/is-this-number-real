@@ -44,7 +44,7 @@ def uploads(tmp_path: Path) -> Iterator[Uploads]:
 
 @pytest.fixture
 def client(uploads: Uploads, tmp_path: Path) -> TestClient:
-    folders = Folders(page=tmp_path / "page", runs=tmp_path / "runs")
+    folders = Folders(page=tmp_path / "page", chats=tmp_path / "chats")
     return TestClient(create_app(folders, uploads=uploads))
 
 

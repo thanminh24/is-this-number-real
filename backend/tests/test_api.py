@@ -2,6 +2,7 @@
 
 import json
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -19,7 +20,7 @@ from app.settings import KEY_NAME
 
 FAKE_KEY = "test-key-value"
 CONFLICT, NOT_FOUND = 409, 404
-QUESTION = {"text": "Why did rides fall?", "system": "single"}
+QUESTION = {"text": "Why did rides fall?"}
 SORTED = {"kind": "why_changed", "question": "Why?", "reply": ""}
 QUERY = {"query": 'SELECT count(*) AS rides FROM "Rides"'}
 REPORT = {
@@ -29,6 +30,7 @@ REPORT = {
     "claims": [{"text": "120 rides.", "evidence": ["E1"]}],
     "next_step": "Nothing.",
 }
+FINDINGS = {"findings": REPORT["claims"], "not_found": "nothing"}
 SAVED = {
     "kind": "small_fall",
     "question": "Why?",
@@ -47,7 +49,8 @@ def folders(tmp_path: Path) -> Folders:
     return Folders(
         page=tmp_path / "page",
         examples=tmp_path / "examples",
-        runs=tmp_path / "runs",
+        chats=tmp_path / "chats",
+        tests=tmp_path / "runs",
         scores=tmp_path / "scores.json",
     )
 
@@ -79,6 +82,14 @@ def test_page_does_not_hide_the_api(folders: Folders) -> None:
     assert client.get("/api/scores").json() == {"parts": []}
 
 
+def test_a_customer_sees_no_test_pages(folders: Folders) -> None:
+    client = TestClient(create_app(replace(folders, tests=None)))
+    assert client.get("/api/health").json()["shows_tests"] is False
+    for group in ("runs", "labels", "scores"):
+        assert client.get(f"/api/{group}").status_code == NOT_FOUND
+    assert client.get("/api/chats").json() == []
+
+
 def test_live_question_streams_steps_then_the_report(
     folders: Folders, bike_company: BikeCompany
 ) -> None:
@@ -86,10 +97,12 @@ def test_live_question_streams_steps_then_the_report(
     reader = Database(bike_company.reader_address, bike_company.schema)
     model = ScriptedModel(
         reply_with(("sort_message", SORTED)),
+        reply_with(("ask_data_analyst", {"task": "Count the rides."})),
         reply_with(("query_data", QUERY)),
+        reply_with(("report_findings", FINDINGS)),
         reply_with(("submit_report", REPORT)),
     )
-    chats = folders.runs / "chats"
+    chats = folders.chats
     runner = LiveRunner(lambda: Sources(company, reader), lambda: model, chats)
     client = TestClient(create_app(folders, runner))
     run_id = client.post("/api/live", json=QUESTION).json()["run_id"]
@@ -97,7 +110,7 @@ def test_live_question_streams_steps_then_the_report(
     assert state["result"]["report"] == REPORT
     assert state["result"]["trace"]["evidence"][0]["result"] == "rides\n120"
     kinds = [event["kind"] for event in state["events"]]
-    assert kinds == ["called", "got"] * 3
+    assert sorted(kinds) == ["called"] * 5 + ["got"] * 5
     later = client.get(f"/api/live/{run_id}", params={"after": 5}).json()
     assert later["events"] == state["events"][5:]
     assert client.get("/api/live").json() is None
@@ -115,7 +128,7 @@ def test_a_stopped_question_stays_in_the_chat(
     reader = Database(bike_company.reader_address, bike_company.schema)
     model = ScriptedModel()
     model.chat = refuse
-    chats = folders.runs / "chats"
+    chats = folders.chats
     runner = LiveRunner(lambda: Sources(company, reader), lambda: model, chats)
     client = TestClient(create_app(folders, runner))
     run_id = client.post("/api/live", json=QUESTION).json()["run_id"]

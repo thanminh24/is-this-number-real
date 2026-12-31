@@ -9,10 +9,13 @@ closed, so these scores are not final.
 
 | You ask | Who answers |
 |---|---|
-| Why did this number change? | A team of agents, or one agent. You get one of the verdicts below |
+| Why did this number change? | The team of agents. You get one of the verdicts below |
 | An overview, a trend, a total, a list | One agent, with a chart when it helps |
-| A value that depends on your written rules, such as a fee | The same agent, after a second one has read your documents for the rules |
+| A value that depends on your written rules, such as a fee | The team, after the researcher has read the rules in your documents |
 | Show me the query | The program shows the saved queries of the last answer |
+
+A front desk agent reads each message and picks who answers. Only the tests use
+one fixed system, which you name in the command, so that scores can be compared.
 
 | Verdict | Meaning |
 |---|---|
@@ -57,6 +60,9 @@ uv run run-api                             # http://127.0.0.1:8010
 Replaying saved runs needs no key and no database. To use another NVIDIA model,
 start the server with `NVIDIA_MODEL=` and its name.
 
+The page shows only what a customer needs. `uv run run-api --with-tests` adds
+the scores and the failed test runs.
+
 ## Use your own data
 
 On the page, press **Add files** and choose a CSV or Excel file. Say which
@@ -95,7 +101,7 @@ uv run python -m evals.payments.questions development    # then: locked
 uv run python -m companies.payments.load
 
 uv run python -m evals.run changes fixed-rules my-rules --times 1
-uv run python -m evals.run changes single my-label   # or: payments, team
+uv run python -m evals.run changes single my-label   # or: team; or: payments
 uv run python -m evals.compare changes my-label other-label
 ```
 

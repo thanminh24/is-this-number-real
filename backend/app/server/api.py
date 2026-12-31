@@ -1,10 +1,10 @@
 """The server: live questions, saved runs, scores, and the web page."""
 
+import argparse
 import json
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
-from typing import Literal
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
@@ -31,13 +31,15 @@ class Folders:
     Attributes:
         page: The built web page.
         examples: Runs that come with the project.
-        runs: Runs made on this computer.
+        chats: Chats held on this computer.
+        tests: Test runs, for the review page. None leaves out every test page.
         scores: The table on the scores page.
     """
 
     page: Path = PROJECT / "frontend" / "dist"
     examples: Path = PROJECT / "backend" / "replays"
-    runs: Path = RUNS
+    chats: Path = RUNS / "chats"
+    tests: Path | None = None
     scores: Path = PROJECT / "backend" / "evals" / "scores.json"
 
 
@@ -46,13 +48,11 @@ class Question(BaseModel):
 
     Attributes:
         text: What the person wrote.
-        system: Who answers a why question.
         upload_id: The person's own data. None means the example company.
         thread: The chat it belongs to. None starts a new one.
     """
 
     text: str = Field(min_length=2, max_length=LONGEST_QUESTION)
-    system: Literal["single", "team"] = "team"
     upload_id: str | None = None
     thread: str | None = Field(default=None, max_length=LONGEST_THREAD)
 
@@ -86,9 +86,9 @@ def create_app(
     add_live(app, runner or LiveRunner(), uploads)
     add_uploads(app, uploads)
     add_saved(app, "examples", SavedRuns(folders.examples))
-    add_saved(app, "runs", SavedRuns(folders.runs))
-    add_saved(app, "chats", SavedRuns(folders.runs / "chats"))
-    add_labels(app, SavedRuns(folders.runs))
+    add_saved(app, "chats", SavedRuns(folders.chats))
+    if folders.tests:
+        add_tests(app, SavedRuns(folders.tests), folders.scores)
     if folders.page.is_dir():
         page = StaticFiles(directory=folders.page, html=True)
         app.mount("/", page, name="web")
@@ -96,18 +96,28 @@ def create_app(
 
 
 def add_basics(app: FastAPI, folders: Folders) -> None:
-    """Add the health check and the scores."""
+    """Add the health check, which also says what the page may show."""
 
     @app.get("/api/health")
     def health() -> dict[str, str | bool]:
         """Say only whether a key is set, never the key itself."""
-        return {"status": "ok", "model_key_set": has_model_key()}
+        return {
+            "status": "ok",
+            "model_key_set": has_model_key(),
+            "shows_tests": folders.tests is not None,
+        }
+
+
+def add_tests(app: FastAPI, saved: SavedRuns, table: Path) -> None:
+    """Add the scores and the test runs, which a customer never sees."""
+    add_saved(app, "runs", saved)
+    add_labels(app, saved)
 
     @app.get("/api/scores")
     def scores() -> dict:
-        if not folders.scores.exists():
+        if not table.exists():
             return {"parts": []}
-        return json.loads(folders.scores.read_text())
+        return json.loads(table.read_text())
 
 
 def add_live(app: FastAPI, runner: LiveRunner, uploads: Uploads) -> None:
@@ -173,4 +183,12 @@ def add_labels(app: FastAPI, saved: SavedRuns) -> None:
 
 def main() -> None:
     """Start the server on this computer only."""
-    uvicorn.run(create_app(), host=HOST, port=PORT)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--with-tests",
+        action="store_const",
+        const=RUNS,
+        help="Also show the scores and the failed test runs",
+    )
+    folders = Folders(tests=parser.parse_args().with_tests)
+    uvicorn.run(create_app(folders), host=HOST, port=PORT)

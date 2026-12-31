@@ -29,7 +29,6 @@ class Asked:
     """One message. Without a thread it starts a new chat."""
 
     text: str
-    system: str
     upload_id: str | None = None
     thread: str | None = None
 
@@ -52,7 +51,6 @@ class LiveRun:
 
     run_id: str
     question: str
-    system: str
     thread: str
     upload_id: str | None = None
     company: str = ""
@@ -162,7 +160,6 @@ class LiveRunner:
         live = LiveRun(
             run_id,
             asked.text,
-            asked.system,
             asked.thread or run_id,
             asked.upload_id,
             sources.company.name,
@@ -178,9 +175,7 @@ class LiveRunner:
         """Answer the question, save it, and let the next one in."""
         try:
             turns = read_turns(self.chats, live.thread)
-            report = answer_message(
-                live.question, live.system, turns, sources, run
-            )
+            report = answer_message(live.question, turns, sources, run)
             result = {"report": report, "trace": run.summary()}
             self._save(live, result)
             live.result = result
@@ -199,7 +194,6 @@ class LiveRunner:
         about = {
             "title": live.question,
             "question": live.question,
-            "system": live.system,
             "company": live.company,
             "thread": live.thread,
             "upload_id": live.upload_id,

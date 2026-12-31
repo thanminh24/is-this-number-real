@@ -7,12 +7,14 @@ import { SavedChat } from "./chat/saved-chat";
 import { useRoute } from "./route";
 import { ScoresPage } from "./scores-page";
 import { Sidebar } from "./sidebar/sidebar";
+import { useShowsTests } from "./use-runs";
 
 export function App() {
   const route = useRoute();
   const [version, setVersion] = useState(0);
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const showsTests = useShowsTests();
   const refresh = useCallback(() => setVersion((earlier) => earlier + 1), []);
   useEffect(() => {
     load<Upload[]>("/api/uploads").then(setUploads).catch(() => setUploads([]));
@@ -20,8 +22,8 @@ export function App() {
   useEffect(() => setIsMenuOpen(false), [route]);
 
   function openPage() {
-    if (route.page === "scores") return <ScoresPage />;
-    if (route.page === "review") return <ReviewPage name={route.name} />;
+    if (showsTests && route.page === "scores") return <ScoresPage />;
+    if (showsTests && route.page === "review") return <ReviewPage name={route.name} />;
     if (route.page === "example") return <SavedChat key={route.name} group="examples" name={route.name} playsAtOnce />;
     if (route.page === "chat") return <ChatPage key={route.name} thread={route.name} version={version} onChange={refresh} />;
     return <NewChat uploads={uploads} onUploads={setUploads} onStart={refresh} />;
@@ -29,7 +31,7 @@ export function App() {
 
   return (
     <div className="app" data-menu={isMenuOpen || undefined}>
-      <Sidebar route={route} version={version} />
+      <Sidebar route={route} version={version} showsTests={showsTests} />
       <button type="button" className="menu-button" aria-expanded={isMenuOpen} onClick={() => setIsMenuOpen(!isMenuOpen)}>
         {isMenuOpen ? "Close" : "Menu"}
       </button>

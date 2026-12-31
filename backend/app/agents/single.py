@@ -1,7 +1,11 @@
 """One agent with every tool. This is the baseline."""
 
-from app.agents import researcher
-from app.core.briefing import RULES_FILE, SHARED_RULES, describe_company
+from app.core.briefing import (
+    LONG_LISTS,
+    RULES_FILE,
+    SHARED_RULES,
+    describe_company,
+)
 from app.core.loop import Agent, run_agent
 from app.core.reports import answer_tool, explanation_tool, reply_tool
 from app.core.run import Run
@@ -32,9 +36,6 @@ You answer a manager's question about their company's data, in a chat.
   week or shop is better than many small ones.
 - Ask for every query you already know you need in the same step.
 - Documents may explain what you see. Search them once when that helps.
-- A result shows at most 50 rows. When the answer is a list, such as which
-  rules or which shops, let one query return every item once, in one cell:
-  string_agg(DISTINCT name, ', '). Then write the whole list in the text.
 - When the question is loose, choose the most useful reading and say which.
 - For an overview, give the period, the size, the total, the biggest parts, and
   anything unusual.
@@ -110,24 +111,6 @@ def reply(question: str, sources: Sources, run: Run) -> dict:
         ModelError: The model server failed.
     """
     company = describe_company(sources.company, sources.analyst)
-    return write_reply(question, company, sources, run)
-
-
-def reply_by_rules(question: str, sources: Sources, run: Run) -> dict:
-    """Answer a question that depends on the company's written rules.
-
-    The researcher reads the documents before the analyst starts. Arguments,
-    result and errors are the same as for reply.
-    """
-    company = describe_company(sources.company, sources.analyst)
-    informed = researcher.gather_rules(question, company, sources, run)
-    return write_reply(question, informed, sources, run)
-
-
-def write_reply(
-    question: str, background: str, sources: Sources, run: Run
-) -> dict:
-    """Let the analyst answer in the chat, with what it was told before."""
-    instructions = f"{REPLY}\n{SHARED_RULES}\n\n{background}"
+    instructions = f"{REPLY}\n{SHARED_RULES}\n{LONG_LISTS}\n\n{company}"
     agent = Agent(NAME, instructions, source_tools(sources), reply_tool(run))
     return run_agent(agent, question, run)

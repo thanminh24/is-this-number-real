@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { System } from "../api";
 import { useCurrentRun, useRunList } from "../use-runs";
 import { LiveTurn } from "./live-turn";
 import { MessageBox } from "./message-box";
@@ -19,8 +18,7 @@ export function ChatPage({ thread, version, onChange }: Props) {
   const last = saved[saved.length - 1];
 
   async function send() {
-    const system = (last?.system as System) || "team";
-    const { run_id } = await sendQuestion({ text, system, upload_id: last?.upload_id ?? null, thread });
+    const { run_id } = await sendQuestion({ text, upload_id: last?.upload_id ?? null, thread });
     setSent([...sent, run_id]);
     setText("");
     onChange();

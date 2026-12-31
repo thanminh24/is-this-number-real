@@ -29,6 +29,11 @@ export function useSavedRun(group: string, name: string) {
   return useLoaded<SavedRun>(name ? `/api/${group}/${name}` : null);
 }
 
+/** Whether the server was started with the test pages, which a customer never sees. */
+export function useShowsTests(): boolean {
+  return useLoaded<{ shows_tests: boolean }>("/api/health")?.value?.shows_tests ?? false;
+}
+
 export function useScores<T>() {
   return useLoaded<T>("/api/scores");
 }

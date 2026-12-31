@@ -75,7 +75,6 @@ def shorten(name: str, entry: dict) -> dict:
         "upload_id": entry.get("upload_id"),
         "title": entry.get("title", entry.get("kind", name)),
         "question": entry["question"],
-        "system": entry.get("system", ""),
         "answer": entry["report"].get("verdict", entry["report"].get("answer")),
         "right": is_right(entry),
         "seconds": entry["trace"]["seconds"],

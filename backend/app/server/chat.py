@@ -7,7 +7,11 @@ from app.agents import front_desk, lead, single
 from app.core.run import Run
 from app.core.sources import Sources
 
-EXPLAINERS = {"single": single.explain_change, "team": lead.explain_change}
+ANSWERERS = {
+    front_desk.WHY: lead.explain_change,
+    front_desk.RULES: lead.reply,
+    front_desk.DATA: single.reply,
+}
 REMEMBERED_TURNS = 4
 QUERY_TOOLS = ("query_data", "check_loads")
 NO_QUERIES = "There is no earlier answer with a query in this chat."
@@ -58,13 +62,15 @@ def show_queries(turns: list[dict]) -> dict:
 
 
 def answer_message(
-    message: str, system: str, turns: list[dict], sources: Sources, run: Run
+    message: str, turns: list[dict], sources: Sources, run: Run
 ) -> dict:
     """Answer one message. Only a why question gets a verdict.
 
+    The team answers what needs a proof or the written rules, because it was
+    right more often on both. One agent answers everything else.
+
     Args:
         message: What the person wrote.
-        system: Who explains a change: "single" or "team".
         turns: The earlier turns of this chat, oldest first.
         sources: What the agents may read.
         run: Where steps and tokens are recorded.
@@ -85,8 +91,4 @@ def answer_message(
         return {"text": sorted_message["reply"], "claims": []}
     if kind == front_desk.QUERY:
         return show_queries(turns)
-    if kind == front_desk.DATA:
-        return single.reply(question, sources, run)
-    if kind == front_desk.RULES:
-        return single.reply_by_rules(question, sources, run)
-    return EXPLAINERS[system](question, sources, run)
+    return ANSWERERS[kind](question, sources, run)
