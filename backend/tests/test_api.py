@@ -19,7 +19,7 @@ from app.company.database import Database
 from app.server.live import LiveRunner, NotReadyError
 from app.settings import KEY_NAME
 
-FAKE_KEY = "test-key-value"
+FAKE_KEY = "nvapi-test-key-value"
 OK, BAD_REQUEST, REFUSED = 200, 400, 403
 CONFLICT, NOT_FOUND = 409, 404
 QUESTION = {"text": "Why did rides fall?"}
