@@ -26,11 +26,17 @@ export function listMembers(actions: Action[], runState: RunState): Member[] {
   });
 }
 
-/** Small talk needs no agent, so there is nobody to show. */
+/** Small talk needs no agent, so there is nobody to show. The one who answers comes first. */
 function findNames(actions: Action[]): string[] {
   const isAtWork = (name: string) => actions.some((action) => action.step.agent === name);
   if (isAtWork("lead")) return ["lead", ...SPECIALISTS];
-  return isAtWork("analyst") ? ["analyst"] : [];
+  return ["analyst", ...SPECIALISTS].filter(isAtWork);
+}
+
+/** The researcher may read the rules before the one who answers starts. */
+function hasHandedOver(name: string, all: Action[]): boolean {
+  const last = all.map((action) => action.step.agent).lastIndexOf(name);
+  return all.slice(last + 1).some((action) => action.step.agent !== name);
 }
 
 function findActivity(own: Action[]): string {
@@ -51,11 +57,12 @@ function countWork(own: Action[]): string {
 function findState(name: string, own: Action[], all: Action[], runState: RunState): Pick<Member, "state" | "status"> {
   const tasks = all.filter((action) => action.step.tool === `ask_${name}`);
   const isSpecialist = SPECIALISTS.includes(name);
-  if (isSpecialist && tasks.length === 0) {
+  if (isSpecialist && own.length === 0 && tasks.length === 0) {
     return { state: "idle", status: runState === "working" ? "Not asked yet" : "Not needed" };
   }
   if (runState === "stopped") return { state: "stopped", status: "Stopped" };
-  if (runState === "done" || (isSpecialist && tasks.every((task) => task.outcome))) {
+  const isFinished = tasks.length > 0 ? tasks.every((task) => task.outcome) : hasHandedOver(name, all);
+  if (runState === "done" || (isSpecialist && isFinished)) {
     return { state: "done", status: "Done" };
   }
   const open = own.filter((action) => action.step.kind === "called" && !action.outcome);

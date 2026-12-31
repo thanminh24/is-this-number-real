@@ -25,7 +25,7 @@ export function AgentCard({ members, state, seconds, controls, chosen, onChoose 
       </button>
       {isOpen && (
         <div className="card-body">
-          <AgentGraph members={members} chosen={chosen} onChoose={onChoose} />
+          {members.length > 0 && <AgentGraph members={members} chosen={chosen} onChoose={onChoose} />}
           {controls}
         </div>
       )}

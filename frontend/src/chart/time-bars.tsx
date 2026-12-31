@@ -61,8 +61,8 @@ export function TimeBars({ chart, asked }: { chart: TimeChart; asked: string | n
 }
 
 function titleOf(chart: TimeChart): string {
-  if (/\b(week|weekly|day|daily)\b/i.test(chart.name)) return chart.name;
-  return `${chart.name} per ${chart.isWeekly ? "week" : "day"}`;
+  const saysIt = /\b(week|day|dai|month|quarter|year)/i.test(chart.name);
+  return saysIt || !chart.period ? chart.name : `${chart.name} per ${chart.period}`;
 }
 
 /** Round only the end of the bar, not the side on the axis. */

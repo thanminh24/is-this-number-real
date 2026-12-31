@@ -13,7 +13,7 @@ const TOOLS: Record<string, string> = {
   ask_data_analyst: "Asks the data analyst",
   ask_data_checker: "Asks the data checker",
   ask_researcher: "Asks the researcher",
-  report_findings: "Reports to the lead",
+  report_findings: "Reports back",
   submit_report: "Gives the answer",
   submit_answer: "Gives the answer",
   submit_reply: "Gives the answer",

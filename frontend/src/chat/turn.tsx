@@ -38,7 +38,10 @@ export function Turn(props: Props) {
     setAgent(evidence.find((item) => item.number === number)?.agent ?? null);
   }
 
-  const card = members.length > 0 && (
+  const chosen = members.find((member) => member.name === agent);
+  const canReplay = isWorking && Boolean(controls);
+
+  const card = (members.length > 0 || canReplay) && (
     <AgentCard members={members} state={state} seconds={seconds} controls={controls} chosen={agent} onChoose={setAgent} />
   );
   return (
@@ -52,10 +55,10 @@ export function Turn(props: Props) {
         {report && <AnswerView report={report} asked={findAskedDay(question)} evidence={evidence} onShowStep={showStep}>{!isWorking && card}</AnswerView>}
       </div>
       {report && footer}
-      {agent && (
+      {chosen && (
         <StepPanel
-          member={members.find((member) => member.name === agent)!}
-          actions={actions.filter((action) => action.step.agent === agent)}
+          member={chosen}
+          actions={actions.filter((action) => action.step.agent === chosen.name)}
           isMoving={isMoving}
           marked={marked}
           onClose={() => setAgent(null)}

@@ -3,12 +3,19 @@ import { readTable, type ResultTable } from "../answer/result-table";
 import { plain } from "../words";
 
 export type Point = { date: string; value: number };
-export type TimeChart = { evidence: string; name: string; isWeekly: boolean; points: Point[] };
+export type TimeChart = { evidence: string; name: string; isWeekly: boolean; period: string | null; points: Point[] };
 export type RankChart = { name: string; rows: { label: string; value: number }[] };
 
 const DATE = /^\d{4}-\d{2}-\d{2}/;
 const NOT_A_MEASURE = /prev|before|change|diff|expected|finished|_no$|_id$|rank|share|percent/i;
 const ROW_COUNT = /count|rows|lines/i;
+const DAY = 86_400_000;
+const PERIODS = [
+  { name: "year", from: 365, to: 366 },
+  { name: "quarter", from: 90, to: 92 },
+  { name: "month", from: 28, to: 31 },
+  { name: "day", from: 1, to: 1 },
+];
 const FEWEST_POINTS = 2;
 const FEWEST_ROWS = 3;
 const MOST_ROWS = 10;
@@ -40,12 +47,23 @@ export function findTimeChart(evidence: Evidence): TimeChart | null {
     .filter((row) => isNumber(row[measure]))
     .map((row) => ({ date: row[0].slice(0, 10), value: Number(row[measure]) }))
     .sort((first, second) => first.date.localeCompare(second.date));
+  const isWeekly = /week/i.test(table.columns[0]);
   return {
     evidence: evidence.number,
     name: plain(table.columns[measure]),
-    isWeekly: /week/i.test(table.columns[0]),
+    isWeekly,
+    period: isWeekly ? "week" : findPeriod(table.columns[0], points),
     points,
   };
+}
+
+/** The column name says it, or else the shortest gap between two dates. */
+function findPeriod(column: string, points: Point[]): string | null {
+  const named = PERIODS.find((period) => new RegExp(period.name, "i").test(column));
+  if (named) return named.name;
+  const gaps = points.slice(1).map((point, place) => (Date.parse(point.date) - Date.parse(points[place].date)) / DAY);
+  const shortest = Math.min(...gaps);
+  return PERIODS.find(({ from, to }) => shortest >= from && shortest <= to)?.name ?? null;
 }
 
 export function findRankChart(evidence: Evidence): RankChart | null {
@@ -91,6 +109,6 @@ export function findAskedDay(question: string): string | null {
 export function isAsked(chart: TimeChart, date: string, asked: string | null): boolean {
   if (!asked) return false;
   if (chart.isWeekly) return date === asked;
-  const days = (Date.parse(date) - Date.parse(asked)) / 86_400_000;
+  const days = (Date.parse(date) - Date.parse(asked)) / DAY;
   return days >= 0 && days < 7;
 }
