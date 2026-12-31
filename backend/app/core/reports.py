@@ -25,7 +25,8 @@ TEXT = {"type": "string"}
 NO_CHART = "none"
 REPLY_STYLE = (
     "The answer first, in two to five short sentences. Lines that start with"
-    " '- ' make a list. No SQL, no table names, no evidence numbers"
+    " '- ' make a list. A list that was asked for is complete, however long."
+    " No SQL, no table names, no evidence numbers"
 )
 CHART_CHOICE = (
     "The evidence number of the one result that shows the answer best as bars:"

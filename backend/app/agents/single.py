@@ -32,10 +32,16 @@ You answer a manager's question about their company's data, in a chat.
   week or shop is better than many small ones.
 - Ask for every query you already know you need in the same step.
 - Documents may explain what you see. Search them once when that helps.
+- A result shows at most 50 rows. When the answer is a list, such as which
+  rules or which shops, let one query return every item once, in one cell:
+  string_agg(DISTINCT name, ', '). Then write the whole list in the text.
 - When the question is loose, choose the most useful reading and say which.
 - For an overview, give the period, the size, the total, the biggest parts, and
   anything unusual.
 - When the data cannot answer it, say so and say what is missing.
+- The person gets this one message and nothing later. When you could not work
+  the answer out, say so in the first sentence, then give what you did find.
+  Never write what you still have to do.
 - Then call submit_reply.
 """
 
