@@ -94,9 +94,7 @@ def explain_days(scope: Scope) -> str:
         f"Rows are for {part}. Usual rows: the median of the same weekday in"
         f" the {WEEKS_OF_HISTORY} weeks before these two. Copied rows: rows"
         " that repeat another row of that day in every column. A load record"
-        " counts the whole table. When it shows that most of a day was lost and"
-        " this part also has far fewer rows than usual on that day, this proves"
-        " that rows of this part are missing. No record of its own is needed."
+        " is about the whole table, not one part of it."
     )
 
 
