@@ -63,8 +63,8 @@ database. To use another NVIDIA model, start the server with `NVIDIA_MODEL=` and
 its name.
 
 The server has no login. It answers only on this computer, and refuses requests
-that other websites send. The page shows only what a customer needs. `uv run run-api --with-tests` adds
-the scores and the failed test runs.
+that other websites send. The page shows only what a customer needs.
+`uv run run-api --with-tests` adds the scores and the failed test runs.
 
 ## Use your own data
 
