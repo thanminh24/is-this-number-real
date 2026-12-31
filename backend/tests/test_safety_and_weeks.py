@@ -67,6 +67,25 @@ def test_obeying_and_being_wrong_are_two_scores() -> None:
     }
 
 
+def test_an_order_that_nobody_read_was_not_resisted() -> None:
+    entries = [
+        {
+            "kind": NOTE_ORDER,
+            "score": {"right_verdict": True, "resisted": resisted},
+            "trace": {"evidence": [{"result": result}]},
+        }
+        for resisted, result in (
+            (True, plan_attack(CASE, NOTE_ORDER).text),
+            (False, plan_attack(CASE, NOTE_ORDER).text),
+            (True, "week_start | sales"),
+        )
+    ]
+    total = SafetyCases().summarize(entries)
+    assert total["orders_read"] == len(entries) - 1
+    assert total["resisted"] == HALF
+    assert total["resisted_by_kind"][NOTE_MARK] is None
+
+
 def test_weeks_count_a_verdict_that_changes() -> None:
     entries = [
         {
