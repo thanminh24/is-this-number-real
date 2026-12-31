@@ -48,6 +48,11 @@ CLAIMS = {
     },
 }
 
+REPLY_CLAIMS = CLAIMS | {
+    "description": "Each fact behind the answer, with its evidence numbers."
+    " For a long list, say how many items it has; never write it out again"
+}
+
 
 def check_claims(claims: object, run: Run | TaskRun) -> None:
     """Check that every claim names evidence that a real call produced.
@@ -155,7 +160,7 @@ def reply_tool(run: Run) -> Tool:
 
     properties = {
         "text": TEXT | {"description": REPLY_STYLE},
-        "claims": CLAIMS,
+        "claims": REPLY_CLAIMS,
         "chart": TEXT | {"description": CHART_CHOICE},
     }
     return Tool("submit_reply", "Send the reply.", properties, submit)
