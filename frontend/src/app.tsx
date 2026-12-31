@@ -4,6 +4,7 @@ import { ChatPage } from "./chat/chat-page";
 import { NewChat } from "./chat/new-chat";
 import { ReviewPage } from "./chat/review-page";
 import { SavedChat } from "./chat/saved-chat";
+import { MarkingPage } from "./marking-page";
 import { useRoute } from "./route";
 import { ScoresPage } from "./scores-page";
 import { Sidebar } from "./sidebar/sidebar";
@@ -24,6 +25,7 @@ export function App() {
   function openPage() {
     if (showsTests && route.page === "scores") return <ScoresPage />;
     if (showsTests && route.page === "review") return <ReviewPage name={route.name} />;
+    if (showsTests && route.page === "claims") return <MarkingPage />;
     if (route.page === "example") return <SavedChat key={route.name} group="examples" name={route.name} playsAtOnce />;
     if (route.page === "chat") return <ChatPage key={route.name} thread={route.name} version={version} onChange={refresh} />;
     return <NewChat uploads={uploads} onUploads={setUploads} onStart={refresh} />;

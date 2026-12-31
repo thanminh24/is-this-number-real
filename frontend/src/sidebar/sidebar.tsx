@@ -8,7 +8,7 @@ export function Sidebar({ route, version, showsTests }: { route: Route; version:
   const examples = useRunList("examples")?.value ?? [];
   const current = useCurrentRun(version);
   const working = current?.run_id === current?.thread ? current : null;
-  const isNew = !["chat", "example", "review", "scores"].includes(route.page);
+  const isNew = !["chat", "example", "review", "claims", "scores"].includes(route.page);
 
   return (
     <nav className="sidebar" aria-label="Chats and pages">
@@ -29,6 +29,7 @@ export function Sidebar({ route, version, showsTests }: { route: Route; version:
       {showsTests && (
         <div className="sidebar-foot">
           <a href="#review" aria-current={route.page === "review" ? "page" : undefined}>Review failed runs</a>
+          <a href="#claims" aria-current={route.page === "claims" ? "page" : undefined}>Mark claims</a>
           <a href="#scores" aria-current={route.page === "scores" ? "page" : undefined}>Scores</a>
         </div>
       )}

@@ -86,7 +86,7 @@ def test_page_does_not_hide_the_api(folders: Folders) -> None:
 def test_a_customer_sees_no_test_pages(folders: Folders) -> None:
     client = open_page(create_app(replace(folders, tests=None)))
     assert client.get("/api/health").json()["shows_tests"] is False
-    for group in ("runs", "labels", "scores"):
+    for group in ("runs", "labels", "scores", "claims"):
         assert client.get(f"/api/{group}").status_code == NOT_FOUND
     assert client.get("/api/chats").json() == []
 
@@ -181,3 +181,18 @@ def test_only_runs_inside_the_folder_open(folders: Folders, name: str) -> None:
     assert client.get(f"/api/runs/{name}").status_code == NOT_FOUND
     label = {"name": name.replace("%2e", "."), "text": "x"}
     assert client.post("/api/labels", json=label).status_code == NOT_FOUND
+
+
+def test_a_person_marks_the_claims_on_the_sheet(folders: Folders) -> None:
+    claim = {"name": "a/1", "question": "Why?", "text": "It fell", "proof": []}
+    folder = folders.tests / "claims"
+    folder.mkdir()
+    (folder / "sheet.json").write_text(json.dumps([claim]))
+    client = open_page(create_app(folders))
+    mark = {"name": "a/1", "supported": "no"}
+    assert client.post("/api/claims", json=mark).json() == {"a/1": "no"}
+    shown = client.get("/api/claims").json()
+    assert shown == {"claims": [claim], "marks": {"a/1": "no"}}
+    unknown = mark | {"name": "../secret"}
+    refused = client.post("/api/claims", json=unknown)
+    assert refused.status_code == NOT_FOUND

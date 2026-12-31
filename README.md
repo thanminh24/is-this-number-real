@@ -112,6 +112,20 @@ Start the same label again to continue a run that stopped. The question sets are
 frozen: `sha256sum -c backend/evals/frozen-sets.sha256`, run at the top of the
 repo, must pass.
 
+**The claim judge** is a model that decides whether the results that a claim
+names really support it. It is tested on claims from the saved runs of the change
+cases. It does not take part in the answers yet.
+
+```bash
+uv run python -m evals.claims.run practice my-judge    # also claims made wrong on purpose
+uv run python -m evals.claims.run test my-judge        # claims from other cases
+uv run python -m evals.claims.marks choose my-judge    # then mark them on the page
+uv run python -m evals.claims.marks compare my-judge   # person against judge
+```
+
+To mark, start the server with `--with-tests` and open **Mark claims**. The page
+does not show what the judge decided.
+
 **What keeps the test fair**
 
 - Every system gets the same [answer rules](backend/app/core/answer-rules.md) and

@@ -1,0 +1,12 @@
+.mark-steps { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.mark-steps span { margin-right: auto; }
+.mark-claim { padding: 16px; border-radius: 16px; background: var(--grey-soft); }
+.claim-text { font-size: var(--reading); overflow-wrap: anywhere; }
+.mark-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.mark-choices [aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.mark-proof { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 16px; }
+.mark-proof h3 { font-size: var(--body); overflow-wrap: anywhere; }
+.mark-proof .table-box, .mark-proof > pre { max-height: 420px; }
+.mark-proof h3 { order: -2; }
+.mark-proof > pre { order: -1; }
+summary { color: var(--accent); cursor: pointer; }

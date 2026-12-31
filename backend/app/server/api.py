@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.company.uploads import Uploads
+from app.server.claim_marks import ClaimMarks, add_claim_marks
 from app.server.live import Asked, LiveRunner, NotReadyError
 from app.server.saved import SavedRuns
 from app.server.upload_api import add_uploads
@@ -112,9 +113,10 @@ def add_basics(app: FastAPI, folders: Folders) -> None:
 
 
 def add_tests(app: FastAPI, saved: SavedRuns, table: Path) -> None:
-    """Add the scores and the test runs, which a customer never sees."""
+    """Add the scores, runs and claims, which a customer never sees."""
     add_saved(app, "runs", saved)
     add_labels(app, saved)
+    add_claim_marks(app, ClaimMarks(saved.folder / "claims"))
 
     @app.get("/api/scores")
     def scores() -> dict:
