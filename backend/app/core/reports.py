@@ -26,7 +26,16 @@ NO_CAUSE = "the verdict is not_enough_evidence with the cause unknown."
 CAUSE_WITHOUT_ALARM = {"normal": "none", "not_enough_evidence": "unknown"}
 TEXT = {"type": "string"}
 MOST_CHARTS = 4
-CHART_KINDS = ("time", "ranking", "in_order", "scatter")
+CHART_KINDS = (
+    "time",
+    "ranking",
+    "in_order",
+    "share",
+    "mix",
+    "spread",
+    "heatmap",
+    "scatter",
+)
 REPLY_STYLE = (
     "The answer first, in two to five short sentences. Lines that start with"
     " '- ' make a list. A list that was asked for is complete, however long."
@@ -38,7 +47,11 @@ CHARTS = {
     " enough for a simple question, up to four for an overview, none when a"
     " graph adds nothing. time: a date, then a number. ranking: a name, then a"
     " number, largest first. in_order: steps or weekdays, then a number,"
-    " in the order of the result. scatter: two numbers for each row",
+    " in the order of the result. share: a pie, for at most six parts that"
+    " make up one whole. mix: stacked bars, for a date and then one number"
+    " column for each part. spread: a violin, for the result of"
+    " weekday_spread. heatmap: a date or a name, then several number columns."
+    " scatter: two numbers for each row",
     "items": {
         "type": "object",
         "properties": {

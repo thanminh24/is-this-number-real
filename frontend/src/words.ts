@@ -68,11 +68,23 @@ export function describeMeasurement(request: Record<string, unknown>): string {
   return `${plain(String(metric)).toLowerCase()}${part}, week of ${dayName(String(week))}`;
 }
 
+const EXPLORED: Record<string, string> = {
+  weeks: "per week",
+  weekdays: "on an average day of the week",
+  weekdays_over_time: "on an average day, by weekday over time",
+  weekday_spread: "per day, by weekday",
+  usual_days: "per day",
+  quality: "faults in the data",
+};
+
 /** Say what the program looked over, such as "sales by county". */
 export function describeExploration(request: Record<string, unknown>): string {
   const metric = plain(String(request.metric)).toLowerCase();
-  if (request.view === "parts") return `${metric} by ${plain(String(request.column)).toLowerCase()}`;
-  return `${metric}, ${plain(String(request.view)).toLowerCase()}`;
+  const view = String(request.view);
+  const column = plain(String(request.column)).toLowerCase();
+  if (view === "parts") return `${metric} by ${column}`;
+  if (view === "parts_over_time") return `${metric} by ${column} over time`;
+  return `${metric} ${EXPLORED[view] ?? plain(view).toLowerCase()}`;
 }
 
 const TABLE = /\b(?:from|join)\s+(?:\w+\.)?"?(\w+)"?/gi;
@@ -107,6 +119,21 @@ export function longDay(date: string): string {
 
 export function percent(share: number): string {
   return `${share > 0 ? "+" : ""}${Math.round(share * 100)}%`;
+}
+
+/** A part of a whole, such as 16% or less than 1%. */
+export function share(part: number): string {
+  return part > 0 && part < 0.01 ? "<1%" : `${Math.round(part * 100)}%`;
+}
+
+/** Name a stretch of time by its first day, such as "Mar 2025". Without a period it is a name already. */
+export function periodName(start: string, period: string | null): string {
+  if (!period) return start;
+  const [year, month] = start.split("-");
+  if (period === "year") return year;
+  if (period === "quarter") return `Q${Math.ceil(Number(month) / 3)} ${year}`;
+  if (period === "month") return new Date(start).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+  return dayName(start);
 }
 
 export function shorten(text: string, longest: number): string {

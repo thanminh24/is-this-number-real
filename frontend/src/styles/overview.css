@@ -6,6 +6,7 @@
 .key-numbers dd { margin: 2px 0 0; font-size: 20px; font-weight: 600; }
 .overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); column-gap: 40px; }
 .overview-grid section { align-content: start; }
+.overview-grid section[data-wide] { grid-column: 1 / -1; }
 .overview > .muted { margin-top: 24px; font-size: var(--small); }
 
 .unusual-weeks { border: 1px solid var(--line); border-radius: var(--corner); }

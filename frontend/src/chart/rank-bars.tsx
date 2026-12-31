@@ -1,14 +1,15 @@
+import type { ReactNode } from "react";
 import { full } from "../words";
+import { ChartFrame } from "./chart-frame";
 import type { RankChart } from "./find-chart";
 
 const LARGE = 1000;
-const dropCents = (value: number) => (Math.abs(value) >= LARGE ? Math.round(value) : value);
+export const dropCents = (value: number) => (Math.abs(value) >= LARGE ? Math.round(value) : value);
 
-export function RankBars({ chart }: { chart: RankChart }) {
+export function RankBars({ chart, menu }: { chart: RankChart; menu?: ReactNode }) {
   const largest = Math.max(...chart.rows.map((row) => Math.abs(row.value))) || 1;
   return (
-    <figure className="chart">
-      <figcaption><strong>{chart.name}</strong></figcaption>
+    <ChartFrame title={chart.name} menu={menu}>
       <ul className="rank">
         {chart.rows.map((row, place) => (
           <li key={place}>
@@ -18,6 +19,6 @@ export function RankBars({ chart }: { chart: RankChart }) {
           </li>
         ))}
       </ul>
-    </figure>
+    </ChartFrame>
   );
 }

@@ -16,7 +16,6 @@ export function Sidebar({ route, version, showsTests, onChange }: Props) {
       <a className="new-chat" href="#new" aria-current={isNew ? "page" : undefined}>
         <span aria-hidden="true">+</span> New chat
       </a>
-      <a href="#overview" aria-current={route.page === "overview" ? "page" : undefined}>Data overview</a>
       <div className="sidebar-lists">
         {(working || chats.length > 0) && <h2>Your chats</h2>}
         {working && (

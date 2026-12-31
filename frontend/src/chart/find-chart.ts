@@ -5,13 +5,19 @@ import { plain } from "../words";
 export type Point = { date: string; value: number };
 export type TimeChart = { evidence: string; name: string; isWeekly: boolean; period: string | null; points: Point[] };
 export type ScatterChart = { xName: string; yName: string; dots: { label: string; x: number; y: number }[] };
-export type RankChart = { name: string; rows: { label: string; value: number }[] };
+/** The total is known only when the rows are shares of one whole. */
+export type RankChart = { name: string; rows: { label: string; value: number }[]; total?: number | null };
 
-const DATE = /^\d{4}-\d{2}-\d{2}/;
+/** The name under which the program joins the parts that it does not list. */
+export const OTHERS = "All others";
+
+export const DATE = /^\d{4}-\d{2}-\d{2}/;
 const NOT_A_MEASURE = /prev|before|change|diff|expected|finished|_no$|_id$|rank|share|percent/i;
 const ROW_COUNT = /count|rows|lines/i;
+const NOT_A_SHARE = /avg|average|mean|median|rate|price|per_/i;
 const DAY = 86_400_000;
 const PERIODS = [
+  { name: "week", from: 7, to: 7 },
   { name: "year", from: 365, to: 366 },
   { name: "quarter", from: 90, to: 92 },
   { name: "month", from: 28, to: 31 },
@@ -25,8 +31,10 @@ function isNumber(cell: string): boolean {
   return cell.trim() !== "" && Number.isFinite(Number(cell));
 }
 
-function isNumberColumn(table: ResultTable, place: number): boolean {
-  const cells = table.rows.map((row) => row[place]).filter((cell) => cell !== "None");
+export const toNumber = (cell: string) => (isNumber(cell) ? Number(cell) : null);
+
+export function isNumberColumn(table: ResultTable, place: number): boolean {
+  const cells = table.rows.map((row) => row[place]).filter((cell) => cell !== "None" && cell !== "");
   return cells.length > 0 && cells.every(isNumber);
 }
 
@@ -53,16 +61,16 @@ export function findTimeChart(evidence: Evidence): TimeChart | null {
     evidence: evidence.number,
     name: plain(table.columns[measure]),
     isWeekly,
-    period: isWeekly ? "week" : findPeriod(table.columns[0], points),
+    period: isWeekly ? "week" : findPeriod(table.columns[0], points.map((point) => point.date)),
     points,
   };
 }
 
 /** The column name says it, or else the shortest gap between two dates. */
-function findPeriod(column: string, points: Point[]): string | null {
+export function findPeriod(column: string, dates: string[]): string | null {
   const named = PERIODS.find((period) => new RegExp(period.name, "i").test(column));
   if (named) return named.name;
-  const gaps = points.slice(1).map((point, place) => (Date.parse(point.date) - Date.parse(points[place].date)) / DAY);
+  const gaps = dates.slice(1).map((date, place) => (Date.parse(date) - Date.parse(dates[place])) / DAY);
   const shortest = Math.min(...gaps);
   return PERIODS.find(({ from, to }) => shortest >= from && shortest <= to)?.name ?? null;
 }
@@ -82,8 +90,16 @@ export function findRankChart(evidence: Evidence, isInOrder = false): RankChart 
     .map((row) => ({ label: row[label], value: Number(row[measure]) }));
   const name = plain(table.columns[measure]);
   if (isInOrder) return { name, rows };
-  rows.sort((first, second) => Math.abs(second.value) - Math.abs(first.value));
-  return { name, rows: rows.slice(0, MOST_ROWS) };
+  const named = rows.filter((row) => row.label !== OTHERS);
+  named.sort((first, second) => Math.abs(second.value) - Math.abs(first.value));
+  const isWhole = !isCut(evidence) && rows.every((row) => row.value >= 0) && !NOT_A_SHARE.test(table.columns[measure]);
+  const total = isWhole ? rows.reduce((sum, row) => sum + row.value, 0) : null;
+  return { name, rows: named.slice(0, MOST_ROWS), total };
+}
+
+/** A query for the ten largest leaves the rest out, so it shows no whole. */
+function isCut(evidence: Evidence): boolean {
+  return /\blimit\s+\d/i.test(String(evidence.request?.query ?? "")) || evidence.result.includes("(only the first ");
 }
 
 /** The first two columns that hold only numbers, one dot for each row. */

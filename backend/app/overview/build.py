@@ -5,14 +5,9 @@ from dataclasses import asdict
 
 from app.company.company_file import Metric
 from app.core.sources import Sources
+from app.overview.graphs import Found, draw_graphs
 from app.overview.read import Reader
-from app.overview.views import (
-    Week,
-    average_weekdays,
-    find_odd_days,
-    judge_weeks,
-    spread_days,
-)
+from app.overview.views import Week, find_odd_days, judge_weeks
 
 QUERIES_AT_ONCE = 4
 MOST_ODD_WEEKS = 6
@@ -54,8 +49,7 @@ def build_overview(sources: Sources, name: str | None = None) -> dict:
         name: The number, or None for the first one of the company.
 
     Returns:
-        The size, the weeks, the parts, the weekdays, the spread of the days
-        and the quality of the data.
+        The size, the weeks, the graphs that suit the data, and its quality.
 
     Raises:
         NoNumberError: There is no such number.
@@ -91,9 +85,7 @@ def build_overview(sources: Sources, name: str | None = None) -> dict:
             for week in unusual[:MOST_ODD_WEEKS]
             if week.distance > 0
         ],
-        "parts": [asdict(item) for item in parts if item.largest],
-        "weekdays": average_weekdays(days),
-        "spread": spread_days(days),
+        "graphs": draw_graphs(reader, Found(total, days, parts)),
         "quality": {
             "empty": {name: n for name, n in empty.result().items() if n},
             "copies": copies.result(),

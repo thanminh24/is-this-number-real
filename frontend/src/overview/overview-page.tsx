@@ -1,9 +1,10 @@
 import { useState } from "react";
 import type { Overview, OverviewWeek, Upload } from "../api";
-import { RankBars } from "../chart/rank-bars";
-import { TimeBars } from "../chart/time-bars";
+import { Graph } from "../chart/graph";
+import { timeViews } from "../chart/views";
 import { useOverview } from "../use-runs";
 import { compact, countOf, dayName, full, plain } from "../words";
+import { noteOf, titledViews, WIDE_SHAPES } from "./overview-graphs";
 import { Quality } from "./quality";
 import { UnusualWeeks } from "./unusual-weeks";
 
@@ -49,37 +50,24 @@ function Sections({ overview, uploadId, onStart }: { overview: Overview; uploadI
       </dl>
       {overview.weeks.length > 1 && (
         <section>
-          <TimeBars chart={weekChart(name, overview.weeks)} asked={null} odd={oddWeeks(overview.weeks)} />
+          <Graph views={timeViews(weekChart(name, overview.weeks), null, oddWeeks(overview.weeks))} />
           <p className="muted">Marked weeks changed more than usual, by the same rule that the agents use.</p>
           <UnusualWeeks metric={name} weeks={overview.unusual_weeks} uploadId={uploadId} onStart={onStart} />
         </section>
       )}
       <div className="overview-grid">
-        {overview.parts.map((part) => (
-          <section key={part.column}>
-            <RankBars chart={{ name: `${name} by ${plain(part.column).toLowerCase()}`, rows: toRows(part.largest) }} />
-            {part.count > part.largest.length && <p className="muted">The largest {part.largest.length} of {full(part.count)}</p>}
+        {overview.graphs.map((graph, place) => (
+          <section key={place} data-wide={WIDE_SHAPES.has(graph.shape) || undefined}>
+            <Graph views={titledViews(graph, name)} />
+            {noteOf(graph) && <p className="muted">{noteOf(graph)}</p>}
           </section>
         ))}
-        {overview.weekdays.length > 1 && (
-          <section><RankBars chart={{ name: "Average day of the week", rows: toRows(overview.weekdays) }} /></section>
-        )}
-        {overview.spread.length > 0 && (
-          <section>
-            <RankBars chart={{ name: "Number of days by daily total", rows: spreadRows(overview.spread) }} />
-          </section>
-        )}
       </div>
       <Quality quality={overview.quality} rows={overview.rows} />
       <p className="muted">{countOf(overview.weeks.length, "whole week", "whole weeks")} compared. No AI model was used on this page.</p>
     </>
   );
 }
-
-const toRows = (pairs: [string, number][]) => pairs.map(([label, value]) => ({ label, value }));
-
-const spreadRows = (steps: [number, number, number][]) =>
-  steps.map(([low, high, days]) => ({ label: `${compact(low)} to ${compact(high)}`, value: days }));
 
 const oddWeeks = (weeks: OverviewWeek[]) => new Set(weeks.filter((week) => week.is_unusual).map((week) => week.date));
 

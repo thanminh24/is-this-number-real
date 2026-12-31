@@ -24,10 +24,21 @@ FROM {table} WHERE {date} IS NOT NULL GROUP BY 1 ORDER BY 1
 """
 WHOLE = "SELECT count(*), ({formula})::float FROM {table}"
 PARTS = """
-SELECT {group}::text AS label, ({formula})::float AS value,
-    count(*) OVER () AS parts
-FROM {table} WHERE {group} IS NOT NULL AND {group}::text <> ''
-GROUP BY 1 ORDER BY 2 DESC NULLS LAST, 1 LIMIT {limit}
+WITH split AS (
+    SELECT nullif({group}::text, '') AS label, ({formula})::float AS value
+    FROM {table} GROUP BY 1
+)
+SELECT label, value, whole.* FROM split, (
+    SELECT count(label) AS parts, sum(value) AS every, min(value) AS lowest
+    FROM split
+) AS whole
+WHERE label IS NOT NULL ORDER BY value DESC NULLS LAST, label LIMIT {limit}
+"""
+MIX = """
+SELECT date_trunc({period}, {date})::date AS start,
+    CASE WHEN {group}::text = ANY ({labels}) THEN {group}::text END AS label,
+    ({formula})::float AS total
+FROM {table} WHERE {date} IS NOT NULL GROUP BY 1, 2 ORDER BY 1, 2
 """
 EMPTY = "count(*) FILTER (WHERE {column} IS NULL OR {column}::text = '')"
 COPIES = """
@@ -55,11 +66,15 @@ class Parts:
         column: The column that names the parts.
         count: How many different parts exist.
         largest: The name and the total of the largest ones.
+        every: What all parts add up to, also the rows without a name.
+        lowest: The smallest total of a part.
     """
 
     column: str
     count: int
     largest: list[tuple[str, float]]
+    every: float = 0.0
+    lowest: float = 0.0
 
 
 class Reader:
@@ -107,8 +122,40 @@ class Reader:
             "limit": sql.Literal(MOST_PARTS),
         }
         rows = self.read_list(self.fill(PARTS, **names))
-        largest = [(row["label"], row["value"] or 0.0) for row in rows]
-        return Parts(column, rows[0]["parts"] if rows else 0, largest)
+        if not rows:
+            return Parts(column, 0, [])
+        whole = rows[0]
+        return Parts(
+            column,
+            whole["parts"],
+            [(row["label"], row["value"] or 0.0) for row in rows],
+            whole["every"] or 0.0,
+            whole["lowest"] or 0.0,
+        )
+
+    def read_mix(
+        self, column: str, labels: list[str], period: str
+    ) -> list[tuple[date, str | None, float]]:
+        """Return what some parts add in each stretch of time.
+
+        Args:
+            column: The column that names the parts.
+            labels: The parts to keep apart. All others count as None.
+            period: A step that PostgreSQL knows, such as month.
+        """
+        names = {
+            "group": sql.Identifier(column),
+            "labels": sql.Literal(labels),
+            "period": sql.Literal(period),
+        }
+        return [
+            (
+                date.fromisoformat(row["start"]),
+                row["label"],
+                row["total"] or 0.0,
+            )
+            for row in self.read_list(self.fill(MIX, **names))
+        ]
 
     def count_empty(self) -> dict[str, int]:
         """Count the empty cells of each column."""

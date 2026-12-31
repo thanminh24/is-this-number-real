@@ -5,7 +5,16 @@ from collections.abc import Callable
 from app.company.company_file import Company, Metric
 from app.company.database import Database, DatabaseError, QueryResult
 from app.core.tools import Tool, ToolError, write_table
-from app.overview.read import Reader
+from app.overview.graphs import CLOSE_ENOUGH, adds_up, read_mix
+from app.overview.grids import (
+    OTHERS,
+    SPREAD_NAMES,
+    Grid,
+    average_over_time,
+    choose_period,
+    spread_weekdays,
+)
+from app.overview.read import DayCount, Parts, Reader
 from app.overview.views import average_weekdays, judge_weeks, spread_days
 
 TOOL_NAME = "explore_data"
@@ -15,8 +24,15 @@ does the work, so it is quicker and safer than a query. Ask for several views \
 in the same step.
 - weeks: the total of each whole week, with its change and whether that is \
 outside the usual range
-- parts: the largest parts of one column, such as the largest shops
+- parts: the largest parts of one column, such as the largest shops, and all \
+others together. Suits a ranking, or a share for few parts
+- parts_over_time: the five largest parts of one column in each month, and \
+all others together. Suits a mix graph
 - weekdays: the average day, from Monday to Sunday
+- weekdays_over_time: the average day for each weekday in each month. Suits a \
+heatmap
+- weekday_spread: how the totals of each weekday spread, from the lowest (0%) \
+over the middle (50%) to the highest (100%). Suits a spread graph
 - usual_days: how many days have a low, middle or high total
 - quality: empty cells and repeated rows"""
 NO_COLUMN = "none"
@@ -43,8 +59,8 @@ def show_weeks(reader: Reader, column: str) -> Rows:
     return ("week", reader.metric.name, "change_percent", "unusual"), rows
 
 
-def show_parts(reader: Reader, column: str) -> Rows:
-    """List the largest parts of one column.
+def read_parts(reader: Reader, column: str) -> Parts:
+    """Read the largest parts of one column.
 
     Raises:
         ToolError: The number cannot be split by this column.
@@ -52,9 +68,68 @@ def show_parts(reader: Reader, column: str) -> Rows:
     groups = reader.metric.groups
     if column not in groups:
         raise ToolError(f"column must be one of: {', '.join(groups)}")
-    parts = reader.read_parts(column)
+    return reader.read_parts(column)
+
+
+def read_days(reader: Reader) -> list[DayCount]:
+    """Read each day.
+
+    Raises:
+        ToolError: No row has a date.
+    """
+    days = reader.read_days()
+    if not days:
+        raise ToolError("No row has a date.")
+    return days
+
+
+def write_grid(grid: Grid) -> Rows:
+    """Write one line for each stretch of time."""
+    names = tuple(name for name, _ in grid.rows)
+    values = zip(*(values for _, values in grid.rows), strict=True)
+    rows = [
+        (start, *("" if value is None else round(value, 2) for value in line))
+        for start, line in zip(grid.columns, values, strict=True)
+    ]
+    return (grid.period, *names), rows
+
+
+def show_parts(reader: Reader, column: str) -> Rows:
+    """List the largest parts of one column, and the others together."""
+    parts, (_, total) = read_parts(reader, column), reader.read_whole()
     rows = [(name, round(value, 2)) for name, value in parts.largest]
+    others = total - sum(value for _, value in parts.largest)
+    if adds_up(parts, total) and others > total * CLOSE_ENOUGH:
+        rows.append((OTHERS, round(others, 2)))
     return (column, reader.metric.name), rows
+
+
+def show_parts_over_time(reader: Reader, column: str) -> Rows:
+    """List what the largest parts add in each stretch of time.
+
+    Raises:
+        ToolError: The parts are not shares of one whole.
+    """
+    parts, (_, total) = read_parts(reader, column), reader.read_whole()
+    if not adds_up(parts, total):
+        raise ToolError("These parts do not add up to one whole. Use parts.")
+    return write_grid(read_mix(reader, parts, read_days(reader)))
+
+
+def show_weekdays_over_time(reader: Reader, column: str) -> Rows:
+    """List the average day for each weekday in each stretch of time."""
+    days = read_days(reader)
+    period = choose_period(days[0].day, days[-1].day)
+    return write_grid(average_over_time(days, period))
+
+
+def show_weekday_spread(reader: Reader, column: str) -> Rows:
+    """List how the totals of each weekday spread."""
+    rows = [
+        (name, *(round(value, 2) for value in values))
+        for name, values in spread_weekdays(reader.read_days())
+    ]
+    return ("weekday", *SPREAD_NAMES), rows
 
 
 def show_weekdays(reader: Reader, column: str) -> Rows:
@@ -86,7 +161,10 @@ def show_quality(reader: Reader, column: str) -> Rows:
 VIEWS: dict[str, Callable[[Reader, str], Rows]] = {
     "weeks": show_weeks,
     "parts": show_parts,
+    "parts_over_time": show_parts_over_time,
     "weekdays": show_weekdays,
+    "weekdays_over_time": show_weekdays_over_time,
+    "weekday_spread": show_weekday_spread,
     "usual_days": show_usual_days,
     "quality": show_quality,
 }
@@ -131,6 +209,9 @@ def explore_tool(company: Company, database: Database) -> tuple[Tool, ...]:
         "metric": {"type": "string", "enum": names},
         "view": {"type": "string", "enum": list(VIEWS)},
         "column": TEXT
-        | {"description": f"Only for parts. Otherwise {NO_COLUMN}"},
+        | {
+            "description": "Only for parts and parts_over_time."
+            f" Otherwise {NO_COLUMN}"
+        },
     }
     return (Tool(TOOL_NAME, DESCRIPTION, properties, run, is_source=True),)

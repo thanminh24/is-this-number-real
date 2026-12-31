@@ -2,7 +2,8 @@ import { useState, type ReactNode } from "react";
 import type { Evidence, Report } from "../api";
 import { EvidenceChart } from "../chart/evidence-chart";
 import { chooseMainChart } from "../chart/find-chart";
-import { TimeBars } from "../chart/time-bars";
+import { Graph } from "../chart/graph";
+import { timeViews } from "../chart/views";
 import { causeName, countOf, verdictName } from "../words";
 import { ClaimList } from "./claim-list";
 import { PlainText } from "./plain-text";
@@ -55,7 +56,7 @@ function MainChart({ report, evidence, asked }: Pick<Props, "report" | "evidence
     const chart = chooseMainChart(report.claims ?? [], evidence, asked);
     if (!chart) return null;
     const lastDay = chart.points[chart.points.length - 1].date;
-    return <div className="main-chart"><TimeBars chart={chart} asked={asked ?? lastDay} /></div>;
+    return <div className="main-chart"><Graph views={timeViews(chart, asked ?? lastDay)} /></div>;
   }
   const charts = report.charts ?? [{ evidence: report.chart ?? "", kind: undefined }];
   return charts.map(({ evidence: number, kind }) => {

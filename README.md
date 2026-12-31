@@ -58,7 +58,7 @@ uv run run-api                                # http://127.0.0.1:8010
 | `--with-tests` | Also show the scores, the failed runs and the claims to mark | off |
 | `NVIDIA_MODEL` | Another NVIDIA model, set before the command | `nvidia/nemotron-3-ultra-550b-a55b` |
 
-- **Data overview** gives a first look at any data set, without a model: the trend with unusual weeks marked, the largest parts, usual days and faults in the data. **Ask why** sends a week to the agents.
+- **Data overview** gives a first look at any data set, without a model: the trend with unusual weeks marked, the largest parts, usual days and faults in the data. The program picks the graphs that suit the data (bars, lines, donut, stacked bars, heatmap, violin, box), and a menu offers only other types that fit. **Ask why** sends a week to the agents.
 - **Add files** takes a CSV or Excel file up to 50 MB, and notes as text, Markdown or PDF.
 - The server has no login. It answers only on this computer.
 - Your tables stay in the local database. The query results and notes that the agents read are sent to NVIDIA.

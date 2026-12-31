@@ -1,5 +1,5 @@
 export type Claim = { text: string; evidence: string[] };
-export type ChartKind = "time" | "ranking" | "in_order" | "scatter";
+export type ChartKind = "time" | "ranking" | "in_order" | "share" | "mix" | "spread" | "heatmap" | "scatter";
 export type Report = {
   verdict?: string;
   cause?: string;
@@ -81,6 +81,13 @@ export type OverviewWeek = {
   change: { change: number; low: number; high: number } | null;
   is_unusual: boolean;
 };
+/** The data of one graph. The program sends only those that suit the data set. */
+export type OverviewGraph =
+  | { shape: "parts"; column: string; count: number; rows: [string, number][]; total: number | null }
+  | { shape: "mix" | "calendar"; column: string | null; period: string; columns: string[]; rows: [string, (number | null)[]][] }
+  | { shape: "spread"; rows: [string, number[]][] }
+  | { shape: "weekdays"; rows: [string, number][] }
+  | { shape: "steps"; rows: [number, number, number][] };
 export type Overview = {
   company: string;
   metrics: string[];
@@ -91,9 +98,7 @@ export type Overview = {
   last: string | null;
   weeks: OverviewWeek[];
   unusual_weeks: OverviewWeek[];
-  parts: { column: string; count: number; largest: [string, number][] }[];
-  weekdays: [string, number][];
-  spread: [number, number, number][];
+  graphs: OverviewGraph[];
   quality: {
     empty: Record<string, number>;
     copies: number | null;

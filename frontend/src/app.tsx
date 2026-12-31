@@ -6,6 +6,7 @@ import { ReviewPage } from "./chat/review-page";
 import { SavedChat } from "./chat/saved-chat";
 import { MarkingPage } from "./marking-page";
 import { OverviewPage } from "./overview/overview-page";
+import { PageSwitch } from "./page-switch";
 import { useRoute } from "./route";
 import { ScoresPage } from "./scores-page";
 import { Sidebar } from "./sidebar/sidebar";
@@ -36,9 +37,12 @@ export function App() {
   return (
     <div className="app" data-menu={isMenuOpen || undefined}>
       <Sidebar route={route} version={version} showsTests={showsTests} onChange={refresh} />
-      <button type="button" className="menu-button" aria-expanded={isMenuOpen} onClick={() => setIsMenuOpen(!isMenuOpen)}>
-        {isMenuOpen ? "Close" : "Menu"}
-      </button>
+      <header className="top-bar">
+        <button type="button" className="menu-button" aria-expanded={isMenuOpen} onClick={() => setIsMenuOpen(!isMenuOpen)}>
+          {isMenuOpen ? "Close" : "Menu"}
+        </button>
+        <PageSwitch route={route} />
+      </header>
       <main className="page">{openPage()}</main>
     </div>
   );

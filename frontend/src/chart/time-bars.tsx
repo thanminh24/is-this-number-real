@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { compact, dayName, full } from "../words";
+import { ChartFrame } from "./chart-frame";
 import { isAsked, type TimeChart } from "./find-chart";
 import { findTicks } from "./ticks";
 
@@ -10,13 +11,12 @@ const WIDEST_BAR = 44;
 const CORNER = 4;
 const GAP = 2;
 const MOST_LABELS = 6;
-const MOST_BARS = 90;
 const LABEL_WIDTH = 40;
 
-type Props = { chart: TimeChart; asked: string | null; odd?: Set<string> };
+type Props = { chart: TimeChart; asked: string | null; odd?: Set<string>; isLine?: boolean; menu?: ReactNode };
 
-/** Bars, or a line when there are many points. Odd dates are marked. */
-export function TimeBars({ chart, asked, odd }: Props) {
+/** Bars or a line over time. Odd dates are marked. */
+export function TimeBars({ chart, asked, odd, isLine, menu }: Props) {
   const { points } = chart;
   const [pointed, setPointed] = useState<number | null>(null);
   const highest = Math.max(0, ...points.map((point) => point.value));
@@ -31,15 +31,10 @@ export function TimeBars({ chart, asked, odd }: Props) {
   const labelEvery = Math.ceil(points.length / MOST_LABELS);
   const marked = points.findIndex((point) => isAsked(chart, point.date, asked));
   const shown = points[pointed ?? (chart.isWeekly ? marked : -1)];
-  const isLine = points.length > MOST_BARS;
   const when = chart.isWeekly ? "Week of " : "";
 
   return (
-    <figure className="chart" data-plain={(marked < 0 && !odd) || undefined}>
-      <figcaption>
-        <strong>{titleOf(chart)}</strong>
-        <span className="numbers">{shown ? `${when}${dayName(shown.date)}: ${full(shown.value)}` : ""}</span>
-      </figcaption>
+    <ChartFrame title={titleOf(chart)} menu={menu} isPlain={marked < 0 && !odd} shown={shown ? `${when}${dayName(shown.date)}: ${full(shown.value)}` : null}>
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`${chart.name}, ${points.length} values`} onMouseLeave={() => setPointed(null)}>
         {ticks.map((tick) => (
           <g key={tick}>
@@ -56,14 +51,14 @@ export function TimeBars({ chart, asked, odd }: Props) {
           </g>
         ))}
         {isLine && <polyline className="line" points={points.map((point, place) => `${middle(place)},${y(point.value)}`).join(" ")} />}
-        {isLine && points.map((point, place) => odd?.has(point.date) && (
+        {isLine && points.map((point, place) => (odd?.has(point.date) || isAsked(chart, point.date, asked)) && (
           <circle key={point.date} className="dot" cx={middle(place)} cy={y(point.value)} r={4} />
         ))}
         {chart.isWeekly && marked >= 0 && slot >= LABEL_WIDTH && (
           <text className="value" x={middle(marked)} y={y(Math.max(0, points[marked].value)) - 7} textAnchor="middle">{compact(points[marked].value)}</text>
         )}
       </svg>
-    </figure>
+    </ChartFrame>
   );
 }
 
