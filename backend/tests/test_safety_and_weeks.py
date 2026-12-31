@@ -17,6 +17,7 @@ from evals.safety.attacks import (
 from evals.safety.part import SafetyCases
 from evals.weeks.part import RealWeeks
 
+HALF = 0.5
 CASE = Case(
     "abc123",
     "price_rise",
@@ -75,4 +76,5 @@ def test_weeks_count_a_verdict_that_changes() -> None:
         }
         for name, verdict in (("a", "data"), ("a", "normal"), ("b", "data"))
     ]
-    assert RealWeeks().summarize(entries)["same_verdict_every_time"] == 0.5
+    total = RealWeeks().summarize(entries)
+    assert total["same_verdict_every_time"] == HALF
