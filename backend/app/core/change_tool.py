@@ -1,5 +1,6 @@
 """The tool that measures a weekly change and writes it in plain words."""
 
+import re
 from datetime import date, timedelta
 
 from app.company.company_file import Company, Metric
@@ -15,12 +16,18 @@ from app.core.changes import (
     read_weeks,
 )
 from app.core.odd_days import read_days, weigh_days
+from app.core.run import Run
 from app.core.tools import Tool, ToolError
 
 DESCRIPTION = """\
 Measure one weekly change: the weekly totals, the usual range, whether the \
 change is inside it, and the parts that moved most. Always use this first."""
 WHOLE = "all"
+PERCENT = 100
+TOOL_NAME = "measure_change"
+WRITTEN_CHANGE = re.compile(
+    r"^Change against the week before: ([+-][\d.]+)%", re.MULTILINE
+)
 
 
 def scope_properties(company: Company) -> dict:
@@ -92,6 +99,22 @@ def write_change(change: Change | None) -> str:
     )
 
 
+def find_measured_change(run: Run) -> float | None:
+    """Return the change that was measured first, which the question is about.
+
+    Args:
+        run: The run whose results are read.
+
+    Returns:
+        The change, so 0.2 means 20% more. None when nothing was measured.
+    """
+    for item in run.evidence.values():
+        found = WRITTEN_CHANGE.search(item.result)
+        if item.tool == TOOL_NAME and found:
+            return float(found[1]) / PERCENT
+    return None
+
+
 def write_metric(totals: dict[date, float], scope: Scope) -> str:
     """Show how another number moved, such as order lines beside sales."""
     before = totals.get(scope.week - ONE_WEEK, 0)
@@ -151,9 +174,5 @@ def change_tool(company: Company, database: Database) -> Tool:
             raise ToolError(f"The database says: {error}") from None
 
     return Tool(
-        "measure_change",
-        DESCRIPTION,
-        scope_properties(company),
-        run,
-        is_source=True,
+        TOOL_NAME, DESCRIPTION, scope_properties(company), run, is_source=True
     )

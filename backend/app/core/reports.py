@@ -1,5 +1,7 @@
 """The kinds of final answer, and the checks before one is accepted."""
 
+from app.core.causes import fits_direction
+from app.core.change_tool import find_measured_change
 from app.core.run import Run, TaskRun
 from app.core.tools import Tool, ToolError
 
@@ -20,6 +22,7 @@ CAUSES = (
     "none",
     "unknown",
 )
+NO_CAUSE = "the verdict is not_enough_evidence with the cause unknown."
 CAUSE_WITHOUT_ALARM = {"normal": "none", "not_enough_evidence": "unknown"}
 TEXT = {"type": "string"}
 NO_CHART = "none"
@@ -95,7 +98,25 @@ def check_verdict(verdict: str, cause: str) -> None:
     if fixed_cause and cause != fixed_cause:
         raise ToolError(f"With {verdict}, the cause must be {fixed_cause}.")
     if not fixed_cause and cause in CAUSE_WITHOUT_ALARM.values():
-        raise ToolError(f"With {verdict}, name a real cause.")
+        raise ToolError(
+            f"With {verdict}, name the cause that the proof shows. When"
+            f" nothing shows a cause, {NO_CAUSE}"
+        )
+
+
+def check_direction(cause: str, change: float | None) -> None:
+    """Refuse a cause that can only lower a number when the number rose.
+
+    Raises:
+        ToolError: The cause and the change contradict each other.
+    """
+    if change is None or fits_direction(cause, change):
+        return
+    raise ToolError(
+        f"The number rose by {change:.1%}, but {cause} can only lower it."
+        " Name another cause only if the proof shows it. When nothing shows a"
+        f" cause, {NO_CAUSE}"
+    )
 
 
 def explanation_tool(run: Run) -> Tool:
@@ -104,6 +125,7 @@ def explanation_tool(run: Run) -> Tool:
     def submit(arguments: dict) -> str:
         check_claims(arguments["claims"], run)
         check_verdict(arguments["verdict"], arguments["cause"])
+        check_direction(arguments["cause"], find_measured_change(run))
         return "Accepted"
 
     properties = {

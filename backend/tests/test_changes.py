@@ -5,11 +5,14 @@ from datetime import date, timedelta
 
 import pytest
 from conftest import BikeCompany, connect_as_owner
+from scripted_model import ScriptedModel
 
 from app.company.company_file import Company, Metric
 from app.company.database import Database
-from app.core.change_tool import change_tool
-from app.core.changes import compare_weeks, percentile
+from app.core.change_tool import change_tool, find_measured_change, write_change
+from app.core.changes import Change, compare_weeks, percentile
+from app.core.reports import check_direction
+from app.core.run import Run
 from app.core.tools import Tool, ToolError
 
 FIRST = date(2025, 1, 6)
@@ -138,3 +141,14 @@ def test_a_date_column_may_be_called_day(
     text = tool.run(WHOLE | {"metric": "sold", "week": "2025-03-10"})
     assert "OUTSIDE" in text
     assert "Unusual day: Tue 2025-03-11 has 0 rows, usually 1." in text
+
+
+def test_a_rise_cannot_come_from_a_store_that_stopped() -> None:
+    run = Run(ScriptedModel())
+    text = write_change(Change(0.175, -0.1, 0.12))
+    run.keep("lead", "measure_change", {}, text)
+    assert find_measured_change(run) == pytest.approx(0.175)
+    with pytest.raises(ToolError, match="can only lower it"):
+        check_direction("customer_stopped", find_measured_change(run))
+    check_direction("price_change", find_measured_change(run))
+    check_direction("customer_stopped", None)
