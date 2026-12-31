@@ -22,7 +22,7 @@
 .one-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 8px 10px 8px 14px; }
 .one-row textarea { padding: 6px; }
 .one-row .problem { grid-column: 1 / -1; }
-.composer:focus-within { border-color: var(--muted); }
+.composer:focus-within { border-color: var(--accent); }
 .composer textarea { padding: 4px 8px 10px; border: 0; outline: 0; font-size: var(--reading); resize: none; field-sizing: content; max-height: 200px; }
 .composer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .composer-row button, .composer-row select { border-color: var(--line); border-radius: 16px; }

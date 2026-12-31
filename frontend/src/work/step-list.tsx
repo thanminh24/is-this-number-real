@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { PlainText } from "../answer/plain-text";
 import { ResultText } from "../answer/result-text";
-import { isQuery, requestText, toolName } from "../words";
+import { describeMeasurement, isMeasurement, isQuery, requestText, toolName } from "../words";
 import { describeAction, type Action } from "./actions";
 
 type Props = { actions: Action[]; isMoving: boolean; marked: string | null };
@@ -53,9 +53,10 @@ function StepBody({ action: { step, outcome } }: { action: Action }) {
   if (isQuery(step.tool)) return outcome?.text ? <ResultText text={outcome.text} /> : null;
   const told = step.arguments?.claims ?? step.arguments?.findings;
   if (Array.isArray(told)) return <PlainText text={listFacts(step.arguments!, told)} />;
+  const asked = isMeasurement(step.tool) && step.arguments ? describeMeasurement(step.arguments) : requestText(step.arguments);
   return (
     <>
-      <PlainText text={step.text ?? requestText(step.arguments)} />
+      <PlainText text={step.text ?? asked} />
       {outcome?.text && (step.tool?.startsWith("ask_") ? <PlainText text={outcome.text} /> : <ResultText text={outcome.text} />)}
     </>
   );

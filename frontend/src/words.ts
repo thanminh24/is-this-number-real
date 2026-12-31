@@ -62,7 +62,8 @@ export const isMeasurement = (tool = "") => ["measure_change", "check_days"].inc
 /** Say what was measured, such as "sales, county POLK, week of 17 November 2025". */
 export function describeMeasurement(request: Record<string, unknown>): string {
   const { metric, column, value, week } = request;
-  const part = column === "all" ? "" : `, ${column} ${value}`;
+  const isNamed = String(value).toLowerCase().startsWith(String(column));
+  const part = column === "all" ? "" : `, ${isNamed ? value : `${column} ${value}`}`;
   return `${plain(String(metric)).toLowerCase()}${part}, week of ${dayName(String(week))}`;
 }
 
