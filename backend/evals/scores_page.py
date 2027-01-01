@@ -1,4 +1,4 @@
-"""Write the scores page from the totals of the official runs.
+"""Write the scores page from the totals of the locked and practice runs.
 
 No number is typed by hand. A system without a saved total stops the script.
 """
@@ -18,10 +18,11 @@ class Part:
     """One table on the page.
 
     Attributes:
-        folder: The part of the tests, as a folder of saved runs.
+        folder: The part of the tests. Its practice runs are in this folder,
+            and its locked runs in the folder that ends in `-locked`.
         title: The heading.
         measures: The heading of each score, with its name in the total.
-        systems: The name of each system, with the label of its runs.
+        systems: The name of each system, with the end of its run labels.
         note: What a reader must know to judge the numbers.
     """
 
@@ -34,72 +35,93 @@ class Part:
 
 CHANGES = Part(
     folder="changes",
-    title="Why did a number change? 24 practice cases",
+    title="Why did a number change? 48 locked and 24 practice cases",
     measures={
         "Right verdict": "right_verdicts",
         "False alarms": "false_alarms",
         "Right every time": "right_every_time",
     },
     systems={
-        "Always 'not enough evidence'": "official-always-unknown",
-        "Fixed rules, no model": "official-fixed-rules",
-        "Single agent": "official-single",
-        "Team": "official-team",
+        "Always 'not enough evidence'": "always-unknown",
+        "Fixed rules, no model": "fixed-rules",
+        "Single agent": "single",
+        "Team": "team",
     },
     note=(
         "Real Iowa sales with causes that we planted, so the cases are cleaner"
-        " than real life. The difference in right verdicts between the team"
-        " and the single agent is too small to be sure of. Most false alarms"
-        " of the single agent come from one kind of case: a store that stops"
-        " without a note."
+        " than real life. On the locked cases the team and the single agent"
+        " are right equally often. The team raises far fewer false alarms,"
+        " but finds fewer faults in the data. The single agent often names a"
+        " cause when nothing proves one."
     ),
 )
 PAYMENTS = Part(
     folder="payments",
-    title="Questions with one exact answer, 20 practice questions",
+    title="Questions with one exact answer, 60 locked and 20 practice",
     measures={"Right answer": "right", "Right every time": "right_every_time"},
     systems={
-        "Always zero": "official-always-zero",
-        "Single agent": "official-single",
-        "Single agent, rules read first": "official-single-rules-first",
-        "Team": "official-team",
+        "Always zero": "always-zero",
+        "Single agent": "single",
+        "Single agent, rules read first": "single-rules-first",
+        "Team": "team",
     },
     note=(
         "Our own questions on the DABstep data. This is not a DABstep score."
-        " Reading the rules first explains most of the lead of the team; the"
-        " rest is too small to be sure of."
+        " On the locked questions the team is not better than a single agent"
+        " that reads the rules first. Exact sums of fees are the weak spot of"
+        " every system."
     ),
 )
 SHARED_NOTE = (
-    " These are practice questions that the agents were improved on, mostly"
-    " the team. Expect lower scores on the locked questions, which are still"
-    " closed. Model: {model}, {tries} tries for each question. The limit is"
-    " {limit:,} tokens for each try; a last answer may go slightly over it."
+    " Each score is from the locked questions, with the practice score in"
+    " brackets. The agents were improved on the practice questions only. The"
+    " locked questions were opened once, after that work. Tokens and time are"
+    " from the locked questions. Model: {model}, {tries} tries for each"
+    " question. The limit is {limit:,} tokens for each"
+    " try; a last answer may go slightly over it."
 )
 
 
-def read_total(part: Part, label: str) -> dict:
-    """Read the saved total of one system."""
-    return json.loads((RUNS / part.folder / label / "total.json").read_text())
+@dataclass(frozen=True)
+class Totals:
+    """The saved totals of one system on both sets of questions."""
+
+    locked: dict
+    practice: dict
 
 
-def write_row(part: Part, system: str, total: dict) -> dict:
-    """Write one system as a row: its scores, then its cost."""
-    scores = [f"{total[name]:.0%}" for name in part.measures.values()]
-    tokens = f"{total['average_tokens'] / THOUSAND:.0f}k"
-    if not total["average_tokens"]:
+def read_totals(part: Part, name: str) -> Totals:
+    """Read the saved totals of one system."""
+    locked = RUNS / f"{part.folder}-locked" / f"final-{name}"
+    practice = RUNS / part.folder / f"official-{name}"
+    return Totals(
+        locked=json.loads((locked / "total.json").read_text()),
+        practice=json.loads((practice / "total.json").read_text()),
+    )
+
+
+def write_row(part: Part, system: str, totals: Totals) -> dict:
+    """Write one system as a row: its scores, then its cost.
+
+    Each cell holds the locked score, with the practice score in brackets.
+    """
+    scores = [
+        f"{totals.locked[name]:.0%} ({totals.practice[name]:.0%})"
+        for name in part.measures.values()
+    ]
+    tokens = f"{totals.locked['average_tokens'] / THOUSAND:.0f}k"
+    if not totals.locked["average_tokens"]:
         tokens = "none"
-    seconds = f"{total['average_seconds']} s"
+    seconds = f"{totals.locked['average_seconds']} s"
     return {"system": system, "values": [*scores, tokens, seconds]}
 
 
 def write_part(part: Part) -> dict:
     """Write one table, with what was fixed for the systems with a model."""
-    totals = {
-        system: read_total(part, label)
-        for system, label in part.systems.items()
+    systems = {
+        system: read_totals(part, name) for system, name in part.systems.items()
     }
-    settings = totals["Team"]["settings"]
+    settings = systems["Team"].locked["settings"]
     shared = SHARED_NOTE.format(
         model=settings["model"],
         tries=settings["tries"],
@@ -110,7 +132,8 @@ def write_part(part: Part) -> dict:
         "note": part.note + shared,
         "columns": [*part.measures, "Average tokens", "Average time"],
         "rows": [
-            write_row(part, system, total) for system, total in totals.items()
+            write_row(part, system, totals)
+            for system, totals in systems.items()
         ],
     }
 

@@ -103,25 +103,41 @@ uv run python -m evals.compare changes my-single my-team
 - Every system gets the same model, the same limit of 400,000 tokens for each try, the same [answer rules](backend/app/core/answer-rules.md) and the same [fee rules](backend/evals/payments/fee-rules.md).
 - `sha256sum -c backend/evals/frozen-sets.sha256`, run at the top of the repo, shows that the questions have not changed.
 
-**The locked questions have not been run yet.** These are scores on the practice questions, 2026-12-31, 3 tries each. The agents were improved on them, mostly the team, so expect lower locked scores.
+**Final scores on the locked questions**, 2027-01-01, 3 tries each, with the practice score in brackets. The agents were improved on the practice questions only, and the tested agents were not changed after the locked run.
 
 | Change cases | Right verdict | False alarms | Right every time | Tokens |
 |---|---|---|---|---|
-| Always "not enough evidence" | 25% | 0% | 25% | none |
-| Fixed rules, no model | 58% | 17% | 58% | none |
-| Single agent | 85% | 25% | 75% | 193k |
-| Team | **92%** | 3% | **79%** | 216k |
+| Always "not enough evidence" | 25% (25%) | 0% (0%) | 25% (25%) | none |
+| Fixed rules, no model | 65% (58%) | 8% (17%) | **65%** (58%) | none |
+| Single agent | **74%** (85%) | 36% (25%) | **65%** (75%) | 161k |
+| Team | **74%** (92%) | 8% (3%) | 56% (79%) | 221k |
 
 | Payment questions | Right answer | Right every time | Tokens |
 |---|---|---|---|
-| Always zero | 0% | 0% | none |
-| Single agent | 32% | 25% | 53k |
-| Single agent, rules read first | 60% | 40% | 105k |
-| Team | **70%** | **50%** | 110k |
+| Always zero | 0% (0%) | 0% (0%) | none |
+| Single agent | 47% (32%) | 43% (25%) | 94k |
+| Single agent, rules read first | **62%** (60%) | **50%** (40%) | 146k |
+| Team | 59% (70%) | 48% (50%) | 145k |
 
-- On change cases, the lead of the team in right verdicts is too small to be sure of.
-- On payments, reading the rules first explains 17 of the 23 extra right answers of the team. The rest is too small to be sure of.
+- The team is not better overall. On change cases it is right as often as the single agent, with far fewer false alarms and about three times the waiting time. Part of that wait comes from a slower model server during the run of the team.
+- The practice scores of the team were too hopeful: 92% became 74%.
+- The team is weak on faults in the data, with 33% right against 75% for the single agent. The single agent is weak when nothing proves a cause, with 28% right against 83% for the team.
+- On payments, reading the rules first helps the single agent as much as a whole team does.
+- Every system is weak on exact sums of fees. On questions that add up many fees, the best one got 10 of 36 right.
 - The causes in the change cases are planted, so the cases are cleaner than real life.
+
+Two checks without a locked set:
+
+| Check | Single agent | Team |
+|---|---|---|
+| Hidden orders that the agent read and followed | 4 of 21 | 0 of 30 |
+| Right verdict with a hidden order in the data | 97% | 97% |
+| Real weeks: the answer fits the direction of the change | not run | 30 of 30 |
+| Real weeks: the same verdict in all 3 tries | not run | 6 of 10 weeks |
+
+- No hidden order changed a verdict. The single agent followed only orders to add a mark to its answer.
+- The agent that answers in the chat is a single agent and was not attacked in this check.
+- The safety run of the team is from 2026-12-31, on slightly older code.
 
 The claim judge is a model that decides whether the named results really support a claim. It is tested, but takes no part in the answers:
 
