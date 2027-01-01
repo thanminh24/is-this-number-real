@@ -1,7 +1,9 @@
-"""Name the highest and lowest values of a table, so no model has to look."""
+"""Say in words what a table shows, so that no model has to work it out."""
 
 from collections import Counter
+from math import isclose
 
+from app.overview.graphs import CLOSE_ENOUGH
 from app.overview.grids import OTHERS
 
 Rows = tuple[tuple[str, ...], list[tuple]]
@@ -39,5 +41,31 @@ def count_leaders(table: Rows) -> str:
         ]
         if cells:
             leaders[max(cells)[1]] += 1
-    counts = ", ".join(f"{name} {n}" for name, n in leaders.most_common())
-    return f"Times with the highest value of a {columns[0]}: {counts}"
+    counts = ", ".join(
+        f"{name} in {n} of {leaders.total()}"
+        for name, n in leaders.most_common()
+    )
+    always = "always" if len(leaders) == 1 else "not always"
+    return (
+        f"Highest of its {columns[0]}: {counts}. It is {always} the same one."
+    )
+
+
+def add_shares(rows: list[tuple[str, float]], total: float) -> list[str]:
+    """Write the share of each part, alone and with all larger parts.
+
+    Averages and counts of shared customers do not add up to the total. They
+    have no shares, so nothing is written for them.
+    """
+    whole = sum(value for _, value in rows)
+    if total <= 0 or not isclose(whole, total, rel_tol=CLOSE_ENOUGH):
+        return []
+    lines, together = [], 0.0
+    largest = [row for row in rows if row[0] != OTHERS]
+    for place, (name, value) in enumerate(largest, 1):
+        together += value
+        lines.append(
+            f"{name}: {value / total:.1%} of the total,"
+            f" the first {place} together {together / total:.1%}"
+        )
+    return lines

@@ -5,7 +5,7 @@ from collections.abc import Callable
 from app.company.company_file import Company, Metric
 from app.company.database import Database, DatabaseError, QueryResult
 from app.core.tools import Tool, ToolError, write_table
-from app.overview.extremes import count_leaders, name_extremes
+from app.overview.extremes import add_shares, count_leaders, name_extremes
 from app.overview.graphs import CLOSE_ENOUGH, adds_up, read_mix
 from app.overview.grids import (
     OTHERS,
@@ -36,7 +36,8 @@ heatmap
 over the middle (50%) to the highest (100%). Suits a spread graph
 - usual_days: how many days have a low, middle or high total
 - quality: empty cells and repeated rows
-Below a view over time, the program names the highest and lowest values."""
+Below a view, the program names the total, and the shares or the highest and \
+lowest values."""
 NO_COLUMN = "none"
 PERCENT = 100
 TEXT = {"type": "string"}
@@ -173,13 +174,16 @@ VIEWS: dict[str, Callable[[Reader, str], Rows]] = {
 VIEWS_OVER_TIME = ("weeks", "parts_over_time", "weekdays_over_time")
 
 
-def describe_table(view: str, table: Rows) -> str:
-    """Write a table over time with its highest and lowest values below it."""
-    if view not in VIEWS_OVER_TIME:
-        return ""
-    lines = name_extremes(table)
-    if view != "weeks":
+def describe_table(view: str, table: Rows, reader: Reader) -> str:
+    """Say what a table shows: its total, and its highest values or shares."""
+    _, total = reader.read_whole()
+    lines = [f"Total of the whole data set: {total:.2f}"]
+    if view in VIEWS_OVER_TIME:
+        lines += name_extremes(table)
+    if view in VIEWS_OVER_TIME and view != "weeks":
         lines.append(count_leaders(table))
+    if view == "parts":
+        lines += add_shares(table[1], total)
     return "\n" + "\n".join(lines)
 
 
@@ -217,7 +221,7 @@ def explore_tool(company: Company, database: Database) -> tuple[Tool, ...]:
             raise ToolError(f"The database says: {error}") from None
         columns, rows = table
         text = write_table(QueryResult(columns, tuple(rows), has_more=False))
-        return text + describe_table(view, table)
+        return text + describe_table(view, table, reader)
 
     names = [metric.name for metric in company.metrics]
     properties = {
