@@ -5,6 +5,7 @@ from collections.abc import Callable
 from app.company.company_file import Company, Metric
 from app.company.database import Database, DatabaseError, QueryResult
 from app.core.tools import Tool, ToolError, write_table
+from app.overview.extremes import count_leaders, name_extremes
 from app.overview.graphs import CLOSE_ENOUGH, adds_up, read_mix
 from app.overview.grids import (
     OTHERS,
@@ -34,7 +35,8 @@ heatmap
 - weekday_spread: how the totals of each weekday spread, from the lowest (0%) \
 over the middle (50%) to the highest (100%). Suits a spread graph
 - usual_days: how many days have a low, middle or high total
-- quality: empty cells and repeated rows"""
+- quality: empty cells and repeated rows
+Below a view over time, the program names the highest and lowest values."""
 NO_COLUMN = "none"
 PERCENT = 100
 TEXT = {"type": "string"}
@@ -168,6 +170,17 @@ VIEWS: dict[str, Callable[[Reader, str], Rows]] = {
     "usual_days": show_usual_days,
     "quality": show_quality,
 }
+VIEWS_OVER_TIME = ("weeks", "parts_over_time", "weekdays_over_time")
+
+
+def describe_table(view: str, table: Rows) -> str:
+    """Write a table over time with its highest and lowest values below it."""
+    if view not in VIEWS_OVER_TIME:
+        return ""
+    lines = name_extremes(table)
+    if view != "weeks":
+        lines.append(count_leaders(table))
+    return "\n" + "\n".join(lines)
 
 
 def find_metric(company: Company, name: str) -> Metric:
@@ -199,10 +212,12 @@ def explore_tool(company: Company, database: Database) -> tuple[Tool, ...]:
         metric = find_metric(company, arguments["metric"])
         reader = Reader(database, metric)
         try:
-            columns, rows = VIEWS[view](reader, str(arguments["column"]))
+            table = VIEWS[view](reader, str(arguments["column"]))
         except DatabaseError as error:
             raise ToolError(f"The database says: {error}") from None
-        return write_table(QueryResult(columns, tuple(rows), has_more=False))
+        columns, rows = table
+        text = write_table(QueryResult(columns, tuple(rows), has_more=False))
+        return text + describe_table(view, table)
 
     names = [metric.name for metric in company.metrics]
     properties = {
