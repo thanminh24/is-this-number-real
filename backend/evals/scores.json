@@ -1,8 +1,8 @@
 {
   "parts": [
     {
-      "title": "Why did a number change? 24 practice cases",
-      "note": "Real Iowa sales with causes that we planted, so the cases are cleaner than real life. The difference in right verdicts between the team and the single agent is too small to be sure of. Most false alarms of the single agent come from one kind of case: a store that stops without a note. These are practice questions that the agents were improved on, mostly the team. Expect lower scores on the locked questions, which are still closed. Model: nvidia/nemotron-3-ultra-550b-a55b, 3 tries for each question. The limit is 400,000 tokens for each try; a last answer may go slightly over it.",
+      "title": "Why did a number change? 48 locked and 24 practice cases",
+      "note": "Real Iowa sales with causes that we planted, so the cases are cleaner than real life. On the locked cases the team and the single agent are right equally often. The team raises far fewer false alarms, but finds fewer faults in the data. The single agent often names a cause when nothing proves one. Each score is from the locked questions, with the practice score in brackets. The agents were improved on the practice questions only. The locked questions were opened once, after that work. Tokens and time are from the locked questions. Model: nvidia/nemotron-3-ultra-550b-a55b, 3 tries for each question. The limit is 400,000 tokens for each try; a last answer may go slightly over it.",
       "columns": [
         "Right verdict",
         "False alarms",
@@ -14,9 +14,9 @@
         {
           "system": "Always 'not enough evidence'",
           "values": [
-            "25%",
-            "0%",
-            "25%",
+            "25% (25%)",
+            "0% (0%)",
+            "25% (25%)",
             "none",
             "0 s"
           ]
@@ -24,9 +24,9 @@
         {
           "system": "Fixed rules, no model",
           "values": [
-            "58%",
-            "17%",
-            "58%",
+            "65% (58%)",
+            "8% (17%)",
+            "65% (58%)",
             "none",
             "1 s"
           ]
@@ -34,28 +34,28 @@
         {
           "system": "Single agent",
           "values": [
-            "85%",
-            "25%",
-            "75%",
-            "193k",
-            "106 s"
+            "74% (85%)",
+            "36% (25%)",
+            "65% (75%)",
+            "161k",
+            "98 s"
           ]
         },
         {
           "system": "Team",
           "values": [
-            "92%",
-            "3%",
-            "79%",
-            "216k",
-            "188 s"
+            "74% (92%)",
+            "8% (3%)",
+            "56% (79%)",
+            "221k",
+            "292 s"
           ]
         }
       ]
     },
     {
-      "title": "Questions with one exact answer, 20 practice questions",
-      "note": "Our own questions on the DABstep data. This is not a DABstep score. Reading the rules first explains most of the lead of the team; the rest is too small to be sure of. These are practice questions that the agents were improved on, mostly the team. Expect lower scores on the locked questions, which are still closed. Model: nvidia/nemotron-3-ultra-550b-a55b, 3 tries for each question. The limit is 400,000 tokens for each try; a last answer may go slightly over it.",
+      "title": "Questions with one exact answer, 60 locked and 20 practice",
+      "note": "Our own questions on the DABstep data. This is not a DABstep score. On the locked questions the team is not better than a single agent that reads the rules first. Exact sums of fees are the weak spot of every system. Each score is from the locked questions, with the practice score in brackets. The agents were improved on the practice questions only. The locked questions were opened once, after that work. Tokens and time are from the locked questions. Model: nvidia/nemotron-3-ultra-550b-a55b, 3 tries for each question. The limit is 400,000 tokens for each try; a last answer may go slightly over it.",
       "columns": [
         "Right answer",
         "Right every time",
@@ -66,8 +66,8 @@
         {
           "system": "Always zero",
           "values": [
-            "0%",
-            "0%",
+            "0% (0%)",
+            "0% (0%)",
             "none",
             "0 s"
           ]
@@ -75,28 +75,28 @@
         {
           "system": "Single agent",
           "values": [
-            "32%",
-            "25%",
-            "53k",
-            "43 s"
+            "47% (32%)",
+            "43% (25%)",
+            "94k",
+            "52 s"
           ]
         },
         {
           "system": "Single agent, rules read first",
           "values": [
-            "60%",
-            "40%",
-            "105k",
-            "92 s"
+            "62% (60%)",
+            "50% (40%)",
+            "146k",
+            "105 s"
           ]
         },
         {
           "system": "Team",
           "values": [
-            "70%",
-            "50%",
-            "110k",
-            "102 s"
+            "59% (70%)",
+            "48% (50%)",
+            "145k",
+            "118 s"
           ]
         }
       ]
