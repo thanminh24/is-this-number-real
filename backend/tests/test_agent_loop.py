@@ -8,13 +8,8 @@ from conftest import BikeCompany, connect_as_owner
 from scripted_model import ScriptedModel, reply_with
 
 from app.core.documents import DocumentFolder
-from app.core.loop import (
-    CUT_SHORT,
-    MOST_FAILED_STEPS,
-    Agent,
-    AgentError,
-    run_agent,
-)
+from app.core.engine import run_agent
+from app.core.loop import CUT_SHORT, MOST_FAILED_STEPS, Agent, AgentError
 from app.core.reports import check_claims, check_verdict, explanation_tool
 from app.core.run import Run
 from app.core.tools import (
@@ -43,6 +38,7 @@ def work(model: ScriptedModel, token_limit: int = 10_000) -> tuple[dict, Run]:
     return run_agent(agent, "Why?", run), run
 
 
+@pytest.mark.usefixtures("engine")
 def test_returns_the_report_and_keeps_the_evidence() -> None:
     model = ScriptedModel(
         reply_with(("echo", {"word": "closed"})),
@@ -56,6 +52,7 @@ def test_returns_the_report_and_keeps_the_evidence() -> None:
     assert run.share_used == pytest.approx(0.02)
 
 
+@pytest.mark.usefixtures("engine")
 def test_a_claim_with_invented_evidence_goes_back_to_the_agent() -> None:
     model = ScriptedModel(
         reply_with(("submit_report", UNPROVEN)),
@@ -67,6 +64,7 @@ def test_a_claim_with_invented_evidence_goes_back_to_the_agent() -> None:
     assert "No such evidence: E9" in model.requests[1][0][-1]["content"]
 
 
+@pytest.mark.usefixtures("engine")
 def test_bad_calls_become_messages_not_crashes() -> None:
     model = ScriptedModel(
         reply_with(("no_such_tool", {}), ("echo", {})),
@@ -83,6 +81,7 @@ def test_bad_calls_become_messages_not_crashes() -> None:
     ]
 
 
+@pytest.mark.usefixtures("engine")
 def test_a_list_sent_as_text_is_unpacked() -> None:
     as_text = REPORT | {"claims": json.dumps(REPORT["claims"])}
     model = ScriptedModel(
@@ -93,6 +92,7 @@ def test_a_list_sent_as_text_is_unpacked() -> None:
     assert report == REPORT
 
 
+@pytest.mark.usefixtures("engine")
 @pytest.mark.parametrize("last", ["}", "", "]", "}]"])
 def test_a_report_packed_inside_its_own_list_is_unpacked(last: str) -> None:
     """Models often close the packed text with the wrong bracket."""
@@ -113,6 +113,7 @@ def test_an_argument_in_its_own_place_wins_over_a_packed_one() -> None:
     assert given["verdict"] == REPORT["verdict"]
 
 
+@pytest.mark.usefixtures("engine")
 def test_near_the_limit_only_the_finish_tool_is_left() -> None:
     model = ScriptedModel(
         reply_with(("echo", {"word": "closed"})),
@@ -122,6 +123,7 @@ def test_near_the_limit_only_the_finish_tool_is_left() -> None:
     assert model.requests[1][1] == ["submit_report"]
 
 
+@pytest.mark.usefixtures("engine")
 def test_the_same_failure_again_and_again_ends_the_work() -> None:
     bad = reply_with(("echo", {}))
     model = ScriptedModel(
@@ -134,6 +136,7 @@ def test_the_same_failure_again_and_again_ends_the_work() -> None:
     assert model.requests[-1][1] == ["submit_report"]
 
 
+@pytest.mark.usefixtures("engine")
 def test_the_same_call_again_and_again_cuts_the_work_short() -> None:
     same = reply_with(("echo", {"word": "closed"}))
     done = reply_with(("submit_report", REPORT))
@@ -147,6 +150,7 @@ def test_the_same_call_again_and_again_cuts_the_work_short() -> None:
     assert model.requests[3][1] == ["submit_report"]
 
 
+@pytest.mark.usefixtures("engine")
 def test_different_calls_are_never_cut_short() -> None:
     words = ("a", "b", "c", "d")
     calls = [reply_with(("echo", {"word": word})) for word in words]
@@ -158,6 +162,7 @@ def test_different_calls_are_never_cut_short() -> None:
     assert run_agent(agent, "Why?", run) == REPORT
 
 
+@pytest.mark.usefixtures("engine")
 def test_gives_up_when_no_report_is_acceptable() -> None:
     model = ScriptedModel(
         *[reply_with(("submit_report", UNPROVEN)) for _ in range(4)]

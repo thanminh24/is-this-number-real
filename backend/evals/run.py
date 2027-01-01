@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.agents import lead, single
+from app.core.engine import read_engine
 from app.core.loop import AgentError
 from app.core.run import DEFAULT_TOKEN_LIMIT, Run
 from app.core.model_client import ModelClient, ModelError
@@ -27,7 +28,7 @@ from evals.parts import MEASURES, Part, System, Task, average, right_every_time
 from evals.versions import check_locked_run, find_versions
 
 AT_ONCE = 4
-FIXED = ("system", "model", "code", "scorer")
+FIXED = ("system", "engine", "model", "code", "scorer")
 PARTS = {
     "changes": ChangeCases(),
     "changes-locked": ChangeCases("locked"),
@@ -169,6 +170,7 @@ def describe_settings(chosen: argparse.Namespace, model: str) -> dict:
     """List what was fixed, so a score is never shown without it."""
     return {
         "system": chosen.system,
+        "engine": read_engine(),
         "model": model,
         "tries": chosen.times,
         "only": chosen.only,

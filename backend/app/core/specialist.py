@@ -3,7 +3,8 @@
 from dataclasses import dataclass
 
 from app.core.briefing import SHARED_RULES
-from app.core.loop import Agent, AgentError, run_agent
+from app.core.engine import run_agent
+from app.core.loop import Agent, AgentError
 from app.core.reports import findings_tool
 from app.core.run import Run, TaskRun
 from app.core.tools import Tool, ToolError

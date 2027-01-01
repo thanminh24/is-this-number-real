@@ -1,7 +1,8 @@
 """Finds out what a person wants before any other agent works."""
 
 from app.core.briefing import describe_company
-from app.core.loop import Agent, run_agent
+from app.core.engine import run_agent
+from app.core.loop import Agent
 from app.core.run import Run
 from app.core.sources import Sources
 from app.core.tools import Tool, ToolError

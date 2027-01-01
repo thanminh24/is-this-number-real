@@ -11,6 +11,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from psycopg.conninfo import make_conninfo
 
+from app.core.engine import ENGINE_CHOICE, ENGINES
+
 LOCAL_OWNER = "postgresql://owner:local-only@127.0.0.1:5440/company"
 OWNER_ADDRESS = os.environ.get("TEST_DATABASE_URL", LOCAL_OWNER)
 IS_CI = "CI" in os.environ
@@ -64,3 +66,12 @@ def bike_company() -> Iterator[BikeCompany]:
 def open_page(app: FastAPI) -> TestClient:
     """Open the server under the address that the real page uses."""
     return TestClient(app, base_url="http://127.0.0.1")
+
+
+@pytest.fixture(params=ENGINES)
+def engine(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> str:
+    """Run the test once on the plain loop and once on LangGraph."""
+    monkeypatch.setenv(ENGINE_CHOICE, request.param)
+    return request.param

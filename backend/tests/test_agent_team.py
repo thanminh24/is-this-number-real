@@ -15,6 +15,8 @@ from app.company.database import Database
 from evals.parts import View
 from evals.payments.rules_first import answer_with_rules
 
+pytestmark = pytest.mark.usefixtures("engine")
+
 COUNT = {"query": 'SELECT count(*) AS rides FROM "Rides"'}
 FACT = {"text": "There are 120 rides.", "evidence": ["E1"]}
 FINDINGS = {"findings": [FACT], "not_found": "Why."}

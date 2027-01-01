@@ -6,7 +6,8 @@ from app.core.briefing import (
     SHARED_RULES,
     describe_company,
 )
-from app.core.loop import CUT_SHORT, Agent, run_agent
+from app.core.engine import run_agent
+from app.core.loop import CUT_SHORT, Agent
 from app.core.reports import answer_tool, explanation_tool, reply_tool
 from app.core.run import Run
 from app.core.sources import Sources, measure_tool, source_tools

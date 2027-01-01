@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.company.uploads import Uploads
+from app.core.engine import read_engine
 from app.server.claim_marks import ClaimMarks, add_claim_marks
 from app.server.live import Asked, LiveRunner, NotReadyError
 from app.server.overview_api import add_overview
@@ -201,4 +202,5 @@ def main() -> None:
         help="Also show the scores and the failed test runs",
     )
     folders = Folders(tests=parser.parse_args().with_tests)
+    read_engine()
     uvicorn.run(create_app(folders), host=HOST, port=PORT)

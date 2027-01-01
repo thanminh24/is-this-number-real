@@ -146,19 +146,48 @@ def take_step(
     Returns:
         The answer when the finish call was accepted, or None.
     """
-    offered = {tool.name: tool for tool in (*tools, agent.finish)}
-    schemas = [tool.schema for tool in offered.values()]
-    reply = run.ask_model(agent.name, messages, schemas)
+    reply = ask_once(agent, messages, run, tools)
     messages.append(clean_message(reply))
+    results, answer = answer_calls(agent, reply, run, tools)
+    messages.extend(results)
+    return answer
+
+
+def ask_once(
+    agent: Agent,
+    messages: list[dict],
+    run: Run | TaskRun,
+    tools: tuple[Tool, ...],
+) -> ModelReply:
+    """Ask the model, and offer these tools and the one that finishes."""
+    schemas = [tool.schema for tool in (*tools, agent.finish)]
+    return run.ask_model(agent.name, messages, schemas)
+
+
+def answer_calls(
+    agent: Agent, reply: ModelReply, run: Run | TaskRun, tools: tuple[Tool, ...]
+) -> tuple[list[dict], dict | None]:
+    """Run every call of a reply, several at the same time.
+
+    Args:
+        agent: Who called.
+        reply: What the model sent.
+        run: Where steps and evidence are recorded.
+        tools: The tools that were offered, besides the one that finishes.
+
+    Returns:
+        The messages for the model, and the answer if one was accepted.
+    """
     if not reply.tool_calls:
-        messages.append(user_message(USE_A_TOOL, agent))
-        return None
+        return [user_message(USE_A_TOOL, agent)], None
+    offered = {tool.name: tool for tool in (*tools, agent.finish)}
 
     def do_call(call: ToolCall) -> tuple[str, dict | None]:
         return run_call(agent, call, offered.get(call.name), run)
 
     with ThreadPoolExecutor(CALLS_AT_ONCE) as pool:
         results = list(pool.map(do_call, reply.tool_calls))
+    messages = []
     answer = None
     for call, (text, given) in zip(reply.tool_calls, results, strict=True):
         messages.append(
@@ -166,7 +195,7 @@ def take_step(
         )
         if call.name == agent.finish.name and answer is None:
             answer = given
-    return answer
+    return messages, answer
 
 
 def run_call(

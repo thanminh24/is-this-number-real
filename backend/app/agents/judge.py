@@ -2,7 +2,8 @@
 
 import json
 
-from app.core.loop import Agent, run_agent
+from app.core.engine import run_agent
+from app.core.loop import Agent
 from app.core.run import Evidence, Run
 from app.core.tools import Tool, ToolError
 

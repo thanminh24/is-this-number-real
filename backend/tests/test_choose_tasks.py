@@ -24,11 +24,19 @@ def test_a_wrong_name_stops_the_run() -> None:
 
 
 def test_a_label_keeps_to_one_system_and_version(tmp_path: Path) -> None:
-    settings = {"system": "team", "model": "m", "code": "a", "scorer": "b"}
+    settings = {
+        "system": "team",
+        "engine": "loop",
+        "model": "m",
+        "code": "a",
+        "scorer": "b",
+    }
     check_label(tmp_path, settings)
     check_label(tmp_path, settings | {"tries": 3})
     with pytest.raises(SystemExit, match="another system, code"):
         check_label(tmp_path, settings | {"system": "single", "code": "c"})
+    with pytest.raises(SystemExit, match="another engine"):
+        check_label(tmp_path, settings | {"engine": "langgraph"})
 
 
 def test_every_part_has_systems_and_a_measure() -> None:

@@ -8,7 +8,8 @@ from dataclasses import replace
 
 from app.agents import data_analyst, data_checker, researcher
 from app.core.briefing import LONG_LISTS, RULES_FILE, describe_company
-from app.core.loop import Agent, run_agent
+from app.core.engine import run_agent
+from app.core.loop import Agent
 from app.core.reports import answer_tool, explanation_tool, reply_tool
 from app.core.run import Run
 from app.core.sources import Sources, measure_tool
