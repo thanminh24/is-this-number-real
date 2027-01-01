@@ -10,6 +10,7 @@ from app.core.loop import Agent, run_agent
 from app.core.reports import answer_tool, explanation_tool, reply_tool
 from app.core.run import Run
 from app.core.sources import Sources, measure_tool, source_tools
+from app.core.wrong_names import check_names
 from app.overview.tool import explore_tool
 
 NAME = "analyst"
@@ -122,6 +123,7 @@ def reply(question: str, sources: Sources, run: Run) -> dict:
     company = describe_company(sources.company, sources.analyst)
     instructions = f"{REPLY}\n{SHARED_RULES}\n{LONG_LISTS}\n\n{company}"
     explore = explore_tool(sources.company, sources.analyst)
-    tools = (*explore, *source_tools(sources))
+    query, *others = source_tools(sources)
+    tools = (*explore, check_names(query, sources.analyst), *others)
     agent = Agent(NAME, instructions, tools, reply_tool(run))
     return run_agent(agent, question, run)

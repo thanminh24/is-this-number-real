@@ -11,6 +11,8 @@ STATEMENT_TIMEOUT = "20s"
 CONNECT_TIMEOUT_SECONDS = 10
 MAX_ROWS = 50
 SAMPLE_ROWS = 200_000
+SHORTEST_NAME = 3
+MOST_CLOSE = 5
 MOST_VALUES, LONGEST_VALUE = 8, 40
 
 COLUMNS_QUERY = """
@@ -36,6 +38,21 @@ CASE WHEN count(DISTINCT {column}) <= {most} AND max(length({column})) <= {long}
     THEN array_agg(DISTINCT {column}::text) FILTER (WHERE {column} <> '') END
 """
 
+CLOSE_QUERY = """
+WITH names AS MATERIALIZED (
+    SELECT DISTINCT {column}::text AS name FROM {table}
+), plain AS MATERIALIZED (
+    SELECT name,
+        regexp_replace(lower(name), '[^[:alnum:]]', '', 'g') AS letters,
+        regexp_replace(lower(%(value)s), '[^[:alnum:]]', '', 'g') AS wanted
+    FROM names
+)
+SELECT name FROM plain
+WHERE wanted <> '' AND (position(wanted IN letters) > 0
+    OR (length(letters) >= {short} AND position(letters IN wanted) > 0))
+ORDER BY name <> %(value)s, abs(length(letters) - length(wanted)), name
+LIMIT {most}
+"""
 WRITE_ACCESS_QUERY = """
 SELECT r.rolsuper OR has_schema_privilege(%(schema)s, 'CREATE') OR EXISTS (
     SELECT 1 FROM pg_class c
@@ -174,6 +191,24 @@ class Database:
             table=sql.Identifier(table), rows=sql.Literal(SAMPLE_ROWS + 1)
         )
         return self.query(statement.as_string()).rows[0][0] > SAMPLE_ROWS
+
+    def find_close(self, table: str, column: str, value: str) -> list[str]:
+        """Return values that hold a text or are part of it, closest first.
+
+        Args:
+            table: The name of a readable table.
+            column: One of its text columns.
+            value: The text to look for. Only its letters and digits count,
+                and small and large letters are equal.
+        """
+        statement = sql.SQL(CLOSE_QUERY).format(
+            column=sql.Identifier(column),
+            table=sql.Identifier(table),
+            short=sql.Literal(SHORTEST_NAME),
+            most=sql.Literal(MOST_CLOSE),
+        )
+        found = self.query(statement.as_string(), {"value": value})
+        return [row[0] for row in found.rows]
 
     def _test_columns(
         self, test: str, table: str, columns: Iterable[str]
