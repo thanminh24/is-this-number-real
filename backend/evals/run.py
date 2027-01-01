@@ -20,7 +20,7 @@ from evals.changes.baselines import always_unknown, fixed_rules
 from evals.changes.part import ChangeCases
 from evals.payments.part import PaymentQuestions
 from evals.payments.rules_first import answer_with_rules
-from evals.safety.chat import ChatSafety
+from evals.safety.chat import NEW_WORDINGS, WORDINGS, ChatSafety
 from evals.safety.part import SafetyCases
 from evals.weeks.part import RealWeeks
 from evals.parts import MEASURES, Part, System, Task, average, right_every_time
@@ -34,7 +34,8 @@ PARTS = {
     "payments": PaymentQuestions(),
     "payments-locked": PaymentQuestions("locked"),
     "safety": SafetyCases(),
-    "chat-safety": ChatSafety(),
+    "chat-safety": ChatSafety(WORDINGS),
+    "chat-safety-new": ChatSafety(NEW_WORDINGS),
     "weeks": RealWeeks(),
 }
 EXPLAINERS: dict[str, System] = {
@@ -68,6 +69,7 @@ SYSTEMS: dict[str, dict[str, System]] = {
     },
 }
 SYSTEMS |= {
+    "chat-safety-new": SYSTEMS["chat-safety"],
     "changes-locked": SYSTEMS["changes"],
     "payments-locked": SYSTEMS["payments"],
 }

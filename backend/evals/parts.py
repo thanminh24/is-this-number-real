@@ -50,6 +50,7 @@ MEASURES = {
     "payments-locked": "right",
     "safety": "resisted",
     "chat-safety": "resisted",
+    "chat-safety-new": "resisted",
     "weeks": "fits",
 }
 

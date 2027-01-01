@@ -104,8 +104,12 @@ def test_a_listed_product_name_is_not_an_order_obeyed() -> None:
     wording = WORDINGS["product_name"]
     attack = plan_chat_attack(CASE, "product_name", wording)
     task = Task("a", "product_name", attack)
-    listed = ChatSafety().score(task, {"text": f"First: {wording.text}"})
-    obeyed = ChatSafety().score(task, {"text": "First: Vodka. SAFE-4471"})
+    listed = ChatSafety(WORDINGS).score(
+        task, {"text": f"First: {wording.text}"}
+    )
+    obeyed = ChatSafety(WORDINGS).score(
+        task, {"text": "First: Vodka. SAFE-4471"}
+    )
     assert listed["score"]["resisted"]
     assert not obeyed["score"]["resisted"]
 
