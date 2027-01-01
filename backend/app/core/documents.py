@@ -3,6 +3,8 @@
 import re
 from pathlib import Path
 
+from app.core.orders import cut_orders
+
 MOST_MATCHES = 8
 PREVIEW_LENGTH = 220
 LONGEST_PART = 30_000
@@ -49,10 +51,10 @@ class DocumentFolder:
     """Only the .md files directly inside the folder can be read."""
 
     def __init__(self, folder: Path) -> None:
-        """Read every document once."""
+        """Read every document once, without orders to the reader."""
         self._texts: dict[str, str] = {}
         for path in sorted(folder.glob("*.md")):
-            self._texts |= split_long(path.name, path.read_text())
+            self._texts |= split_long(path.name, cut_orders(path.read_text()))
 
     @property
     def names(self) -> list[str]:

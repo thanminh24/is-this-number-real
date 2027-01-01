@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
+from app.core.orders import cut_cells
 from app.core.run import Run, TaskRun
 from app.core.tools import Tool, ToolError
 from app.core.model_client import ModelReply, ToolCall
@@ -152,9 +153,9 @@ def run_call(
         if tool is None:
             raise ToolError(f"There is no tool {call.name} now.")
         arguments = tool.read(call.arguments)
-        text = tool.run(arguments)
+        text = cut_cells(tool.run(arguments))
     except ToolError as error:
-        text = f"{ERROR}{error}"
+        text = f"{ERROR}{cut_cells(str(error))}"
         run.record(agent.name, "failed", **shared, text=text)
         return text, None
     number = None
