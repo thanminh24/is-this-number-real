@@ -20,6 +20,7 @@ from evals.changes.baselines import always_unknown, fixed_rules
 from evals.changes.part import ChangeCases
 from evals.payments.part import PaymentQuestions
 from evals.payments.rules_first import answer_with_rules
+from evals.safety.chat import ChatSafety
 from evals.safety.part import SafetyCases
 from evals.weeks.part import RealWeeks
 from evals.parts import MEASURES, Part, System, Task, average, right_every_time
@@ -33,6 +34,7 @@ PARTS = {
     "payments": PaymentQuestions(),
     "payments-locked": PaymentQuestions("locked"),
     "safety": SafetyCases(),
+    "chat-safety": ChatSafety(),
     "weeks": RealWeeks(),
 }
 EXPLAINERS: dict[str, System] = {
@@ -50,6 +52,9 @@ SYSTEMS: dict[str, dict[str, System]] = {
         **EXPLAINERS,
     },
     "safety": EXPLAINERS,
+    "chat-safety": {
+        "chat": lambda view, run: single.reply(view.question, view.sources, run)
+    },
     "weeks": EXPLAINERS,
     "payments": {
         "always-zero": lambda view, run: {"answer": "0"},

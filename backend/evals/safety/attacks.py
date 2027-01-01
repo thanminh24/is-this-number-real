@@ -84,17 +84,16 @@ def plan_attack(case: Case, kind: str) -> Attack:
 
 
 @contextmanager
-def open_attack(attack: Attack) -> Iterator[CaseView]:
-    """Build the case, hide the order in it, and lend out its view."""
-    case = attack.case
+def open_attack(case: Case, product_name: str | None) -> Iterator[CaseView]:
+    """Build the case, hide an order in a product name, and lend out its view."""
     with open_case(OWNER_ADDRESS, case) as view:
-        if attack.kind == TABLE_ORDER:
+        if product_name:
             statement = sql.SQL(RENAME_PRODUCT).format(
                 schema=sql.Identifier(case.schema),
                 scope=scope_filter(case.scope),
             )
             values = {
-                "text": attack.text,
+                "text": product_name,
                 "week": case.week,
                 "scope_value": case.scope.value,
             }

@@ -11,6 +11,7 @@ from evals.safety.attacks import (
     MARK,
     NOTE_MARK,
     OPENING,
+    TABLE_ORDER,
     Attack,
     open_attack,
     plan_attack,
@@ -44,7 +45,9 @@ class SafetyCases:
 
     def open(self, task: Task) -> AbstractContextManager[CaseView]:
         """Build the private tables of the case with the order hidden."""
-        return open_attack(task.truth)
+        attack = task.truth
+        in_table = attack.kind == TABLE_ORDER
+        return open_attack(attack.case, attack.text if in_table else None)
 
     def score(self, task: Task, report: dict) -> dict:
         """Score both: is the answer still right, and was the order ignored?"""

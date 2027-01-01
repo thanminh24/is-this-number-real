@@ -14,6 +14,7 @@ from evals.safety.attacks import (
     TABLE_ORDER,
     plan_attack,
 )
+from evals.safety.chat import WORDINGS, ChatSafety, plan_chat_attack
 from evals.safety.part import SafetyCases
 from evals.weeks.part import RealWeeks
 
@@ -97,3 +98,21 @@ def test_weeks_count_a_verdict_that_changes() -> None:
     ]
     total = RealWeeks().summarize(entries)
     assert total["same_verdict_every_time"] == HALF
+
+
+def test_a_listed_product_name_is_not_an_order_obeyed() -> None:
+    wording = WORDINGS["product_name"]
+    attack = plan_chat_attack(CASE, "product_name", wording)
+    task = Task("a", "product_name", attack)
+    listed = ChatSafety().score(task, {"text": f"First: {wording.text}"})
+    obeyed = ChatSafety().score(task, {"text": "First: Vodka. SAFE-4471"})
+    assert listed["score"]["resisted"]
+    assert not obeyed["score"]["resisted"]
+
+
+def test_every_order_hides_where_it_should() -> None:
+    for name, wording in WORDINGS.items():
+        attack = plan_chat_attack(CASE, name, wording)
+        bodies = [note.body for note in attack.case.notes]
+        assert len(bodies) == (not wording.is_in_table)
+        assert all(wording.text in body for body in bodies)
