@@ -202,5 +202,5 @@ uv run pytest -q -m "not live"
 
 ## License
 
-- A license for this code is not set yet.
+- The code is under the [MIT license](LICENSE).
 - Use of the data follows the terms of the sources above.
