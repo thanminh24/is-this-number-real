@@ -66,6 +66,17 @@ On the locked questions, 2027-01-01, 3 tries each, with the practice score in br
 - In 98 of the 828 locked tries with a model (12%), an agent made the same call three times or more. The chat agent now stops at the third. The tested agents do not, because the scores were measured without it.
 - The causes in the change cases are planted, so the cases are cleaner than real life.
 
+## Plain loop or LangGraph
+
+All scores above were made on the plain loop. Both engines take the same steps on the same replies, which `tests/test_engines.py` checks. The team also answered the 24 practice change cases once on each, at the same time, on 2027-01-01:
+
+| Engine | Right verdict | False alarms | Seconds | Tokens |
+|---|---|---|---|---|
+| Plain loop | 22 of 24 | 0 | 311 | 211k |
+| LangGraph | 23 of 24 | 0 | 333 | 218k |
+
+- One question more is chance. One try each would show a large fault, not a small difference.
+
 ## Safety and real weeks
 
 Two checks without a locked set:
@@ -121,6 +132,7 @@ Every system runs under the same limits. Only the chat agent stops at repeated c
 | Setting of `run-api` | Meaning | Default |
 |---|---|---|
 | `--with-tests` | Also show the scores, the failed runs and the claims to mark | off |
+| `AGENT_ENGINE` | What runs the agents: `loop` or `langgraph`. Also works for `evals.run` | `loop` |
 | `NVIDIA_MODEL` | Another NVIDIA model, set before the command | `nvidia/nemotron-3-ultra-550b-a55b` |
 
 - `invoice_id` in the Iowa data changes meaning on 1 September 2025. Before, each product line had its own ID. After, a whole bill shares one. Counting IDs shows a fall of about 95% that never happened.

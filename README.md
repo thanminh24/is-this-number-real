@@ -50,6 +50,7 @@ uv run run-api                                # http://127.0.0.1:8010
 ```
 
 - Get a free model key at [build.nvidia.com](https://build.nvidia.com) and put it in a local settings file at the top of the repo. `.env.example` shows the name. Without a key you can still replay the saved examples.
+- The agents run on a plain loop of our own. `AGENT_ENGINE=langgraph uv run run-api` runs them on [LangGraph](https://github.com/langchain-ai/langgraph) instead, with the same tools, limits and proof checks.
 - **Data overview** draws a first look at the data without a model. **Ask why** sends a week to the agents.
 - **Add files** takes CSV or Excel up to 50 MB, and notes as text, Markdown or PDF.
 - The server has no login and answers only on this computer. Tables stay in the local database, but the query results and notes that the agents read are sent to NVIDIA.
