@@ -6,7 +6,7 @@ from app.core.briefing import (
     SHARED_RULES,
     describe_company,
 )
-from app.core.loop import Agent, run_agent
+from app.core.loop import CUT_SHORT, Agent, run_agent
 from app.core.reports import answer_tool, explanation_tool, reply_tool
 from app.core.run import Run
 from app.core.sources import Sources, measure_tool, source_tools
@@ -31,6 +31,10 @@ You answer a question about a company's data with one exact value.
 Read the documents that define the terms before you calculate. Then call
 submit_answer.
 """
+MOST_REPEATS = 3
+INCOMPLETE = (
+    "This answer may be incomplete: the search went in circles and was stopped."
+)
 REPLY = """\
 You answer a manager's question about their company's data, in a chat.
 
@@ -125,5 +129,10 @@ def reply(question: str, sources: Sources, run: Run) -> dict:
     explore = explore_tool(sources.company, sources.analyst)
     query, *others = source_tools(sources)
     tools = (*explore, check_names(query, sources.analyst), *others)
-    agent = Agent(NAME, instructions, tools, reply_tool(run))
-    return run_agent(agent, question, run)
+    agent = Agent(
+        NAME, instructions, tools, reply_tool(run), most_repeats=MOST_REPEATS
+    )
+    report = run_agent(agent, question, run)
+    if report.pop(CUT_SHORT, False):
+        report["text"] = f"{report['text']}\n\n{INCOMPLETE}"
+    return report

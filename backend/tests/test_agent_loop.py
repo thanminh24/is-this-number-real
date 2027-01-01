@@ -8,7 +8,13 @@ from conftest import BikeCompany, connect_as_owner
 from scripted_model import ScriptedModel, reply_with
 
 from app.core.documents import DocumentFolder
-from app.core.loop import MOST_FAILED_STEPS, Agent, AgentError, run_agent
+from app.core.loop import (
+    CUT_SHORT,
+    MOST_FAILED_STEPS,
+    Agent,
+    AgentError,
+    run_agent,
+)
 from app.core.reports import check_claims, check_verdict, explanation_tool
 from app.core.run import Run
 from app.core.tools import (
@@ -126,6 +132,30 @@ def test_the_same_failure_again_and_again_ends_the_work() -> None:
     report, _ = work(model)
     assert report == REPORT
     assert model.requests[-1][1] == ["submit_report"]
+
+
+def test_the_same_call_again_and_again_cuts_the_work_short() -> None:
+    same = reply_with(("echo", {"word": "closed"}))
+    done = reply_with(("submit_report", REPORT))
+    model = ScriptedModel(same, same, same, done)
+    run = Run(model, 10_000)
+    agent = Agent(
+        "tester", "Work.", (ECHO,), explanation_tool(run), most_repeats=3
+    )
+    report = run_agent(agent, "Why?", run)
+    assert report == REPORT | {CUT_SHORT: True}
+    assert model.requests[3][1] == ["submit_report"]
+
+
+def test_different_calls_are_never_cut_short() -> None:
+    words = ("a", "b", "c", "d")
+    calls = [reply_with(("echo", {"word": word})) for word in words]
+    model = ScriptedModel(*calls, reply_with(("submit_report", REPORT)))
+    run = Run(model, 10_000)
+    agent = Agent(
+        "tester", "Work.", (ECHO,), explanation_tool(run), most_repeats=3
+    )
+    assert run_agent(agent, "Why?", run) == REPORT
 
 
 def test_gives_up_when_no_report_is_acceptable() -> None:

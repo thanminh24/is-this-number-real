@@ -125,6 +125,7 @@ uv run python -m evals.compare changes my-single my-team
 - The team is weak on faults in the data, with 33% right against 75% for the single agent. The single agent is weak when nothing proves a cause, with 28% right against 83% for the team.
 - On payments, reading the rules first helps the single agent as much as a whole team does.
 - Every system is weak on exact sums of fees. On questions that add up many fees, the best one got 10 of 36 right.
+- In 98 of the 828 locked tries with a model (12%), an agent made the same call three times or more. The chat agent now stops at the third. The tested agents do not, because the scores were measured without it.
 - The causes in the change cases are planted, so the cases are cleaner than real life.
 
 Two checks without a locked set:
@@ -169,6 +170,7 @@ Each company has one file, `backend/companies/<name>/company.toml`. It names the
 | Tokens for each question | 400,000 | `app/core/run.py` |
 | Steps for each agent | 24 | `app/core/loop.py` |
 | Failed steps in a row | 4 | `app/core/loop.py` |
+| The same call again, chat agent only | 3, then the answer says that it may be incomplete | `app/agents/single.py` |
 | Length of one tool result | 6,000 characters | `app/core/tools.py` |
 | Length of one model reply | 1,500 tokens | `app/core/model_client.py` |
 

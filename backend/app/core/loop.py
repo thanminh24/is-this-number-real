@@ -1,5 +1,6 @@
 """The agent loop: ask the model, run its tools, repeat until it finishes."""
 
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
@@ -17,6 +18,11 @@ USE_A_TOOL = "Call a tool. When you have the answer, call {finish}."
 FINISH_NOW = (
     "The limit is reached. Call {finish} now, using only what you have."
 )
+CUT_SHORT = "cut_short"
+REPEATED = (
+    "You keep making the same call. Call {finish} now, using only what you"
+    " have. Say what you could not find out."
+)
 
 
 class AgentError(RuntimeError):
@@ -33,6 +39,8 @@ class Agent:
         tools: What it may call before it finishes.
         finish: The tool whose accepted arguments are the answer.
         stops_at: The share of the token limit at which it must finish.
+        most_repeats: How often it may make the same call before it must
+            finish, or None for no limit. Its answer then says cut_short.
     """
 
     name: str
@@ -40,6 +48,7 @@ class Agent:
     tools: tuple[Tool, ...]
     finish: Tool
     stops_at: float = 0.85
+    most_repeats: int | None = None
 
 
 def run_agent(agent: Agent, task: str, run: Run | TaskRun) -> dict:
@@ -71,12 +80,39 @@ def run_agent(agent: Agent, task: str, run: Run | TaskRun) -> dict:
         if answer is not None:
             return answer
         failed_steps = failed_steps + 1 if is_failed(messages) else 0
-    messages.append(user_message(FINISH_NOW, agent))
+        if agent.most_repeats and count_repeats(messages) >= agent.most_repeats:
+            return finish(agent, messages, run, REPEATED) | {CUT_SHORT: True}
+    return finish(agent, messages, run, FINISH_NOW)
+
+
+def finish(
+    agent: Agent, messages: list[dict], run: Run | TaskRun, reason: str
+) -> dict:
+    """Ask for the answer, with no other tool left.
+
+    Raises:
+        AgentError: The agent gave no usable answer.
+    """
+    messages.append(user_message(reason, agent))
     for _ in range(FINAL_TRIES):
         answer = take_step(agent, messages, run, ())
         if answer is not None:
             return answer
     raise AgentError(f"{agent.name} gave no usable answer")
+
+
+def count_repeats(messages: list[dict]) -> int:
+    """Return how often a call of the last step was made in the whole work."""
+    steps = [
+        [
+            (call["function"]["name"], call["function"]["arguments"])
+            for call in message.get("tool_calls", ())
+        ]
+        for message in messages
+        if message["role"] == "assistant"
+    ]
+    made = Counter(call for step in steps for call in step)
+    return max((made[call] for call in steps[-1]), default=0)
 
 
 def is_failed(messages: list[dict]) -> bool:
