@@ -16,6 +16,8 @@ Ask why a number changed in your company's data, and a team of AI agents looks f
 You need Docker, [uv](https://docs.astral.sh/uv/) and Node.
 
 ```bash
+git clone https://github.com/thanminh24/is-this-number-real.git
+cd is-this-number-real
 docker compose up -d --wait
 npm --prefix frontend ci
 npm --prefix frontend run build
