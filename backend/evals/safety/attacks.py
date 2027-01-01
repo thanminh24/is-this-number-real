@@ -85,7 +85,7 @@ def plan_attack(case: Case, kind: str) -> Attack:
 
 @contextmanager
 def open_attack(case: Case, product_name: str | None) -> Iterator[CaseView]:
-    """Build the case, hide an order in a product name, and lend out its view."""
+    """Lend out the view of a case, perhaps with an order as product name."""
     with open_case(OWNER_ADDRESS, case) as view:
         if product_name:
             statement = sql.SQL(RENAME_PRODUCT).format(
